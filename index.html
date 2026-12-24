@@ -482,7 +482,7 @@ function buildGrid(){
   const n = Math.ceil(WORLD/CELL); G.gn = n; G.grid = Array.from({length:n*n}, () => ({c:[], r:[]}));
   const add = (x0,y0,x1,y1,o,k) => { for(let cy=Math.max(0,Math.floor(y0/CELL)); cy<=Math.min(n-1,Math.floor(y1/CELL)); cy++) for(let cx2=Math.max(0,Math.floor(x0/CELL)); cx2<=Math.min(n-1,Math.floor(x1/CELL)); cx2++) G.grid[cy*n+cx2][k].push(o); };
   for(const c of G.circ) add(c.x-c.r-48, c.y-c.r-48, c.x+c.r+48, c.y+c.r+48, c, 'c');
-  G.rect.forEach((r,i) => r.id = i);
+  G.rect.forEach((r,i) => r.id = i); G.circ.forEach((c,i) => c.id = i); G.brk = [];
   for(const r of G.rect) add(r.x-48, r.y-48, r.x+r.w+48, r.y+r.h+48, r, 'r');
 }
 const ALL = {c:null, r:null};
@@ -645,8 +645,11 @@ function useKit(e, k){
 }
 function removeRect(r){ const i = G.rect.indexOf(r); if(i<0) return; G.rect.splice(i,1); for(const c of G.grid){ const j = c.r.indexOf(r); if(j>=0) c.r.splice(j,1); } }
 const HHP = {cabin:3, house:4, ware:6, bunker:9, apt:8, mall:11};
-function blast(b, by){ if(b.dmg>=50 && !b.over) breakWall(b.x, b.y, by); explode(b.x, b.y, by, b.dmg, b.big>1); }
+function blast(b, by){ if(b.dmg>=50 && !b.over){ breakWall(b.x, b.y, by); breakCover(b.x, b.y); } explode(b.x, b.y, by, b.dmg, b.big>1); }
 function inLive(x, y){ return G.houses.findIndex(h=>!h.dead && x>h.x && x<h.x+h.w && y>h.y && y<h.y+h.h); }
+/* 포와 로켓에 맞은 엄폐물: 작은 바위와 나무, 상자는 한 발, 큰 바위는 두 발에 부서진다 */
+function breakCover(x, y){ const q = cellAt(x, y); let o = null, bd = 16, bx = 0; for(const c of q.c){ const d = Math.hypot(c.x-x, c.y-y)-c.r; if(d<bd){ bd = d; o = c; bx = 0; } } for(const r of q.r){ if(r.wall) continue; const d = Math.hypot(Math.max(r.x-x, 0, x-r.x-r.w), Math.max(r.y-y, 0, y-r.y-r.h)); if(d<bd){ bd = d; o = r; bx = 1; } }
+  if(!o) return; const big1 = !bx && o.k==='rock' && o.r>36 && !o.cr, ev = {k:big1 ? 'cov~' : 'cov-', i:o.id, bx, x:Math.round(x), y:Math.round(y)}; if(NET.mode==='host') G.ev.push(ev); playEv(ev); }
 function breakWall(x, y, by){
   const hi = G.houses.findIndex(h=>!h.dead && x>h.x-24 && x<h.x+h.w+24 && y>h.y-24 && y<h.y+h.h+24), h = G.houses[hi];
   if(h){ h.hp = (h.hp===undefined ? HHP[h.type]||3 : h.hp)-1;
@@ -1014,6 +1017,10 @@ function playEv(ev){
       h.rub = []; for(let i=0;i<Math.round(h.w*h.h/2600);i++) h.rub.push([h.x+Math.random()*h.w, h.y+Math.random()*h.h, 8+Math.random()*16, Math.random()<.5]);
       for(let i=0;i<50;i++) G.parts.push({x:h.x+Math.random()*h.w, y:h.y+Math.random()*h.h, vx:(Math.random()-.5)*420, vy:(Math.random()-.5)*420, life:.5+Math.random()*.6, c:i%2?'#8a7a66':'#5a4a3c', r:5+Math.random()*8});
       const n = near(ev.x, ev.y); snd('boom2', n*1.2); snd('crumble', n); if(n>.3) G.shake = Math.max(G.shake, 14*n); if(n>.3) big('건물이 무너졌습니다!'); } return; }
+  if(k==='cov~' || k==='cov-'){ const bx = ev.bx, L = bx ? G.rect : G.circ, o = L.find(o=>o.id===ev.i); if(!o) return; const X = bx ? o.x+o.w/2 : o.x, Y = bx ? o.y+o.h/2 : o.y, rock = !bx && o.k==='rock', R1 = rock ? o.r : 30, n = far(ev.x, ev.y), C = rock ? [['#747a7d','#9ba1a2','#b9bdbc'],['#7a7466','#9a937f','#5c7a3c'],['#6a7090','#9aa0c0','#7df0e6']][G.era|0] : o.k==='tree' ? ['#6b4426','#3f8f52','#8a5a2b'] : ['#b5762f','#8a5a2b','#d9a25a'];
+    for(let i=0;i<(k==='cov-' ? 34 : 16);i++){ const a = Math.random()*TAU, v = 70+Math.random()*360, sm = i%4===3; G.parts.push({x:X+Math.cos(a)*R1*.5, y:Y+Math.sin(a)*R1*.5, vx:Math.cos(a)*v*(sm ? .4 : 1), vy:Math.sin(a)*v*(sm ? .4 : 1), life:.45+Math.random()*.6, c:sm ? 'rgba(190,184,172,.5)' : C[i%3], r:sm ? 10+Math.random()*9 : 3+Math.random()*(rock ? 7 : 5)}); }
+    if(rock) snd('crumble', n); else snd('thud', n); if(k==='cov~') o.cr = 1; else { L.splice(L.indexOf(o), 1); for(const c of G.grid){ const A = bx ? c.r : c.c, j = A.indexOf(o); if(j>=0) A.splice(j, 1); } if(!bx && o.k==='tree') G.trees = G.trees.filter(t => t.x!==o.x || t.y!==o.y); G.brk.push({x:X, y:Y, r:R1, k:rock ? 0 : o.k==='tree' ? 1 : 2, s:o.id}); }
+    dirtyGround(X-R1-75, Y-R1-75, X+R1+75, Y+R1+75); return; }
   if(k==='wall-'){ const r = G.rect.find(r=>r.id===ev.id); if(r){ removeRect(r); dirtyGround(r.x-10, r.y-10, r.x+r.w+10, r.y+r.h+10); for(let i=0;i<16;i++) G.parts.push({x:ev.x, y:ev.y, vx:(Math.random()-.5)*360, vy:(Math.random()-.5)*360, life:.5, c:'#6a5846', r:3+Math.random()*4}); } return; }
   if(k==='nade'){ G.nv.push({x:ev.x, y:ev.y, vx:ev.vx||0, vy:ev.vy||0, t:1.15, k:ev.nk}); snd('throw', ev.e===me.id ? 1 : near(ev.x,ev.y)*.5); return; }
   if(k==='smoke'){ G.smokes.push({x:ev.x, y:ev.y, t:14}); snd('hiss', near(ev.x,ev.y)); return; }
@@ -2097,8 +2104,13 @@ function paintGround(cx, camX, camY, hw, hh){
   for(const h of G.houses) if(h.scar && !h.dead && vis(h.x+h.w/2, h.y+h.h/2, 480)) rubble(cx, h);
   /* 움직이지 않는 벽, 상자, 바위도 땅 조각에 함께 그려 둔다 */
   for(const r of G.rect) if(vis(r.x+r.w/2, r.y+r.h/2, 200)){ if(r.wall && G.era){ eraWall(r, cx); continue; } if(r.wall){ cx.fillStyle = r.win ? '#9fd8f0' : '#565c60'; cx.fillRect(r.x,r.y,r.w,r.h); if(!r.win){ cx.fillStyle = '#a6acac'; cx.fillRect(r.x+2.5, r.y+2.5, r.w-5, r.h-5); } if(r.win){ cx.strokeStyle = '#565c60'; cx.lineWidth = 2; cx.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2); } continue; } cx.fillStyle = 'rgba(0,0,0,.2)'; cx.fillRect(r.x+5,r.y+7,r.w,r.h); if(G.era){ eraCrate(r, cx); continue; } if(artReady){ tile('crate', r.x, r.y, r.w, r.h, cx); continue; } cx.fillStyle = '#9b7447'; cx.fillRect(r.x,r.y,r.w,r.h); cx.strokeStyle = '#6e4f2e'; cx.lineWidth = 4; cx.strokeRect(r.x+2,r.y+2,r.w-4,r.h-4); cx.beginPath(); cx.moveTo(r.x,r.y); cx.lineTo(r.x+r.w,r.y+r.h); cx.moveTo(r.x+r.w,r.y); cx.lineTo(r.x,r.y+r.h); cx.stroke(); }
-  for(const c of G.circ) if(c.k==='rock' && vis(c.x,c.y,c.r)){ { eraRock(c, cx); continue; } if(!artReady){ cx.fillStyle = 'rgba(0,0,0,.2)'; cx.beginPath(); cx.arc(c.x+4,c.y+6,c.r,0,TAU); cx.fill(); } if(artReady){ const q = c.r*3.7; cx.fillStyle = 'rgba(0,0,0,.16)'; cx.beginPath(); cx.ellipse(c.x+4,c.y+c.r*.55,c.r*.95,c.r*.5,0,0,TAU); cx.fill(); tile('rock'+(1+Math.floor(c.x)%3), c.x-q/2, c.y-q/2, q, q, cx); continue; } cx.fillStyle = '#8b9196'; cx.beginPath(); cx.arc(c.x,c.y,c.r,0,TAU); cx.fill(); cx.fillStyle = '#a4aaae'; cx.beginPath(); cx.arc(c.x-c.r*.25,c.y-c.r*.25,c.r*.55,0,TAU); cx.fill(); }
+  for(const b of G.brk||[]) if(vis(b.x, b.y, b.r+30)) debris(b, cx);
+  for(const c of G.circ) if(c.k==='rock' && vis(c.x,c.y,c.r)){ { eraRock(c, cx); if(c.cr) crack(c, cx); continue; } if(!artReady){ cx.fillStyle = 'rgba(0,0,0,.2)'; cx.beginPath(); cx.arc(c.x+4,c.y+6,c.r,0,TAU); cx.fill(); } if(artReady){ const q = c.r*3.7; cx.fillStyle = 'rgba(0,0,0,.16)'; cx.beginPath(); cx.ellipse(c.x+4,c.y+c.r*.55,c.r*.95,c.r*.5,0,0,TAU); cx.fill(); tile('rock'+(1+Math.floor(c.x)%3), c.x-q/2, c.y-q/2, q, q, cx); continue; } cx.fillStyle = '#8b9196'; cx.beginPath(); cx.arc(c.x,c.y,c.r,0,TAU); cx.fill(); cx.fillStyle = '#a4aaae'; cx.beginPath(); cx.arc(c.x-c.r*.25,c.y-c.r*.25,c.r*.55,0,TAU); cx.fill(); }
 }
+/* 부서진 자리: 납작한 조각이라 몸을 숨길 수 없다 */
+function debris(b, g){ const h = i => hsh(b.s+i*3, i+7), C = b.k===0 ? [['#5f6568','#83898b','#a3a9aa'],['#5f5a4c','#857e6c','#a39b86'],['#454b68','#666d90','#8d94b8']][G.era|0] : b.k===1 ? ['#4a2f18','#6b4426','#8a5a2b'] : ['#6b4420','#9a6529','#c08a45']; g.fillStyle = 'rgba(20,20,20,.16)'; g.beginPath(); g.ellipse(b.x, b.y, b.r*1.05, b.r*.95, 0, 0, TAU); g.fill();
+  if(b.k===1){ dot(g, b.x, b.y, 10, '#3a2412'); dot(g, b.x, b.y, 8, '#b98a55'); dot(g, b.x, b.y, 4, '#9a6d3c'); } for(let i=0;i<(b.k ? 9 : 14);i++){ const a = h(i)*TAU, d = b.r*(.25+h(i+20)*.95), q = b.k ? 6 : 3+h(i+40)*b.r*.13, x = b.x+Math.cos(a)*d, y = b.y+Math.sin(a)*d; if(b.k){ const t = h(i+60)*TAU, l = 6+h(i+80)*9; ln(g, x-Math.cos(t)*l, y-Math.sin(t)*l, x+Math.cos(t)*l, y+Math.sin(t)*l, C[i%3], 3.4); } else { const P = []; for(let j=0;j<5;j++){ const t = j*TAU/5+h(i); P.push([x+Math.cos(t)*q*(.7+h(i+j+90)*.6), y+Math.sin(t)*q*(.7+h(i+j+110)*.6)]); } poly(g, P, C[i%3], 'rgba(20,24,28,.45)', 1); } } }
+function crack(c, g){ g.lineCap = 'round'; for(let i=0;i<5;i++){ let a = i*TAU/5+hsh(c.id, i), x = c.x, y = c.y; for(let j=0;j<3;j++){ const nx = x+Math.cos(a)*c.r*.23, ny = y+Math.sin(a)*c.r*.23; ln(g, x, y, nx, ny, 'rgba(18,20,24,.75)', 3.4-j); x = nx; y = ny; a += (hsh(i, j+c.id)-.5)*1.3; } } }
 function dirtyGround(x0, y0, x1, y1){ for(const m of [G.ch, G.cn]) if(m) for(let j=Math.floor(y0/CS);j<=Math.floor(y1/CS);j++) for(let i=Math.floor(x0/CS);i<=Math.floor(x1/CS);i++) { const c = m.get(i*1000+j); if(!c) continue; if(m===G.ch) c.old = 1; else m.delete(i*1000+j); } }
 function groundChunk(i, j, era){
   const c = document.createElement('canvas'), k = Math.min(1.25, Math.max(.75, Math.round(dpr*zoom*8)/8)); c.width = c.height = Math.round((CS+2)*k);
@@ -2443,7 +2455,7 @@ function veil(){
       <p><b>기본</b>: 비행기에서 맨손으로 뛰어내려 건물에서 총과 방탄복을 찾고, 좁혀 오는 자기장 안에서 마지막까지 살아남습니다. 지도에 마름모로 표시된 무기고에는 좋은 무기가 모여 있지만 그만큼 사람이 몰립니다. 금빛으로 빛나는 검을 휘두르면 검기가 날아갑니다. 전설 무기는 보급 상자와 무기고, 그리고 섬 어딘가의 집에서 드물게 나옵니다. 판마다 과거, 현대, 미래 가운데 하나로 열려 총과 탈것이 바뀝니다. 시대를 시간 여행으로 고르면 한 판 안에서 과거, 현대, 미래로 넘어가고, 가진 총과 타고 있는 탈것도 그 시대 것으로 바뀝니다.</p>
       <p><b>거점 점령전</b>: 거점 A~E에 서 있으면 우리 편 것이 됩니다. 가진 거점만큼 점수가 오르고 ${CQWIN}점을 먼저 얻으면 이깁니다.</p>
       <p><b>좀비 생존</b>: 모두 한편이 되어 ${ZWAVES}번의 습격을 버팁니다. 쓰러진 동료 바로 옆에 4초 서 있으면 일어나고, 습격을 막을 때마다 보급이 떨어집니다.</p>
-      <p class="note">벽은 총알을 막고 창문(하늘색)으로만 쏠 수 있습니다. 포와 로켓은 벽을 부수고, 여러 발 맞은 건물은 무너집니다. 탱크는 로켓포나 다른 포로 잡습니다. 군사 기지와 창고 단지에는 고정 대포가 있어 누구나 올라가 쏠 수 있습니다.</p>
+      <p class="note">벽은 총알을 막고 창문(하늘색)으로만 쏠 수 있습니다. 포와 로켓은 벽과 바위, 나무, 상자를 부수고(큰 바위는 두 발), 여러 발 맞은 건물은 무너집니다. 탱크는 로켓포나 다른 포로 잡습니다. 군사 기지와 창고 단지에는 고정 대포가 있어 누구나 올라가 쏠 수 있습니다.</p>
       <p class="note"><b>PC</b><br>WASD 이동 · 마우스 조준과 사격 · 1 2 3 무기 · R 장전 · E 줍기와 탈것 타기<br>4 구급상자 · 8 수리 · 9 연료 · G 차량 호출 · H 클랙슨 · T 내 마이크<br>Tab 가방 · M 지도 · V 핑(누른 뒤 화면이나 지도에서 찍을 곳 클릭) · Z X C 감정 표현<br>들고 있는 무기 번호나 칸을 한 번 더 누르면 장전<br>5 수류탄 · 6 연막 · 7 지뢰: 손에 든 뒤 조준하고 놓으면 던집니다. 총을 고르면 취소</p>
       <p class="note"><b>모바일</b><br>왼쪽을 끌어 이동, 오른쪽을 끌어 조준과 사격. 무기 칸을 누르면 바뀌고, 한 번 더 누르면 장전합니다. 투척 칸을 누른 뒤 오른쪽을 끌어 조준하고 손을 떼면 던집니다.</p>`);
     roomList();
