@@ -240,7 +240,7 @@ const fadeAt = (x, y) => { const w = G.wv; return w ? Math.max(0, Math.min(1, (M
 const eraMix = (E, x, y, over) => { const u = fadeAt(x, y); return u>=1 ? [[E, 1]] : u<=0 ? [[G.wv.from, 1]] : over ? [[G.wv.from, 1], [E, u]] : [[G.wv.from, Math.min(1, 2-2*u)], [E, Math.min(1, 2*u)]]; };
 function wTurn(w, n){ const o = WPN[w.k], b = o.lg||o.b||w.k, k = n && ERAK[n][b] || b; if(k===w.k) return; const q = w.ammo/magOf(w); w.k = k; w.ammo = WPN[k].ex || WPN[k].melee ? 1 : Math.max(0, Math.round(magOf(w)*Math.min(1, q))); }
 const kTurn = (k, n, robot) => { k = vkind(k); let t = n && ERAV[n][k] || k; if(robot) t = k==='tank' || k==='apc' ? 'mech' : k==='jeep' || k==='sedan' || k==='truck' ? 'strider' : t; return t; };
-function vTurn(v, n){ if(v.dead) return; v.k0 = v.k0 || vkind(v.k); const nr = riders(v).length; let k = v.ek ? v.ek[n] : kTurn(v.k0, n, n===2 && hsh(v.id+1, G.seed|0)<.33); if(VEH[k].cap<nr) k = kTurn(v.k0, n); if(k===v.k) return; v.hp = Math.max(1, v.hp/VEH[v.k].hp*VEH[k].hp); v.k = k; morph(v); }
+function vTurn(v, n){ if(v.dead) return; v.k0 = v.k0 || vkind(v.k); const nr = riders(v).length; let k = v.ek ? v.ek[n] : kTurn(v.k0, n, n===2 && hsh(v.id+1, G.seed|0)<.33); if(VEH[k].cap<nr) k = kTurn(v.k0, n); if(k===v.k) return; v.hp = Math.max(1, v.hp/VEH[v.k].hp*VEH[k].hp); v.k = k; morph(v); if(!indoorOk(k) && houseAt(v.x, v.y, 0)) moveEnt(v, 0, 0, VEH[k].r); }
 function morph(v){ if(Math.hypot(v.x-me.x, v.y-me.y)>1300) return; for(let i=0;i<8;i++){ const a = i*TAU/8; G.parts.push({x:v.x+Math.cos(a)*24, y:v.y+Math.sin(a)*24, vx:Math.cos(a)*70, vy:Math.sin(a)*70, life:.8, c:i%2 ? 'rgba(255,255,255,.7)' : 'rgba(255,232,170,.7)', r:3}); } }
 function eraWave(ev){ G.wv = {from:G.era|0, x:ev.x, y:ev.y, r:ev.r, r0:ev.r, b:Math.max(700, Math.min(5000, ev.r*.75)), t:0}; G.era = ev.n; if(G.tvT) G.tvT = TVT.slice(ev.n===0 ? 1 : 2); big(TO[ev.n]+' 시간이 바뀝니다!'); snd('warp', .9); }
 function eraStep(dt){
@@ -978,7 +978,13 @@ function moveEnt(e, dx, dy, rad){
     if(q===0){ const l = e.x-r.x, rt = r.x+r.w-e.x, t = e.y-r.y, b = r.y+r.h-e.y, m = Math.min(l,rt,t,b); if(m===l) e.x = r.x-rad; else if(m===rt) e.x = r.x+r.w+rad; else if(m===t) e.y = r.y-rad; else e.y = r.y+r.h+rad; }
     else if(q<rad*rad){ const d = Math.sqrt(q); e.x = qx+ax/d*rad; e.y = qy+ay/d*rad; }
   }
+  if(e.k && VEH[e.k] && !indoorOk(e.k)) keepOut(e, rad);
 }
+/* 두 바퀴와 말만 집에 들어간다. 다른 차에게는 서 있는 집 전체가 막힌 벽이다. 무너진 집은 지나갈 수 있다 */
+const indoorOk = k => !!(VEH[k].two || VEH[k].fly);
+function keepOut(v, rad){ for(const h of G.houses){ if(h.dead || v.x<h.x-rad || v.x>h.x+h.w+rad || v.y<h.y-rad || v.y>h.y+h.h+rad) continue;
+    const qx = Math.max(h.x, Math.min(h.x+h.w, v.x)), qy = Math.max(h.y, Math.min(h.y+h.h, v.y)), ax = v.x-qx, ay = v.y-qy, q = ax*ax+ay*ay;
+    if(q===0){ const l = v.x-h.x, r = h.x+h.w-v.x, t = v.y-h.y, b = h.y+h.h-v.y, m = Math.min(l,r,t,b); if(m===l) v.x = h.x-rad; else if(m===r) v.x = h.x+h.w+rad; else if(m===t) v.y = h.y-rad; else v.y = h.y+h.h+rad; } else if(q<rad*rad){ const d = Math.sqrt(q); v.x = qx+ax/d*rad; v.y = qy+ay/d*rad; } } }
 /* 소리와 효과는 사건으로 남긴다. 방장은 이 사건을 참가자에게도 보낸다 */
 /* 불똥: 날아가는 방향으로 길게 끌리는 작은 조각 */
 function spk(x, y, n, C, v, r){ if(SCQ<=.5) n = Math.ceil(n*.6); for(let i=0;i<n;i++){ const a = Math.random()*TAU, q = v*(.3+Math.random()*.7); G.parts.push({x, y, vx:Math.cos(a)*q, vy:Math.sin(a)*q, life:.12+Math.random()*.26, c:C[i%C.length], r, st:1}); } }
