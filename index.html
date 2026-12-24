@@ -136,7 +136,9 @@ const BLD = {
   house: {w:[230,90],  h:[190,70],  doors:2, roof:null,                  map:'#c96a4a', name:'주택'},
   cabin: {w:[170,40],  h:[150,30],  doors:1, roof:'rgba(70,45,20,.55)',  map:'#8a5a2b', name:'오두막'},
   ware:  {w:[400,120], h:[290,80],  doors:3, roof:'rgba(70,82,95,.82)',  map:'#8fa0b0', name:'창고'},
-  bunker:{w:[260,60],  h:[220,50],  doors:1, roof:'rgba(45,70,45,.85)',  map:'#3f6b3f', name:'벙커'}
+  bunker:{w:[260,60],  h:[220,50],  doors:1, roof:'rgba(45,70,45,.85)',  map:'#3f6b3f', name:'벙커'},
+  apt:   {w:[500,90],  h:[380,60],  doors:3, roof:'rgba(60,60,95,.6)',   map:'#8d86c9', name:'저택', big:1},
+  mall:  {w:[720,120], h:[470,80],  doors:4, roof:'rgba(35,95,100,.72)', map:'#3fa0a6', name:'상가', big:1}
 };
 const POOL = {low:['pistol','pistol','deagle','uzi','shotgun','knife','pan'], high:['ak','rifle','lmg','sniper','dmr','auto','rpg','ak','rifle','stinger']};
 const WPN = {
@@ -318,7 +320,7 @@ function genVeh(){
   { const r = R(); G.wx = r<.5 ? 'day' : r<.72 ? 'night' : r<.86 ? 'fog' : 'rain'; }
   for(const fx of [.1,.3,.5,.7,.9]) for(let q=0;q<30;q++){ const x = WORLD*fx+(R()-.5)*500, y = G.riverY+(R()-.5)*400; if(riverD(x,y)<40 && inWater(x,y) && !blocked(x,y,40)){ G.veh.push({id:G.veh.length, k:'boat', x, y, a:0, ta:0, hp:VEH.boat.hp, drv:-1, gn:-1, cd:0, dead:0, sp:0, fuel:100}); break; } }
   for(const L of G.loot) if(L.t==='ar'){ const r = R(); L.lv = r<.55 ? 1 : r<.88 ? 2 : 3; }
-  const inHouse = (n, mk) => { for(let i=0;i<n;i++) for(let q=0;q<20;q++){ const h = G.houses[Math.floor(R()*G.houses.length)], x = h.x+h.w*(.2+R()*.6), y = h.y+h.h*(.2+R()*.6); if(blocked(x,y,14)) continue; G.loot.push(Object.assign({x, y}, mk(h))); break; } };
+  const inHouse = (n, mk) => { for(let i=0;i<n;i++) for(let q=0;q<20;q++){ const h = G.houses[Math.floor(R()*G.houses.length)], x = h.x+h.w*(.2+R()*.6), y = h.y+h.h*(.2+R()*.6); if(blocked(x,y,14) || (h.poor && R()<.9)) continue; G.loot.push(Object.assign({x, y}, mk(h))); break; } };
   inHouse(34, () => ({t:'repair'})); inHouse(34, () => ({t:'fuel'})); inHouse(75, () => ({t:'gren'})); inHouse(40, () => ({t:'smoke'})); inHouse(24, () => ({t:'mine'}));
   inHouse(66, h => { const r = R(), g = h.type==='bunker'||h.type==='ware' ? .25 : 0; return {t:'helm', lv: r<.55-g ? 1 : r<.88-g ? 2 : 3}; });
   inHouse(70, () => ({t:'att', v:['scope','sil','mag'][Math.floor(R()*3)]}));
@@ -334,7 +336,7 @@ function useKit(e, k){
   e[U.f]--; tell(e, 'heal'); tell(e, 'big:'+VEH[v.k].name+(k==='fuel' ? ' 연료 보충' : ' 수리'));
 }
 function removeRect(r){ const i = G.rect.indexOf(r); if(i<0) return; G.rect.splice(i,1); for(const c of G.grid){ const j = c.r.indexOf(r); if(j>=0) c.r.splice(j,1); } }
-const HHP = {cabin:2, house:3, ware:5, bunker:7};
+const HHP = {cabin:2, house:3, ware:5, bunker:7, apt:6, mall:9};
 function blast(b, by){ if(b.dmg>=50 && !b.over) breakWall(b.x, b.y, by); explode(b.x, b.y, by, b.dmg); }
 function inLive(x, y){ return G.houses.findIndex(h=>!h.dead && x>h.x && x<h.x+h.w && y>h.y && y<h.y+h.h); }
 function breakWall(x, y, by){
@@ -477,7 +479,7 @@ function genWorld(humans){
       const horiz = sd<2, len = horiz ? h.w : h.h, door = sides.includes(sd) ? 40+R()*Math.max(0,len-80-76) : -1;
       const put = (a,b,win) => { if(b-a<2) return; const r = horiz ? {x:h.x+a, y:sd===0?h.y:h.y+h.h-T, w:b-a, h:T, wall:1} : {x:sd===2?h.x:h.x+h.w-T, y:h.y+a, w:T, h:b-a, wall:1}; if(win){ r.win = 1; h.wins.push(r); } G.rect.push(r); };
       /* 긴 벽에는 창문을 낸다: 사람은 못 지나가고 총알과 시야만 지나간다 */
-      const seg = (a,b) => { if(b-a<150){ put(a,b); return; } const m = (a+b)/2; put(a, m-30); put(m-30, m+30, 1); put(m+30, b); };
+      const seg = (a,b) => { if(B.big && b-a>300){ const m = (a+b)/2; seg(a,m); seg(m,b); return; } if(b-a<150){ put(a,b); return; } const m = (a+b)/2; put(a, m-30); put(m-30, m+30, 1); put(m+30, b); };
       if(door<0) seg(0,len); else { seg(0,door); seg(door+76,len); h.doors.push(horiz ? {x:h.x+door, y:sd===0?h.y-14:h.y+h.h-T, w:76, h:T+14} : {x:sd===2?h.x-14:h.x+h.w-T, y:h.y+door, w:T+14, h:76}); }
     }
     const mid = {x:h.x+h.w/2, y:h.y+h.h/2};
@@ -486,6 +488,17 @@ function genWorld(humans){
       {k:'chair', x:h.x+h.w-72, y:h.y+h.h-74, w:52, h:52}, {k:'chair', x:h.x+22, y:h.y+h.h-74, w:52, h:52});
     if(h.type==='ware'){ h.furn = []; for(const [fx,fy] of [[.3,.35],[.68,.4],[.45,.7]]) G.rect.push({x:h.x+h.w*fx-30, y:h.y+h.h*fy-30, w:60, h:60}); }   /* 창고 안 상자는 엄폐물 */
     if(h.type==='bunker') h.furn = [];
+    if(B.big){   /* 넓은 건물: 안벽으로 방을 나누고, 방마다 90폭 통로를 낸다 */
+      const G2 = 90, W2 = 10, wall = (x,y,w,hh) => { if(w>4 && hh>4) G.rect.push({x, y, w, h:hh, wall:1}); };
+      const clear = (v, vert) => !h.doors.some(d => (vert ? d.w>d.h : d.h>d.w) && (vert ? v>d.x-24 && v<d.x+d.w+24 : v>d.y-24 && v<d.y+d.h+24));
+      const pick = (c, vert) => { const o = vert ? h.x : h.y, L = vert ? h.w : h.h; for(const k of [0,.05,-.05,.1,-.1,.14,-.14]) if(clear(o+L*(c+k), vert)) return o+L*(c+k); return null; };
+      const vs = (h.type==='mall' ? [1/3, 2/3] : [.5]).map(c=>pick(c, true)).filter(v=>v!==null), hy = pick(.5, false);
+      for(const x of vs) for(const [a,b] of [[h.y+T, h.y+h.h/2-5], [h.y+h.h/2+5, h.y+h.h-T]]){ const g = a+20+R()*Math.max(0, b-a-G2-40); wall(x-W2/2, a, W2, g-a); wall(x-W2/2, g+G2, W2, b-g-G2); }
+      if(hy!==null){ const xs = [h.x+T, ...vs, h.x+h.w-T]; for(let i=0;i<xs.length-1;i++){ const a = xs[i], b = xs[i+1]; if(h.type==='mall' && i===1) continue; const g = a+20+R()*Math.max(0, b-a-G2-40); wall(a, hy-W2/2, g-a, W2); wall(g+G2, hy-W2/2, b-g-G2, W2); } }
+      h.furn = [];
+      if(h.type==='apt') h.furn.push({k:'stove', x:h.x+18, y:h.y+18, w:50, h:50}, {k:'sink', x:h.x+70, y:h.y+18, w:50, h:50}, {k:'plant', x:h.x+h.w-66, y:h.y+18, w:46, h:46}, {k:'rug', x:h.x+h.w*.75-56, y:h.y+h.h*.75-56, w:112, h:112}, {k:'table', x:h.x+h.w*.75-30, y:h.y+h.h*.75-30, w:60, h:60}, {k:'chair', x:h.x+22, y:h.y+h.h-74, w:52, h:52}, {k:'rug', x:h.x+h.w*.25-56, y:h.y+h.h*.72-56, w:112, h:112});
+      else { for(const [fx,fy] of [[.43,.3],[.57,.3],[.43,.7],[.57,.7]]) G.rect.push({x:h.x+h.w*fx-24, y:h.y+h.h*fy-24, w:48, h:48}); h.furn.push({k:'rug', x:h.x+h.w*.5-56, y:h.y+h.h*.5-56, w:112, h:112}, {k:'plant', x:h.x+22, y:h.y+22, w:46, h:46}, {k:'plant', x:h.x+h.w-68, y:h.y+h.h-68, w:46, h:46}, {k:'table', x:h.x+h.w*.16-30, y:h.y+h.h*.25-30, w:60, h:60}, {k:'table', x:h.x+h.w*.84-30, y:h.y+h.h*.25-30, w:60, h:60}); }
+    }
     G.houses.push(h); return h;
   };
   const tryHouse = (x0, y0, spread, type) => { const B = BLD[type]; for(let k=0;k<70;k++){ const w = B.w[0]+R()*B.w[1], hh = B.h[0]+R()*B.h[1], x = x0+(R()-.5)*spread-w/2, y = y0+(R()-.5)*spread-hh/2;
@@ -496,6 +509,7 @@ function genWorld(humans){
   for(let i=0;i<GN*GN;i++){
     const kind = TKIND[i], t = {name:TOWN[i], kind, x:(i%GN+.5)*WORLD/GN+(R()-.5)*700, y:(Math.floor(i/GN)+.5)*WORLD/GN+(R()-.5)*700, n:0};
     const plan = kind==='v' ? ['house','house','house','house','house','cabin'].slice(0, 4+Math.floor(R()*3)) : kind==='w' ? ['ware','ware','ware','house','cabin'] : kind==='f' ? ['house','cabin','cabin','cabin','ware'] : ['bunker','bunker','bunker','ware','bunker'];
+    if(kind==='v'){ const r = R(); if(r<.45) plan.unshift('apt'); else if(r<.75) plan.unshift('mall'); } else if(kind==='w'){ if(R()<.6) plan.unshift('mall'); } else if(kind==='f' && R()<.4) plan.unshift('apt');
     for(const type of plan){ const h = tryHouse(t.x, t.y, kind==='f' ? 1500 : 1150, type); if(h){ h.town = t; t.n++; } }
     G.towns.push(t);
   }
@@ -523,10 +537,14 @@ function genWorld(humans){
   for(const h of G.houses){
     const spot = () => { for(let k=0;k<12;k++){ const p = {x:h.x+36+R()*(h.w-72), y:h.y+36+R()*(h.h-72)}; if(!blocked(p.x,p.y,18)) return p; } return {x:h.x+h.w/2, y:h.y+h.h/2}; };
     const put = (t, o) => { const p = spot(); G.loot.push(Object.assign({x:p.x, y:p.y, t}, o)); };
+    const lr = R(), n0 = G.loot.length; h.poor = h.type!=='bunker' && lr<.28; h.rich = !h.poor && lr>.8;   /* 집마다 물건 양이 다르다: 빈집에 가까운 집, 보통 집, 많은 집 */
     if(h.type==='cabin'){ gunOf(spot(), POOL.low); if(R()<.5) put('med'); if(R()<.2) put('bag', {lv:1}); }
     else if(h.type==='ware'){ for(let i=0;i<4;i++) gun(spot()); put('med'); put('med'); if(R()<.8) put('ar'); if(R()<.6) put('bag', {lv:R()<.4?2:1}); }
     else if(h.type==='bunker'){ for(let i=0;i<3;i++) gunOf(spot(), POOL.high); put('ar'); put('med'); put('med'); if(R()<.6) put('bag', {lv:2}); }
+    else if(h.type==='apt' || h.type==='mall'){ const M = h.type==='mall' ? 1 : 0; for(let i=0;i<4+M*3;i++) gun(spot()); gunOf(spot(), POOL.high); for(let i=0;i<3+M*2;i++) put('med'); put('ar'); if(M) put('ar'); put('bag', {lv:R()<.45?2:1}); }
     else { gun(spot()); gun(spot()); if(R()<.45) gun(spot()); put('med'); if(R()<.6) put('med'); if(R()<.55) put('ar'); if(R()<.4) put('bag', {lv:R()<.3?2:1}); }
+    if(h.poor){ const all = G.loot.splice(n0), keep = Math.floor(R()*(BLD[h.type].big ? 4 : 2.4)); for(let i=0;i<keep && all.length;i++) G.loot.push(all.splice(Math.floor(R()*all.length),1)[0]); }
+    if(h.rich){ gunOf(spot(), POOL.high); gun(spot()); put('med'); put('ar'); if(R()<.5) put('bag', {lv:2}); }
   }
   for(const t of G.towns) for(let i=0;i<5;i++){
     let p = null; for(let k=0;k<30 && !p;k++){ const q = {x:t.x+(R()-.5)*800, y:t.y+(R()-.5)*800}; if(q.x>60 && q.y>60 && q.x<WORLD-60 && q.y<WORLD-60 && !blocked(q.x,q.y,26) && !houseAt(q.x,q.y,10) && riverD(q.x,q.y)>120) p = q; }
@@ -1227,7 +1245,7 @@ function draw0(){
   for(let x=Math.max(0,Math.floor((camX-hw)/130)*130); x<=Math.min(WORLD,camX+hw); x+=130){ cx.moveTo(x, Math.max(0,camY-hh)); cx.lineTo(x, Math.min(WORLD,camY+hh)); }
   for(let y=Math.max(0,Math.floor((camY-hh)/130)*130); y<=Math.min(WORLD,camY+hh); y+=130){ cx.moveTo(Math.max(0,camX-hw), y); cx.lineTo(Math.min(WORLD,camX+hw), y); }
   cx.stroke();
-  for(const h of G.houses) if(vis(h.x+h.w/2, h.y+h.h/2, 220)){
+  for(const h of G.houses) if(vis(h.x+h.w/2, h.y+h.h/2, 480)){
     cx.fillStyle = artReady ? PAT.floor : '#cdb48a'; cx.fillRect(h.x,h.y,h.w,h.h);
     if(h.dead){ cx.fillStyle = 'rgba(40,34,28,.45)'; cx.fillRect(h.x,h.y,h.w,h.h); for(const q of h.rub||[]){ cx.fillStyle = q[3] ? '#6a5846' : '#8d8475'; cx.beginPath(); cx.arc(q[0], q[1], q[2], 0, TAU); cx.fill(); } }
     if(h.type==='ware' || h.type==='bunker'){ cx.fillStyle = h.type==='ware' ? 'rgba(120,130,140,.8)' : 'rgba(70,90,75,.82)'; cx.fillRect(h.x,h.y,h.w,h.h); }
@@ -1262,7 +1280,7 @@ function draw0(){
   }
   for(const p of G.parts){ cx.globalAlpha = Math.min(1, p.life*4); cx.fillStyle = p.c; cx.beginPath(); cx.arc(p.x,p.y,p.r,0,TAU); cx.fill(); } cx.globalAlpha = 1;
   for(const t of G.trees) if(vis(t.x,t.y,t.r)){ const under = (me.x-t.x)**2+(me.y-t.y)**2 < t.r*t.r; cx.globalAlpha = under ? .4 : .96; if(artReady){ const q = t.r*2.5; cx.fillStyle = 'rgba(0,0,0,.18)'; cx.beginPath(); cx.arc(t.x+6,t.y+9,t.r,0,TAU); cx.fill(); tile(Math.floor(t.x)%5===0?'bush2':'bush', t.x-q/2, t.y-q/2, q, q); continue; } cx.fillStyle = '#2f6e3f'; cx.beginPath(); cx.arc(t.x,t.y,t.r,0,TAU); cx.fill(); cx.fillStyle = '#3d8550'; cx.beginPath(); cx.arc(t.x-t.r*.2,t.y-t.r*.2,t.r*.6,0,TAU); cx.fill(); } cx.globalAlpha = 1;
-  for(const h of G.houses) if(vis(h.x+h.w/2, h.y+h.h/2, 220)){
+  for(const h of G.houses) if(vis(h.x+h.w/2, h.y+h.h/2, 480)){
     const inside = h.dead || (me.x>h.x-4 && me.x<h.x+h.w+4 && me.y>h.y-4 && me.y<h.y+h.h+4);
     h.ra = (h.ra===undefined ? 1 : h.ra) + ((inside?0:1)-(h.ra===undefined?1:h.ra))*.18;
     if(h.ra<.03) continue;
@@ -1280,7 +1298,7 @@ function draw0(){
   if(me.alive && !me.air){ if(inp.mouse || Math.hypot(inp.ax||0,inp.ay||0)>.15){ cx.strokeStyle = 'rgba(255,255,255,.4)'; cx.lineWidth = 1.5; cx.setLineDash([6,8]); cx.beginPath(); cx.moveTo(me.x+Math.cos(me.a)*40, me.y+Math.sin(me.a)*40); cx.lineTo(me.x+Math.cos(me.a)*WPN[me.w[me.cur].k].range*.6, me.y+Math.sin(me.a)*WPN[me.w[me.cur].k].range*.6); cx.stroke(); cx.setLineDash([]); } }
   /* 밖에서 문과 창문 너머로 보이는 만큼만 실내가 드러난다: 내 위치에서 개구부 양 끝을 지나는 부채꼴 */
   if(me.alive && !me.air) for(const h of G.houses){
-    if((h.ra||0)<.5 || !vis(h.x+h.w/2, h.y+h.h/2, 220) || Math.hypot(h.x+h.w/2-me.x, h.y+h.h/2-me.y)>950) continue;
+    if((h.ra||0)<.5 || !vis(h.x+h.w/2, h.y+h.h/2, 480) || Math.hypot(h.x+h.w/2-me.x, h.y+h.h/2-me.y)>950) continue;
     const ops = [];
     for(const r of h.wins.concat(h.doors)){
       const horiz = r.w>r.h;
@@ -1298,9 +1316,10 @@ function draw0(){
     if(h.type==='ware' || h.type==='bunker'){ cx.fillStyle = h.type==='ware' ? 'rgba(120,130,140,.8)' : 'rgba(70,90,75,.82)'; cx.fillRect(h.x,h.y,h.w,h.h); }
     if(artReady) for(const q of h.furn) tile(q.k, q.x, q.y, q.w, q.h);
     for(const r of G.rect) if(!r.wall && r.x>h.x && r.x<h.x+h.w && r.y>h.y && r.y<h.y+h.h){ if(artReady) tile('crate', r.x, r.y, r.w, r.h); else { cx.fillStyle = '#9b7447'; cx.fillRect(r.x,r.y,r.w,r.h); } }
+    if(BLD[h.type].big){ cx.fillStyle = '#4e4034'; for(const r of G.rect) if(r.wall && r.x>h.x && r.x+r.w<h.x+h.w && r.y>h.y && r.y+r.h<h.y+h.h) cx.fillRect(r.x,r.y,r.w,r.h); }
     if(d0<90) for(const L of G.loot) if(L.x>h.x && L.x<h.x+h.w && L.y>h.y && L.y<h.y+h.h) lootIcon(L, L.x, L.y);
     { const g = cx.createRadialGradient(me.x, me.y, d0, me.x, me.y, d0+dep); g.addColorStop(0, d0<90 ? 'rgba(14,16,20,.3)' : 'rgba(14,16,20,.55)'); g.addColorStop(1, 'rgba(14,16,20,.96)'); cx.fillStyle = g; cx.fillRect(h.x,h.y,h.w,h.h); }
-    for(const e of G.ents) if(e.alive && e!==me && !e.air && e.x>h.x-ER && e.x<h.x+h.w+ER && e.y>h.y-ER && e.y<h.y+h.h+ER) drawEnt(e);
+    for(const e of G.ents) if(e.alive && e!==me && !e.air && e.x>h.x-ER && e.x<h.x+h.w+ER && e.y>h.y-ER && e.y<h.y+h.h+ER && (!BLD[h.type].big || los(me.x,me.y,e.x,e.y))) drawEnt(e);
     drawBul(); drawParts();
     cx.restore();
   }
