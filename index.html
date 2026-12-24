@@ -58,6 +58,12 @@ button.slot[hidden]{display:none}
 @media (hover:none){ .key{display:none} }
 .mm{position:absolute;z-index:2;right:16px;top:10px;width:min(118px,26vw);height:min(118px,26vw);background:none;border:0;padding:0;cursor:pointer}
 .mm:focus-visible{outline:3px solid var(--text)}
+.talk{display:flex;flex-direction:column;gap:2px;font-size:11px}
+.talk span{background:rgba(16,22,28,.7);padding:1px 7px;border-radius:4px;color:#8be08f}
+.vpop{position:absolute;z-index:3;right:16px;top:calc(min(118px,26vw) + 62px);flex-direction:column;width:150px;background:#182026;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;color:var(--dim)}
+.vpop[hidden]{display:none}
+.vpop button{display:flex;justify-content:space-between}
+.vpop em{font-style:normal}
 .util{right:16px;top:calc(min(118px,26vw) + 20px)}
 button.slot:focus-visible,.bag button:focus-visible{outline:3px solid var(--text);outline-offset:2px}
 .bag{position:absolute;z-index:3;right:14px;top:182px;max-height:calc(100% - 270px);overflow:auto;width:min(350px,calc(100% - 28px));background:#182026;box-shadow:0 8px 30px rgba(0,0,0,.45);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;color:var(--text)}
@@ -123,7 +129,7 @@ button.slot:focus-visible,.bag button:focus-visible{outline:3px solid var(--text
 <body>
 <main class="game" id="game">
   <canvas id="cv" aria-label="전장"></canvas>
-  <div class="hud tl"><div class="pill">생존 <b id="alive">50</b> · 처치 <b id="kills">0</b></div><div class="feed" id="feed"></div></div>
+  <div class="hud tl"><div class="pill">생존 <b id="alive">50</b> · 처치 <b id="kills">0</b></div><div class="feed" id="feed"></div><div class="talk" id="talk"></div></div>
   <div class="hud tc"><div class="pill" id="zoneText"></div></div>
   <div class="hud big" id="big"></div>
   <div class="hud bl"><small id="hpText"></small><div class="bar ar"><i id="arBar"></i></div><div class="bar hp"><i id="hpBar"></i></div></div>
@@ -132,7 +138,8 @@ button.slot:focus-visible,.bag button:focus-visible{outline:3px solid var(--text
     <div class="eq"><button type="button" class="slot" id="slot0" data-slot="0"></button><button type="button" class="slot" id="slot1" data-slot="1"></button><button type="button" class="slot" id="slot2" data-slot="2"></button><button type="button" class="slot" id="thrBtn"></button><button type="button" class="slot" id="medBtn"></button></div>
   </div>
   <button type="button" class="mm" id="mapBtn" aria-label="큰 지도 열고 닫기"></button>
-  <div class="hud util acts"><button type="button" id="bagBtn"></button><button type="button" id="pingBtn"></button><button type="button" id="muteBtn"></button></div>
+  <div class="hud util acts"><button type="button" id="bagBtn"></button><button type="button" id="voiceBtn" hidden></button><button type="button" id="pingBtn"></button><button type="button" id="muteBtn"></button></div>
+  <div class="vpop acts" id="voicePop" hidden></div>
   <div class="bag" id="bag" hidden></div>
   <div class="veil" id="veil"></div>
 </main>
@@ -947,11 +954,42 @@ function openRoom(name){
   const open = id => { const pc = pcOf(id); if(!pc || (fast[id] && fast[id].pc===pc && fast[id].dc.readyState!=='closed')) return; try{ const dc = pc.createDataChannel('fast', {negotiated:true, id:900, ordered:false, maxRetransmits:0}); fast[id] = {pc, dc}; dc.onmessage = m => { try{ const q = JSON.parse(m.data); if(FH[q[0]]) FH[q[0]](q[1], id); }catch(e){} }; }catch(e){ fast[id] = null; } };
   return {fast:(t,d,to)=>{ open(to); const q = fast[to]; if(q && q.dc.readyState==='open'){ if(q.dc.bufferedAmount<24000) q.dc.send(JSON.stringify([t,d])); return true; } return false; }, onFast:(t,fn)=>{ FH[t] = fn; }, prep:open,
     send:(t,d,to)=>{ try{ const p = A(t).send(d, to ? {target:to} : undefined); if(p && p.catch) p.catch(()=>{}); }catch(e){} },
-    on:(t,fn)=>A(t).onMessage((d,c)=>fn(d, c.peerId)), onJoin:fn=>room.onPeerJoin(c=>{ open(c.peerId); fn(c.peerId); }), onLeave:fn=>room.onPeerLeave(c=>fn(c.peerId)), leave:()=>{ try{ room.leave(); }catch(e){} }};
+    on:(t,fn)=>A(t).onMessage((d,c)=>fn(d, c.peerId)), onJoin:fn=>room.onPeerJoin(c=>{ open(c.peerId); fn(c.peerId); }), onLeave:fn=>room.onPeerLeave(c=>fn(c.peerId)), leave:()=>{ try{ room.leave(); }catch(e){} },
+    voice:{add:(st,to)=>room.addStream(st, {target:to}), del:(st,to)=>room.removeStream(st, {target:to}), on:fn=>room.onPeerStream((st,c)=>fn(st, c.peerId))}};
 }
 function netSend(t, d, to){ if(NET.room) NET.room.send(t, d, to); }
 function netFast(t, d, to){ if(NET.room && !(NET.room.fast && NET.room.fast(t, d, to))) NET.room.send(t, d, to); }
 function netOn(rm, t, fn){ rm.on(t, fn); if(rm.onFast) rm.onFast(t, fn); }
+/* ---------- 음성: 같은 편에게만 직접 보낸다. 마이크는 버튼을 눌러 허락해야 켜지고, 방을 나가면 꺼진다 ---------- */
+const VC = {on:0, mic:null, sent:new Set(), inn:{}, ask:0, open:0};   /* on 내 마이크. 듣기는 P.voL===0이면 끔이고 저장된다 */
+const hear = () => P.voL!==0;
+const vcMates = () => NET.vc && NET.room && NET.room.voice ? NET.vc : [];
+function voiceHook(rm){ if(rm.voice) rm.voice.on((st, peer) => { const o = VC.inn[peer]; if(o) voiceDrop(peer); const el = document.createElement('audio'); el.autoplay = true; el.setAttribute('playsinline', ''); el.srcObject = st; const q = VC.inn[peer] = {st, el, lv:0}; voiceMute(); el.play().catch(()=>{});
+  try{ if(AC){ q.src = AC.createMediaStreamSource(st); q.an = AC.createAnalyser(); q.an.fftSize = 512; q.src.connect(q.an); q.buf = new Float32Array(512); } }catch(e){} }); }
+function voiceDrop(peer){ const q = VC.inn[peer]; if(!q) return; try{ q.el.pause(); q.el.srcObject = null; if(q.src) q.src.disconnect(); }catch(e){} delete VC.inn[peer]; }
+function voiceMute(){ for(const p in VC.inn) VC.inn[p].el.muted = !hear() || !vcMates().some(q=>q[0]===p); }
+function voiceSync(){ const want = VC.on && VC.mic ? vcMates().map(q=>q[0]) : [], V = NET.room && NET.room.voice;
+  for(const p of [...VC.sent]) if(!want.includes(p)){ VC.sent.delete(p); try{ V.del(VC.mic, p); }catch(e){} }
+  for(const p of want) if(!VC.sent.has(p)){ VC.sent.add(p); try{ const r = V.add(VC.mic, p), bad = () => VC.sent.delete(p); if(Array.isArray(r)) r.forEach(x=>x && x.catch && x.catch(bad)); else if(r && r.catch) r.catch(bad); }catch(e){ VC.sent.delete(p); } }
+  if(!VC.on && VC.mic){ VC.mic.getTracks().forEach(t=>t.stop()); VC.mic = null; } voiceMute(); hudKey = ''; }
+function voiceHear(){ P.voL = hear() ? 0 : 1; saveP(); voiceSync(); }
+async function voiceMic(){
+  if(VC.ask || !vcMates().length) return; if(VC.on){ VC.on = 0; voiceSync(); return; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ big('이 브라우저는 마이크를 쓸 수 없다'); return; }
+  const room = NET.room; VC.ask = 1; hudKey = '';
+  try{ const st = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}}); VC.ask = 0; if(NET.room!==room || !vcMates().length){ st.getTracks().forEach(t=>t.stop()); return; } VC.mic = st; VC.on = 1; voiceSync(); st.getTracks()[0].onended = () => { if(VC.mic===st){ VC.on = 0; voiceSync(); } }; }
+  catch(e){ VC.ask = 0; hudKey = ''; big(e && e.name==='NotFoundError' ? '마이크를 찾지 못했다' : '마이크를 허용해야 말할 수 있다'); }
+}
+function voiceEnd(){ VC.on = 0; VC.open = 0; voiceSync(); for(const p in VC.inn) voiceDrop(p); NET.vc = null; }
+/* 말하는 사람 표시 */
+function voiceLevel(){ const now = performance.now(); for(const p in VC.inn){ const q = VC.inn[p], m = vcMates().find(r=>r[0]===p); if(!q.an || !m || !hear()) continue; q.an.getFloatTimeDomainData(q.buf); let x = 0; for(const v of q.buf) x += v*v; if(Math.sqrt(x/q.buf.length)>.012 && G.ents[m[1]]) G.ents[m[1]].talk = now+350; } }
+function voiceUi(){
+  const L = vcMates().map(q=>G.ents[q[1]]).filter(o=>o && o.talk>performance.now()).map(o=>o.name).join('\n'); if(VC.uiL!==L){ VC.uiL = L; $('talk').innerHTML = L ? L.split('\n').map(n=>'<span>🔊 '+esc(n)+'</span>').join('') : ''; }
+  const p = $('voicePop'), k = VC.open && vcMates().length ? [hear(), VC.on, VC.ask].join() : ''; if(VC.uiK===k) return; VC.uiK = k; p.hidden = !k; if(k) p.innerHTML = `<b>같은 편 음성</b><button type="button" id="voHear" class="${hear()?'hot':''}">듣기 <em>${hear()?'켬':'끔'}</em></button><button type="button" id="voMic" class="${VC.on?'hot':''}">내 마이크 <em>${VC.ask?'허용 대기':VC.on?'켬':'끔'}</em></button>`;
+}
+const talkMark = e => e.talk>performance.now() ? '🔊 ' : '';
+/* 방장이 각자에게 같은 편의 연결 번호를 알려 준다 */
+function voiceTeams(){ const all = [[null, 0]].concat(Object.entries(NET.peers)), mates = id => G.ts<2 ? [] : all.filter(q=>q[1]!==id && G.ents[q[1]].team===G.ents[id].team); NET.vc = mates(0); for(const p in NET.peers) netSend('vc', mates(NET.peers[p]), p); voiceSync(); }
 function lobbyJoin(){
   if(!NET.ok || NET.lobby) return;
   try{ NET.lobby = openRoom('lobby'); }catch(e){ NET.ok = false; NET.note = '같이 하기 연결에 실패했다'; return; }
@@ -974,7 +1012,7 @@ function roomView(){
 function chatView(){ const el = $('chat'); if(el){ el.innerHTML = (NET.chat||[]).slice(-8).map(c => `<div><span><b>${esc(c.n)}</b> ${esc(c.t)}</span></div>`).join(''); } }
 function chatAdd(d){ if(!d || !d.t) return; (NET.chat = NET.chat || []).push({n:String(d.n).slice(0,10), t:String(d.t).slice(0,60)}); if(NET.chat.length>30) NET.chat.shift(); chatView(); }
 function chatSend(){ const el = $('chatIn'); if(!el) return; const t = el.value.trim(); if(!t) return; el.value = ''; const d = {n:P.name, t}; netSend('ch', d); chatAdd(d); }
-function roomReset(){ NET.chat = []; if(NET.room){ NET.room.leave(); NET.room = null; } NET.mode = 'solo'; NET.myEnt = 0; NET.roster = []; NET.tm = 0; NET.htm = 0; NET.peers = {}; NET.hostPeer = null; NET.roomId = ''; }
+function roomReset(){ NET.chat = []; voiceEnd(); if(NET.room){ NET.room.leave(); NET.room = null; } NET.mode = 'solo'; NET.myEnt = 0; NET.roster = []; NET.tm = 0; NET.htm = 0; NET.peers = {}; NET.hostPeer = null; NET.roomId = ''; }
 function hostRoom(){
   if(!NET.ok) return; roomReset();
   NET.mode = 'host'; NET.roomId = Math.random().toString(36).slice(2,7); NET.hostName = P.name;
@@ -985,7 +1023,8 @@ function hostRoom(){
     NET.roster.push({peer, name:String(d && d.name || '손님').slice(0,10), sp:(d.sp|0)&7, ch:Math.max(0, Math.min(5, d.ch|0)), cls:CLS[d.cls] ? d.cls : 'rifle', tm:0}); roster(); roomView(); announce(); });
   rm.on('set', (d, peer) => { const r = NET.roster.find(r=>r.peer===peer); if(!r || !d || state!=='room') return; if(CLS[d.cls]) r.cls = d.cls; r.tm = d.tm ? 1 : 0; roster(); roomView(); });
   rm.onJoin(() => roster());
-  rm.onLeave(peer => { NET.roster = NET.roster.filter(r=>r.peer!==peer); const id = NET.peers[peer];
+  voiceHook(rm);
+  rm.onLeave(peer => { VC.sent.delete(peer); voiceDrop(peer); if(NET.vc) NET.vc = NET.vc.filter(q=>q[0]!==peer); NET.roster = NET.roster.filter(r=>r.peer!==peer); const id = NET.peers[peer];
     if(id!==undefined && G){ const e = G.ents[id]; delete NET.peers[peer]; if(e && e.alive){ if(e.veh) exitVeh(e); e.bot = {t:0, tg:null, goal:null, react:0, err:0, sd:1, st:1, side:0, sideT:0, px:e.x, py:e.y, chk:.5, jumpT:0, dropTo:{x:e.x, y:e.y}}; feed(e.name+' 나감 (봇이 이어받음)', e); } }
     roster(); roomView(); announce(); });
   netOn(rm, 'in', (d, peer) => { const id = NET.peers[peer]; if(id===undefined || !G || !d) return; const L = NET.link[peer] || (NET.link[peer] = {ack:0, v:{}, n:0}), I = G.ents[id].I; if(d.j) I.jump = true; if((d.q|0)<=L.ack) return; L.ack = d.q|0; L.at = performance.now(); I.mx = Math.max(-1, Math.min(1, +d.mx||0)); I.my = Math.max(-1, Math.min(1, +d.my||0)); I.a = +d.a||0; I.fire = !!d.f; });
@@ -1003,9 +1042,11 @@ function joinRoomId(id){
   rm.on('no', d => { NET.note = d.why; leaveRoom(); });
   rm.on('go', (d, peer) => { NET.hostPeer = peer; NET.sq = 0; NET.iq = 0; NET.off = null; NET.hist = []; NET.myEnt = d.you|0; audioOn(); newGame(d.seed, (d.hs||[]).map(h=>({name:String(h.name).slice(0,10), sp:(h.sp|0)&7, ch:Math.max(0, Math.min(5, h.ch|0)), cls:h.cls, tm:h.tm ? 1 : 0})), [1,2,4,97,99].includes(d.ts) ? d.ts : 1); state = 'play'; last = 0; endAt = 0; inp.fire = false; inp.hold = null; inp.arm = 0; inp.png = 0; hudKey = ''; bagOpen = false; veil(); });
   netOn(rm, 'sn', d => { if((state==='play' || state==='over') && d && d.q>NET.sq && d.sd===G.seed){ NET.sq = d.q; applySnap(d); } });
+  voiceHook(rm);
+  rm.on('vc', (L, peer) => { if(peer!==NET.hostPeer || !Array.isArray(L)) return; NET.vc = L.slice(0, MAXH).map(q=>[q[0]===null ? NET.hostPeer : String(q[0]), q[1]|0]); voiceSync(); });
   rm.on('ev', d => { if((state==='play' || state==='over') && G) applyEv(d); });
   rm.on('iv', d => { if(G && me) applyInv(d); });
-  rm.onLeave(peer => { if(peer===NET.hostPeer){ NET.note = '방장이 나가서 방이 닫혔다'; if(state==='play' && !result && me && me.alive){ leaveRoom(); } else if(state==='room') leaveRoom(); else { roomReset(); } } });
+  rm.onLeave(peer => { VC.sent.delete(peer); voiceDrop(peer); if(NET.vc) NET.vc = NET.vc.filter(q=>q[0]!==peer); if(peer===NET.hostPeer){ NET.note = '방장이 나가서 방이 닫혔다'; if(state==='play' && !result && me && me.alive){ leaveRoom(); } else if(state==='room') leaveRoom(); else { roomReset(); } } });
   state = 'room'; veil(); hi(); setTimeout(()=>{ if(state==='room' && NET.mode==='client') hi(); }, 1500);
 }
 function leaveRoom(){ if(NET.mode==='host') announce('gone'); roomReset(); state = 'home'; result = null; NET.myEnt = 0; newGame(); lobbyJoin(); veil(); }
@@ -1015,7 +1056,7 @@ function hostStart(){
   NET.link = {}; NET.sq = 0; NET.peers = {}; NET.roster.forEach((r,i) => { NET.peers[r.peer] = i+1; });
   NET.myEnt = 0; audioOn(); newGame(seed, humans, NET.ts); state = 'play'; last = 0; endAt = 0; inp.fire = false; inp.hold = null; inp.arm = 0; inp.png = 0; hudKey = ''; bagOpen = false;
   NET.roster.forEach((r,i) => netSend('go', {seed, hs:humans, you:i+1, ts:NET.ts}, r.peer));
-  announce('play'); veil();
+  announce('play'); veil(); voiceTeams();
 }
 /* 방장 → 참가자: 1초에 15번 전체 상태, 각자에게 자기 소지품 */
 function netTick(dt){
@@ -1409,7 +1450,7 @@ function drawVeh(v){
   /* 동승자가 내민 총 */
   if(!V.fixed) for(const e of riders(v)) if(e.seat===2 && e.w[e.cur] && !WPN[e.w[e.cur].k].melee){ const a = e===me ? me.I.a : e.a; cx.save(); cx.translate(v.x+Math.cos(a)*r*.45, v.y+Math.sin(a)*r*.45); cx.rotate(a); cx.fillStyle = '#15181b'; cx.fillRect(2, -2.5, r*.55+14, 5); if(!V.two){ cx.fillStyle = '#d8b48a'; cx.strokeStyle = 'rgba(0,0,0,.5)'; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(0, 0, 8, 0, TAU); cx.fill(); cx.stroke(); } if(e.muz>0){ cx.fillStyle = '#ffd34d'; cx.beginPath(); cx.arc(r*.55+20, 0, 7, 0, TAU); cx.fill(); } cx.restore(); }
   if(v.hp<V.hp || v.drv>=0){ cx.fillStyle = 'rgba(0,0,0,.55)'; cx.fillRect(v.x-28, v.y-r-22, 56, 6); cx.fillStyle = v.hp/V.hp>.35 ? '#e8b93c' : '#e0523f'; cx.fillRect(v.x-28, v.y-r-22, 56*v.hp/V.hp, 6); }
-  const nm = v.drv>=0 ? (v.drv===me.id ? '' : G.ents[v.drv].name) : V.name;
+  const nm = v.drv>=0 ? (v.drv===me.id ? '' : talkMark(G.ents[v.drv])+G.ents[v.drv].name) : V.name;
   if(nm){ cx.font = "700 12px 'Noto Sans KR',sans-serif"; cx.textAlign = 'center'; cx.fillStyle = 'rgba(0,0,0,.6)'; cx.fillText(nm, v.x+1, v.y-r-27); const al = v!==me.nearV && G.ts>1 && v.drv>=0 && G.ents[v.drv] && G.ents[v.drv].team===me.team; if(al) allyText(nm, v.x, v.y-r-28, 11); else { cx.fillStyle = v===me.nearV ? '#ffb347' : '#fff'; cx.fillText(nm, v.x, v.y-r-28); } }
 }
 function drawEnt(e){
@@ -1447,7 +1488,7 @@ function drawEnt(e){
   }
   if(e!==me){
     const al = G.ts>1 && e.team===me.team; cx.textAlign = 'center';
-    if(al) allyText(e.name+(e.down ? ' (기절)' : ''), e.x, e.y-ER-9, 10, e.down); else {
+    if(al) allyText(talkMark(e)+e.name+(e.down ? ' (기절)' : ''), e.x, e.y-ER-9, 10, e.down); else {
     cx.font = "700 11px 'Noto Sans KR',sans-serif"; cx.textAlign = 'center'; cx.fillStyle = 'rgba(0,0,0,.55)'; cx.fillText(e.name, e.x+1, e.y-ER-9); cx.fillStyle = e.down ? '#ff8a7a' : '#fff'; cx.fillText(e.name+(e.down ? ' (기절)' : ''), e.x, e.y-ER-10); }
     if(e.hp<100 || e.ar>0){ const x = e.x-20, y = e.y-ER-7; cx.fillStyle = 'rgba(0,0,0,.6)'; cx.fillRect(x-1, y-1, 42, e.ar>0 ? 9 : 6); cx.fillStyle = e.hp>50 ? '#63c66a' : e.hp>25 ? '#f0b429' : '#e0523f'; cx.fillRect(x, y, 40*Math.max(0, e.hp)/100, 4); if(e.ar>0){ cx.fillStyle = '#5aa9e6'; cx.fillRect(x, y+5, 40*Math.min(1, e.ar/90), 2); } }
   }
@@ -1611,7 +1652,7 @@ function draw0(){
   if(z.nr>0 && z.ph<PHASES.length && !G.cq && !G.tr && !G.zb){ cx.strokeStyle = 'rgba(255,255,255,.8)'; cx.lineWidth = 2; cx.setLineDash([10,10]); cx.beginPath(); cx.arc(z.nx,z.ny,z.nr,0,TAU); cx.stroke(); cx.setLineDash([]); }
   /* 화면 고정: 피격 번쩍임, 지도, 조이스틱 */
   cx.setTransform(dpr,0,0,dpr,0,0);
-  allyEdge(camX, camY, zm); revTip(camX, camY, zm);
+  voiceLevel(); allyEdge(camX, camY, zm); revTip(camX, camY, zm);
   for(const q of G.pings){ const dx = (q.x-camX)*zm, dy = (q.y-camY)*zm, mw = cw/2-40, mh = ch/2-70; if(Math.abs(dx)<mw && Math.abs(dy)<mh) continue; const s2 = Math.min(mw/Math.abs(dx||.01), mh/Math.abs(dy||.01)), x = cw/2+dx*s2, y = ch/2+dy*s2, a = Math.atan2(dy,dx); cx.globalAlpha = Math.min(1, q.t); cx.fillStyle = '#ffe14d'; cx.save(); cx.translate(x,y); cx.rotate(a); cx.beginPath(); cx.moveTo(15,0); cx.lineTo(-9,-10); cx.lineTo(-9,10); cx.fill(); cx.restore(); cx.font = "700 12px 'Noto Sans KR',sans-serif"; cx.textAlign = 'center'; cx.lineWidth = 3; cx.strokeStyle = 'rgba(0,0,0,.7)'; const t = q.n+' '+Math.round(Math.hypot(q.x-me.x,q.y-me.y)/20)+'m'; cx.strokeText(t, x, y+24); cx.fillText(t, x, y+24); cx.globalAlpha = 1; }
   if(G.hm>0){ const x = inp.mouse ? inp.aimSX : cw/2+Math.cos(me.a)*120, y = inp.mouse ? inp.aimSY : ch/2+Math.sin(me.a)*120, a = 5, b = G.hk ? 17 : 12; cx.lineWidth = G.hk ? 4 : 2.5; for(const [c,w] of [['rgba(0,0,0,.5)',2],[G.hk ? '#ff4b3a' : '#fff',0]]){ cx.strokeStyle = c; cx.lineWidth = (G.hk ? 4 : 2.5)+w; cx.beginPath(); for(const [i,j] of [[1,1],[1,-1],[-1,1],[-1,-1]]){ cx.moveTo(x+i*a, y+j*a); cx.lineTo(x+i*b, y+j*b); } cx.stroke(); } }
   if(G.kb>0){ const p = Math.min(1, (2-G.kb)*7), sz = (30+Math.min(5,G.ks)*4)*(1.6-.6*p); cx.globalAlpha = Math.min(1, G.kb*2); cx.font = '400 '+sz+'px "Black Han Sans", sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 6; cx.strokeStyle = 'rgba(0,0,0,.65)'; const t = G.ks+'연속 처치!'; cx.strokeText(t, cw/2, ch*.36); cx.fillStyle = ['#ffd36b','#ffd36b','#ffd36b','#ff9a2e','#ff6a3a','#ff4b3a'][Math.min(5,G.ks)]; cx.fillText(t, cw/2, ch*.36); cx.globalAlpha = 1; }
@@ -1666,7 +1707,7 @@ function draw0(){
       cx.fillStyle = '#ff7a1a'; cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.beginPath(); cx.arc(bx+me.x*g, by+me.y*g, 7, 0, TAU); cx.fill(); cx.stroke(); }
     for(const q of G.pings) pingDot(bx+q.x*g, by+q.y*g, q, 9);
     if(me.air===2) planeShape(bx+H.x*g, by+H.y*g, H.a, .42, '#ff7a1a');
-    cx.font = "700 16px 'Noto Sans KR',sans-serif"; cx.lineWidth = 3; cx.strokeStyle = 'rgba(0,0,0,.75)'; cx.fillStyle = '#e9f2e4'; const tip = '초록 벙커(기지)와 회색 창고에 좋은 총이 많다. 스페이스 또는 화면을 눌러 낙하';
+    cx.font = "700 "+(cw<600 ? Math.floor(cw/38) : 16)+"px 'Noto Sans KR',sans-serif"; cx.lineWidth = 3; cx.strokeStyle = 'rgba(0,0,0,.75)'; cx.fillStyle = '#e9f2e4'; const tip = '초록 벙커(기지)와 회색 창고에 좋은 총이 많다. 스페이스 또는 화면을 눌러 낙하';
     if(me.air===2){ cx.strokeText(tip, cw/2, by+S+30); cx.fillText(tip, cw/2, by+S+30); } else { cx.strokeText('지도를 누르면 닫힌다', cw/2, by+S+30); cx.fillText('지도를 누르면 닫힌다', cw/2, by+S+30); }
   }
   for(const s of [sticks.L, sticks.R]) if(s){ cx.strokeStyle = 'rgba(255,255,255,.35)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(s.x,s.y,44,0,TAU); cx.stroke(); cx.fillStyle = 'rgba(255,255,255,.35)'; cx.beginPath(); cx.arc(s.x+s.dx*44, s.y+s.dy*44, 17, 0, TAU); cx.fill(); }
@@ -1691,15 +1732,15 @@ function allyEdge(camX, camY, zm){
   for(const o of L){ const dx = (o.x-camX)*zm, dy = (o.y-camY)*zm, X = cw/2+dx, Y = ch/2+dy; if(X>0 && X<cw && Y>0 && Y<ch) continue;
     const k = Math.min(dx>0 ? (r-cw/2)/dx : dx<0 ? (l-cw/2)/dx : 9, dy>0 ? (b-ch/2)/dy : dy<0 ? (t-ch/2)/dy : 9), x = cw/2+dx*k, y = ch/2+dy*k, a = Math.atan2(dy,dx), c = o.down ? DOWN : ALLY;
     cx.save(); cx.translate(x, y); cx.rotate(a); if(o.down && !blink()) cx.globalAlpha = .35; cx.fillStyle = c; cx.strokeStyle = '#fff'; cx.lineWidth = 1.8; cx.beginPath(); cx.arc(0, 0, 8, .7, TAU-.7); cx.lineTo(16, 0); cx.closePath(); cx.fill(); cx.stroke(); cx.restore(); cx.globalAlpha = 1;
-    const tx = Math.max(44, Math.min(cw-44, x)); allyText((o.down ? '기절 ' : '')+o.name+' '+Math.round(Math.hypot(o.x-me.x,o.y-me.y)/20)+'m', tx, y+(y>ch/2 ? -15 : 24), 11, o.down); }
+    const tx = Math.max(44, Math.min(cw-44, x)); allyText(talkMark(o)+(o.down ? '기절 ' : '')+o.name+' '+Math.round(Math.hypot(o.x-me.x,o.y-me.y)/20)+'m', tx, y+(y>ch/2 ? -15 : 24), 11, o.down); }
 }
 /* 기절한 아군 곁: 살리는 중이면 남은 시간과 막대, 조금 떨어져 있으면 다가가라는 안내 */
 function revTip(camX, camY, zm){
   if(G.ts<2 || !me.alive || me.air) return; let o = null, bd = 220; if(me.down) o = me; else for(const q of G.ents){ if(q===me || !q.alive || !q.down || q.team!==me.team) continue; const d = Math.hypot(q.x-me.x, q.y-me.y); if(d<bd){ bd = d; o = q; } }
-  if(!o) return; const on = o.rev>0, left = Math.max(1, Math.ceil(4-(o.rev||0))), t = me.down ? (on ? '동료가 살리는 중… '+left+'초' : '기절했다. 동료 쪽으로 기어가자') : on ? o.name+' 살리는 중… '+left+'초' : me.veh ? '차에서 내려야 '+o.name+'님을 살릴 수 있다' : '바로 옆에 붙으면 '+o.name+'님을 살린다';
-  cx.font = "700 15px 'Noto Sans KR',sans-serif"; cx.textAlign = 'center'; const w = Math.max(190, cx.measureText(t).width+28), h = on ? 46 : 32, x = Math.max(8, Math.min(cw-w-8, cw/2-w/2)), y = Math.min(ch-190, ch/2+(me.y-camY)*zm+48);
-  cx.fillStyle = 'rgba(16,22,28,.85)'; cx.beginPath(); cx.roundRect(x, y, w, h, 8); cx.fill(); cx.fillStyle = on ? '#8be08f' : '#fff'; cx.fillText(t, x+w/2, y+21);
-  if(on){ cx.fillStyle = 'rgba(255,255,255,.18)'; cx.fillRect(x+14, y+31, w-28, 7); cx.fillStyle = '#63c66a'; cx.fillRect(x+14, y+31, (w-28)*Math.min(1, o.rev/4), 7); }
+  if(!o) return; const on = o.rev>0, left = Math.max(1, Math.ceil(4-(o.rev||0))), t = me.down ? (on ? '동료가 살리는 중… '+left+'초' : '동료 쪽으로 기어가기') : on ? o.name+' 살리는 중… '+left+'초' : me.veh ? '내려야 '+o.name+' 살리기 가능' : '붙으면 '+o.name+' 살리기';
+  cx.font = "700 11px 'Noto Sans KR',sans-serif"; cx.textAlign = 'center'; const w = cx.measureText(t).width+16, h = on ? 25 : 19, x = Math.max(8, Math.min(cw-w-8, cw/2+(me.x-camX)*zm-w/2)), y = Math.min(ch-170, ch/2+(me.y-camY)*zm+34);
+  cx.fillStyle = 'rgba(16,22,28,.72)'; cx.beginPath(); cx.roundRect(x, y, w, h, 5); cx.fill(); cx.fillStyle = on ? '#8be08f' : '#fff'; cx.fillText(t, x+w/2, y+13);
+  if(on){ cx.fillStyle = 'rgba(255,255,255,.2)'; cx.fillRect(x+8, y+18, w-16, 3); cx.fillStyle = '#63c66a'; cx.fillRect(x+8, y+18, (w-16)*Math.min(1, o.rev/4), 3); }
 }
 function pingDot(x, y, q, r){ const u = (7-q.t)%1.2/1.2; cx.strokeStyle = '#ffe14d'; cx.lineWidth = 2; cx.globalAlpha = Math.min(1, q.t)*(1-u); cx.beginPath(); cx.arc(x, y, r*(.6+u*1.6), 0, TAU); cx.stroke(); cx.globalAlpha = Math.min(1, q.t); cx.fillStyle = '#ffe14d'; cx.beginPath(); cx.arc(x, y, r*.5, 0, TAU); cx.fill(); cx.globalAlpha = 1; }
 const WXC = {c:document.createElement('canvas'), key:''};
@@ -1709,8 +1750,9 @@ function hud(){
   const z = G.zone, alive = G.ents.filter((e,i)=>e.alive && (!G.zb || i<G.nh)).length, ph = PHASES[z.ph];
   const zt = G.zb ? (G.zw.st ? G.zw.n+' / '+ZWAVES+' 습격 · 남은 좀비 '+G.zw.left : (G.zw.n ? '다음 습격까지 ' : '첫 습격까지 ')+Math.max(0, Math.ceil(G.zw.tm))+'초') : G.tr ? '훈련장 · 무기와 탈것을 마음껏 써 보세요' : G.cq ? '거점 점령전 · 남은 '+Math.max(0, Math.ceil(540-G.t))+'초' : !ph ? '마지막 자기장' : z.mode==='wait' ? '자기장 축소까지 '+Math.ceil(z.tm)+'초' : '자기장 축소 중';
   const kv = me.veh ? G.veh[me.veh-1] : me.nearV, th = throwKind();
-  const key = [inp.hold, inp.png, th, kv ? Math.ceil(kv.hp/10)+'/'+Math.ceil(kv.fuel/5) : '', me.pg, alive, me.kills, Math.ceil(me.hp), Math.ceil(me.ar), me.cur, me.w.map(w=>w?w.k+w.ammo:'-').join(), me.med, me.bag, me.heal>0, bagOpen, me.rl>0, zt, me.pick&&me.pick.k, me.down, G.ts, me.calls.join(), me.gr, me.sm, me.mn, me.rk, me.fl, me.veh ? Math.ceil(G.veh[me.veh-1].fuel/5) : 0, me.helm, me.arLv, me.w.map(w=>w&&w.at).join(), me.veh, me.veh ? Math.ceil(G.veh[me.veh-1].hp/10) : 0, me.nearV&&me.nearV.id, G.feed.map(f=>f.t).join()].join('|');
-  if(key===hudKey) return; hudKey = key; $('trEnd').hidden = !G.tr; $('pingBtn').className = inp.png ? 'hot' : ''; $('pingBtn').innerHTML = '<i class="key">V</i>'+(inp.png ? '찍기 '+inp.png+' 남음' : me.pg===0 ? '핑 …' : '핑 '+(me.pg==null ? 3 : me.pg));
+  voiceUi();
+  const key = [hear(), VC.on, VC.ask, vcMates().length, inp.hold, inp.png, th, kv ? Math.ceil(kv.hp/10)+'/'+Math.ceil(kv.fuel/5) : '', me.pg, alive, me.kills, Math.ceil(me.hp), Math.ceil(me.ar), me.cur, me.w.map(w=>w?w.k+w.ammo:'-').join(), me.med, me.bag, me.heal>0, bagOpen, me.rl>0, zt, me.pick&&me.pick.k, me.down, G.ts, me.calls.join(), me.gr, me.sm, me.mn, me.rk, me.fl, me.veh ? Math.ceil(G.veh[me.veh-1].fuel/5) : 0, me.helm, me.arLv, me.w.map(w=>w&&w.at).join(), me.veh, me.veh ? Math.ceil(G.veh[me.veh-1].hp/10) : 0, me.nearV&&me.nearV.id, G.feed.map(f=>f.t).join()].join('|');
+  if(key===hudKey) return; hudKey = key; $('trEnd').hidden = !G.tr; $('voiceBtn').hidden = !vcMates().length; $('voiceBtn').className = VC.on ? 'hot' : ''; $('voiceBtn').textContent = VC.on ? '음성 🎙' : hear() ? '음성' : '음성 끔'; $('pingBtn').className = inp.png ? 'hot' : ''; $('pingBtn').innerHTML = '<i class="key">V</i>'+(inp.png ? '찍기 '+inp.png+' 남음' : me.pg===0 ? '핑 …' : '핑 '+(me.pg==null ? 3 : me.pg));
   $('alive').textContent = alive; $('kills').textContent = me.kills;
   $('zoneText').textContent = zt; $('zoneText').className = 'pill'+(z.mode==='shrink'||!ph||(G.zb&&G.zw.st)?' warn':'');
   $('hpBar').style.width = Math.max(0,me.hp)+'%'; $('arBar').style.width = Math.min(100, me.ar/.9)+'%';
@@ -1780,13 +1822,13 @@ function veil(){
       <p><b>거점 점령전</b>: 거점 A~E에 서 있으면 우리 편 것이 된다. 가진 거점만큼 점수가 오르고 ${CQWIN}점을 먼저 얻으면 이긴다.</p>
       <p><b>좀비 생존</b>: 모두 한편이 되어 ${ZWAVES}번의 습격을 버틴다. 쓰러진 동료 바로 옆에 4초 서 있으면 일어나고, 습격을 막을 때마다 보급이 떨어진다.</p>
       <p class="note">벽은 총알을 막고 창문(하늘색)으로만 쏠 수 있다. 포와 로켓은 벽을 부수고, 여러 발 맞은 건물은 무너진다. 탱크는 로켓포나 다른 포로 잡는다.</p>
-      <p class="note"><b>PC</b><br>WASD 이동 · 마우스 조준과 사격 · 1 2 3 무기 · R 장전 · E 줍기와 탈것 타기<br>4 구급상자 · 8 수리 · 9 연료 · G 차량 호출 · H 클랙슨<br>Tab 가방 · M 지도 · V 핑(누른 뒤 화면이나 지도에서 찍을 곳 클릭) · Z X C 감정 표현<br>들고 있는 무기 번호나 칸을 한 번 더 누르면 장전<br>5 수류탄 · 6 연막 · 7 지뢰: 손에 든 뒤 조준하고 놓으면 던진다. 총을 고르면 취소</p>
+      <p class="note"><b>PC</b><br>WASD 이동 · 마우스 조준과 사격 · 1 2 3 무기 · R 장전 · E 줍기와 탈것 타기<br>4 구급상자 · 8 수리 · 9 연료 · G 차량 호출 · H 클랙슨 · T 내 마이크<br>Tab 가방 · M 지도 · V 핑(누른 뒤 화면이나 지도에서 찍을 곳 클릭) · Z X C 감정 표현<br>들고 있는 무기 번호나 칸을 한 번 더 누르면 장전<br>5 수류탄 · 6 연막 · 7 지뢰: 손에 든 뒤 조준하고 놓으면 던진다. 총을 고르면 취소</p>
       <p class="note"><b>모바일</b><br>왼쪽을 끌어 이동, 오른쪽을 끌어 조준과 사격. 무기 칸을 누르면 바뀌고, 한 번 더 누르면 장전한다. 투척 칸을 누른 뒤 오른쪽을 끌어 조준하고 손을 떼면 던진다.</p>`);
     roomList();
   } else if(state==='room'){
     const host = NET.mode==='host';
     v.innerHTML = `<h2><em>${esc(NET.hostName)}</em>의 방</h2><p id="roomCount"></p>${host ? cards(NET.ts||1, 1)+(NET.ts>=97 ? '' : size(NET.ts||1)) : ''}
-      ${NET.ts===99 ? btns('내 팀', [['1팀',0],['2팀',1]], 'tm', NET.tm|0)+clsBtns() : NET.ts===97 ? clsBtns() : ''}
+      ${NET.ts===99 ? btns('내 팀', [['1팀',0],['2팀',1]], 'tm', NET.tm|0)+clsBtns() : NET.ts===97 ? clsBtns() : ''}${NET.ts===1 || !NET.ts ? '' : `<div class="modes"><span>같은 편 음성 듣기</span><button type="button" id="voHear" class="${hear()?'on':''}">${hear()?'켬':'끔'}</button></div>`}
       <div id="roster" class="rooms"></div>
       <div id="chat" class="mis"></div>
       <div class="row2"><input id="chatIn" maxlength="60" placeholder="채팅 입력 후 Enter" autocomplete="off" style="width:16em"><button type="button" class="sub" id="chatSend">보내기</button></div>
@@ -1826,6 +1868,7 @@ addEventListener('keydown', ev=>{
   else if(k==='e') useKey();
   else if(k==='r') act('rl');
   else if(k==='h') act('horn');
+  else if(k==='t'){ if(!ev.repeat) voiceMic(); }
   else if(k==='v'){ if(!ev.repeat) pingArm(); }
   else if(k===' '){ if(me.air===2) inp.jump = true; else inp.fire = true; ev.preventDefault(); }
 });
@@ -1869,6 +1912,8 @@ document.addEventListener('click', ev=>{
   else if(b.id==='thrBtn') throwTap();
   else if(b.id==='callBtn') act('call');
   else if(b.id==='hornBtn') act('horn');
+  else if(b.id==='voiceBtn') VC.open = VC.open ? 0 : 1;
+  else if(b.id==='voHear'){ voiceHear(); if(state==='room') veilKeep(); } else if(b.id==='voMic') voiceMic();
   else if(b.id==='pingBtn') pingArm();
   else if(b.id==='mapBtn') mapOpen = !mapOpen;
   else if(b.id==='chatSend') chatSend();
