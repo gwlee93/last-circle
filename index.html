@@ -128,9 +128,9 @@ const NET = {mode:'solo', myEnt:0};
 let spec = -1, specOn = false;
 const ally = (a, b) => a && b && a.team===b.team;
 const teamsLeft = () => new Set(G.ents.filter(o=>o.alive).map(o=>o.team)).size;
-const WORLD = 9600, ER = 16, TOTAL = 50, GN = 4;
-const TOWN = ['새벽마을','북부 창고','솔밭골','모래톱','감자 농장','철갑 기지','갈대촌','동부 물류','돌담골','큰샘','밀밭 농장','등대마을','눈꽃마을','남부 창고','버들골','바람재 농장'];
-const TKIND = ['v','w','v','v','f','m','v','w','v','v','f','v','v','w','v','f'];   /* v 마을, w 창고 단지, f 농장, m 군사 기지 */
+const WORLD = 12500, ER = 16, TOTAL = 50, GN = 5;
+const TOWN = ['새벽마을','북부 창고','솔밭골','모래톱','서리재','감자 농장','철갑 기지','갈대촌','동부 물류','해돋이','돌담골','큰샘','밀밭 농장','등대마을','강철 요새','달빛촌','보리 농장','한밭','서부 창고','구름골','눈꽃마을','남부 창고','버들골','바람재 농장','끝마을'];
+const TKIND = ['v','w','v','v','v','f','m','v','w','v','v','v','f','v','m','v','f','v','w','v','v','w','v','f','v'];   /* v 마을, w 창고 단지, f 농장, m 군사 기지 */
 /* 건물 종류: 크기, 문 수, 지붕 색, 지도 색 */
 const BLD = {
   house: {w:[230,90],  h:[190,70],  doors:2, roof:null,                  map:'#c96a4a', name:'주택'},
@@ -154,15 +154,15 @@ const WPN = {
   ak:     {name:'돌격소총',      dmg:27, cd:.24,  mag:30, rl:2.0, sp:.06,  range:640,  spd:900,  pel:1, len:24, rank:4.2, wt:9},
   rpg:    {name:'로켓포',        dmg:100, cd:.5,  mag:1,  rl:3.0, sp:.01,  range:900,  spd:620,  pel:1, len:30, rank:3.9, wt:16, ex:1}
 };
-const VEH = {tank:{name:'탱크', hp:700, r:42, spd:150, arm:.12, cd:2.2, gun:'cannon', c:'#4f6b3a', m:5}, apc:{name:'장갑차', hp:380, r:40, spd:230, arm:.4, cd:.1, gun:'mg', c:'#5d6f7a', m:2.5}, jeep:{name:'지프', hp:170, r:39, spd:330, arm:1, c:'#b08a3c', m:1, wheel:1},
-  ifv:{name:'포 장갑차', hp:440, r:41, spd:205, arm:.3, cd:1.5, gun:'cannon', cdmg:70, c:'#6a7350', m:3},
-  sedan:{name:'승용차', hp:140, r:39, spd:355, arm:1, c:'#b8433a', m:1, wheel:1}, truck:{name:'트럭', hp:280, r:42, spd:245, arm:.8, c:'#3d6f9e', m:2.2, wheel:1}, buggy:{name:'버기', hp:110, r:39, spd:390, arm:1, c:'#d7b23a', m:.7, wheel:1},
-  mgun:{name:'기관총 포대', hp:260, r:26, spd:0, arm:.7, cd:.09, gun:'mg', c:'#6b6f55', fixed:1}, boat:{name:'보트', hp:150, r:34, spd:300, arm:1, c:'#e3dcc8', water:1}};
+const VEH = {tank:{cap:2, name:'탱크', hp:700, r:42, spd:150, arm:.12, cd:2.2, gun:'cannon', c:'#4f6b3a', m:5}, apc:{cap:4, name:'장갑차', hp:380, r:40, spd:230, arm:.4, cd:.1, gun:'mg', c:'#5d6f7a', m:2.5}, jeep:{cap:4, name:'지프', hp:170, r:39, spd:330, arm:1, c:'#b08a3c', m:1, wheel:1},
+  ifv:{cap:3, name:'포 장갑차', hp:440, r:41, spd:205, arm:.3, cd:1.5, gun:'cannon', cdmg:70, c:'#6a7350', m:3},
+  sedan:{cap:4, name:'승용차', hp:140, r:39, spd:355, arm:1, c:'#b8433a', m:1, wheel:1}, truck:{cap:5, name:'트럭', hp:280, r:42, spd:245, arm:.8, c:'#3d6f9e', m:2.2, wheel:1}, buggy:{cap:2, name:'버기', hp:110, r:39, spd:390, arm:1, c:'#d7b23a', m:.7, wheel:1},
+  mgun:{name:'기관총 포대', hp:260, r:26, spd:0, arm:.7, cd:.09, gun:'mg', c:'#6b6f55', fixed:1}, boat:{cap:4, name:'보트', hp:150, r:34, spd:300, arm:1, c:'#e3dcc8', water:1}};
 const ARCAP = [0, 35, 60, 90], HELM = [0, .08, .15, .22], ATT = {scope:{b:1, name:'조준경', s:'조'}, sil:{b:2, name:'소음기', s:'소'}, mag:{b:4, name:'대용량 탄창', s:'탄'}};
 const magOf = w => Math.round(WPN[w.k].mag*((w.at&4) ? 1.5 : 1));
 const USE = {gren:{f:'gr', name:'수류탄', key:5}, smoke:{f:'sm', name:'연막탄', key:6}, mine:{f:'mn', name:'대전차 지뢰', key:7}};
 const MEDWT = 3, CAP = [22, 40, 60], BAGNAME = ['', '배낭', '군용 배낭'];
-const PHASES = [{wait:70,shrink:36,r:4200,dps:2},{wait:32,shrink:30,r:2600,dps:4},{wait:24,shrink:24,r:1400,dps:7},{wait:16,shrink:18,r:600,dps:11},{wait:10,shrink:16,r:0,dps:18}];
+const PHASES = [{wait:80,shrink:40,r:5400,dps:2},{wait:34,shrink:32,r:3300,dps:4},{wait:26,shrink:26,r:1700,dps:7},{wait:16,shrink:18,r:700,dps:11},{wait:10,shrink:16,r:0,dps:18}];
 const NAMES = ['새벽배송','초코우유','야근요정','김치찌개','번개손','고양이발','솜주먹','라면왕','졸린곰','달리기왕','숨은고수','빨간모자','파란장미','은하수','호랑이콧털','조용한늑대','민트초코','감자튀김','얼음땡','새우깡','밤샘러','구름빵','돌주먹','치즈냥','바람돌이','콩나물','별사탕','막내','도토리','밤고구마','설탕물','번지점프','옥수수','물만두','짜장범벅','소나기','모닥불','참새','오뚝이','단무지','귤껍질','솜사탕','흑임자','달무리','새우튀김','보리차','콩떡','우산장수','깍두기','누룽지'];
 const COLS = ['#5b8def','#b06ad6','#e05a6f','#46b3a6','#d8b13c','#8a8f98','#e58a4b','#6fbf5f','#c96fa5'];
 const TIERS = [['아이언',0],['브론즈',100],['실버',220],['골드',360],['플래티넘',520],['다이아',700],['마스터',900]];
@@ -273,18 +273,18 @@ function genVeh(){
   G.veh = [];
   const put = (k, t) => { for(let q=0;q<60;q++){ const x = t.x+(R()-.5)*1100, y = t.y+(R()-.5)*1100; if(x<200||y<200||x>WORLD-200||y>WORLD-200) continue;
     if(!blocked(x,y,60) && !houseAt(x,y,60) && !inWater(x,y) && !G.veh.some(v=>Math.hypot(v.x-x,v.y-y)<140)){ G.veh.push({id:G.veh.length, k, x, y, a:R()*TAU, ta:0, hp:VEH[k].hp, drv:-1, gn:-1, cd:0, dead:0, sp:0}); return; } } };
-  G.towns.forEach((t,i) => { if(t.kind==='m'){ put('tank', t); put('ifv', t); put('apc', t); } else if(t.kind==='w'){ put(i===7 ? 'ifv' : 'apc', t); if(R()<.6) put('truck', t); } else if(t.kind==='f'){ if(R()<.7) put('truck', t); if(R()<.4) put('jeep', t); } else if(R()<.8) put(['sedan','jeep','buggy','sedan'][Math.floor(R()*4)], t); });
+  G.towns.forEach((t,i) => { if(t.kind==='m'){ put('tank', t); put('ifv', t); put('apc', t); } else if(t.kind==='w'){ put(i===8 || i===21 ? 'ifv' : 'apc', t); if(R()<.6) put('truck', t); } else if(t.kind==='f'){ if(R()<.7) put('truck', t); if(R()<.4) put('jeep', t); } else if(R()<.65) put(['sedan','jeep','buggy','sedan'][Math.floor(R()*4)], t); });
   for(const v of G.veh) v.ta = v.a;
   const mil = G.towns.filter(t=>t.kind==='m'||t.kind==='w');
   for(const t of mil) for(let i=0;i<(t.kind==='m'?3:1);i++) put('mgun', t);
-  for(const fx of [.14,.38,.62,.86]) for(let q=0;q<30;q++){ const x = WORLD*fx+(R()-.5)*500, y = G.riverY+(R()-.5)*400; if(riverD(x,y)<40 && inWater(x,y) && !blocked(x,y,40)){ G.veh.push({id:G.veh.length, k:'boat', x, y, a:0, ta:0, hp:VEH.boat.hp, drv:-1, gn:-1, cd:0, dead:0, sp:0}); break; } }
+  for(const fx of [.1,.3,.5,.7,.9]) for(let q=0;q<30;q++){ const x = WORLD*fx+(R()-.5)*500, y = G.riverY+(R()-.5)*400; if(riverD(x,y)<40 && inWater(x,y) && !blocked(x,y,40)){ G.veh.push({id:G.veh.length, k:'boat', x, y, a:0, ta:0, hp:VEH.boat.hp, drv:-1, gn:-1, cd:0, dead:0, sp:0}); break; } }
   for(const L of G.loot) if(L.t==='ar'){ const r = R(); L.lv = r<.55 ? 1 : r<.88 ? 2 : 3; }
   const inHouse = (n, mk) => { for(let i=0;i<n;i++) for(let q=0;q<20;q++){ const h = G.houses[Math.floor(R()*G.houses.length)], x = h.x+h.w*(.2+R()*.6), y = h.y+h.h*(.2+R()*.6); if(blocked(x,y,14)) continue; G.loot.push(Object.assign({x, y}, mk(h))); break; } };
-  inHouse(50, () => ({t:'gren'})); inHouse(26, () => ({t:'smoke'})); inHouse(16, () => ({t:'mine'}));
-  inHouse(44, h => { const r = R(), g = h.type==='bunker'||h.type==='ware' ? .25 : 0; return {t:'helm', lv: r<.55-g ? 1 : r<.88-g ? 2 : 3}; });
-  inHouse(46, () => ({t:'att', v:['scope','sil','mag'][Math.floor(R()*3)]}));
+  inHouse(75, () => ({t:'gren'})); inHouse(40, () => ({t:'smoke'})); inHouse(24, () => ({t:'mine'}));
+  inHouse(66, h => { const r = R(), g = h.type==='bunker'||h.type==='ware' ? .25 : 0; return {t:'helm', lv: r<.55-g ? 1 : r<.88-g ? 2 : 3}; });
+  inHouse(70, () => ({t:'att', v:['scope','sil','mag'][Math.floor(R()*3)]}));
   /* 차량 호출기: 건물 안에서 드물게 나온다 */
-  for(let i=0;i<16;i++) for(let q=0;q<20;q++){ const h = G.houses[Math.floor(R()*G.houses.length)], x = h.x+h.w*(.25+R()*.5), y = h.y+h.h*(.25+R()*.5); if(blocked(x,y,14)) continue;
+  for(let i=0;i<22;i++) for(let q=0;q<20;q++){ const h = G.houses[Math.floor(R()*G.houses.length)], x = h.x+h.w*(.25+R()*.5), y = h.y+h.h*(.25+R()*.5); if(blocked(x,y,14)) continue;
     const r = R(), big = h.type==='bunker' || h.type==='ware'; G.loot.push({x, y, t:'call', v: r<(big?.2:.07) ? 'tank' : r<(big?.45:.17) ? 'ifv' : r<(big?.75:.4) ? 'apc' : r<.7 ? 'jeep' : 'sedan'}); break; }
 }
 function throwIt(e, k){
@@ -316,8 +316,9 @@ function callVeh(e){
   tell(e, 'big:여기는 차를 내릴 자리가 없다');
 }
 /* ---------- 탈것: E로 타고 내린다. 탱크는 포, 장갑차는 기관총, 지프는 빠르기만 하다 ---------- */
-function canBoard(e, v){ const V = VEH[v.k]; if(v.dead) return false; if(v.drv<0) return true; return G.ts>1 && v.gn<0 && V.gun && !V.fixed && ally(G.ents[v.drv], e); }
-function boardVeh(e, v){ if(v.drv<0){ v.drv = e.id; e.seat = 0; } else { v.gn = e.id; e.seat = 1; } e.veh = v.id+1; e.heal = 0; e.rl = 0; e.pick = null; e.x = v.x; e.y = v.y; }
+const riders = v => G.ents.filter(o=>o.alive && o.veh===v.id+1);
+function canBoard(e, v){ const V = VEH[v.k]; if(v.dead) return false; if(v.drv<0) return true; return G.ts>1 && ally(G.ents[v.drv], e) && riders(v).length < (V.cap||1); }
+function boardVeh(e, v){ const V = VEH[v.k]; if(v.drv<0){ v.drv = e.id; e.seat = 0; } else if(V.gun && !V.fixed && v.gn<0){ v.gn = e.id; e.seat = 1; } else e.seat = 2; e.veh = v.id+1; e.heal = 0; e.rl = 0; e.pick = null; e.x = v.x; e.y = v.y; }
 function segD(px,py,x1,y1,x2,y2){ const dx = x2-x1, dy = y2-y1, L = dx*dx+dy*dy || 1; let t = ((px-x1)*dx+(py-y1)*dy)/L; t = t<0?0:t>1?1:t; return Math.hypot(x1+dx*t-px, y1+dy*t-py); }
 function smoked(x1,y1,x2,y2){ for(const q of G.smokes) if(q.t>1 && segD(q.x,q.y,x1,y1,x2,y2)<120) return true; return false; }
 /* 봇 운전: 자기장 안으로, 적이 보이면 포탑을 돌려 쏜다 */
@@ -357,18 +358,24 @@ function collide(){
       if(rel>70 && (a.hitT||0)<G.t && (b.hitT||0)<G.t){ a.hitT = b.hitT = G.t+.6; sfx('crash', (a.x+b.x)/2, (a.y+b.y)/2);
         const da = a.drv>=0 ? G.ents[a.drv] : null, db = b.drv>=0 ? G.ents[b.drv] : null;
         if(rel>130 && !(da && db && ally(da, db))){ vdmg(a, rel*.07*mb/ma > 80 ? 80 : rel*.07*Math.min(4, mb/ma), db); vdmg(b, Math.min(80, rel*.07*Math.min(4, ma/mb)), da); } }
-      for(const v of [a, b]) for(const id of [v.drv, v.gn]) if(id>=0){ G.ents[id].x = v.x; G.ents[id].y = v.y; }
+      for(const v of [a, b]) for(const o of riders(v)){ o.x = v.x; o.y = v.y; }
     }
     for(const o of G.ents){ if(!o.alive || o.air || o.veh) continue; const dx = o.x-a.x, dy = o.y-a.y; if(Math.abs(dx)>70 || Math.abs(dy)>70) continue; const d = Math.hypot(dx,dy)||.01, ov = A.r+ER-3-d; if(ov<=0) continue;
       const nx = dx/d, ny = dy/d, drv = a.drv>=0 ? G.ents[a.drv] : null, fast = (a.sp||0)>90 && drv && drv!==o;
       moveEnt(o, nx*(ov+(fast ? 26 : 0)), ny*(ov+(fast ? 26 : 0)));
-      if((a.sp||0)>40 && (o.rov||0)<G.t){ o.rov = G.t+.7; sfx('bump', o.x, o.y); if(fast) damage(o, (A.m||1)<=1 ? 40 : 60, drv); }
+      if((a.sp||0)>40 && (o.rov||0)<G.t){ o.rov = G.t+.7; sfx('bump', o.x, o.y); if(fast) damage(o, (A.m||1)<=1 ? 40 : 60, ally(drv, o) ? null : drv); }
     }
   }
 }
 function exitVeh(e){
-  const v = G.veh[e.veh-1]; if(!v) return; const V = VEH[v.k]; e.veh = 0; v.sp = 0;
-  if(e.seat){ v.gn = -1; e.seat = 0; } else { v.drv = -1; if(v.gn>=0){ v.drv = v.gn; G.ents[v.gn].seat = 0; v.gn = -1; } }
+  const v = G.veh[e.veh-1]; if(!v) return; const V = VEH[v.k]; v.sp = 0;
+  const was = e.seat; e.seat = 0;
+  if(was===1) v.gn = -1;
+  else if(was===0){ v.drv = -1; const rest = riders(v).filter(o=>o!==e);   /* 사람이 내리면 같은 편 봇도 따라 내린다 */
+    const bots = e.bot ? [] : rest.filter(o=>o.bot), stay = rest.filter(o=>!bots.includes(o)), nx = stay.find(o=>o.seat===1) || stay[0];
+    if(nx){ if(nx.seat===1) v.gn = -1; nx.seat = 0; v.drv = nx.id; }
+    e.veh = 0; for(const o of bots) exitVeh(o); }
+  e.veh = 0;
   for(let k=0;k<10;k++){ const a = v.a+Math.PI/2+k*TAU/10, x = v.x+Math.cos(a)*(V.r+ER+8), y = v.y+Math.sin(a)*(V.r+ER+8); if(!blocked(x,y,ER)){ e.x = x; e.y = y; return; } }
 }
 function explode(x, y, by, dmg){
@@ -379,7 +386,7 @@ function explode(x, y, by, dmg){
 function vdmg(v, d, by){
   if(v.dead) return; v.hp -= d;
   if(by && v.drv>=0) tell(by, 'hit');
-  if(v.hp<=0){ v.hp = 0; v.dead = 1; if(by) by.vk = (by.vk||0)+1; sfx('boom', v.x, v.y); for(const e of [v.drv, v.gn].filter(i=>i>=0).map(i=>G.ents[i])){ exitVeh(e); tell(e, 'big:'+VEH[v.k].name+'가 터졌다!'); const hp = e.hp; damage(e, 70, null); if(!e.alive || e.down) e.kb = by ? by.id : -1; } }
+  if(v.hp<=0){ v.hp = 0; v.dead = 1; if(by) by.vk = (by.vk||0)+1; sfx('boom', v.x, v.y); for(const e of riders(v)){ exitVeh(e); tell(e, 'big:'+VEH[v.k].name+'가 터졌다!'); const hp = e.hp; damage(e, 70, null); if(!e.alive || e.down) e.kb = by ? by.id : -1; } }
 }
 function drive(e, dt){
   const v = G.veh[e.veh-1], V = VEH[v.k], I = e.I; v.cd = Math.max(0, v.cd-dt);
@@ -387,6 +394,7 @@ function drive(e, dt){
   if(m>.1){ const ta = Math.atan2(I.my, I.mx), d = Math.atan2(Math.sin(ta-v.a), Math.cos(ta-v.a)), tr = (V.m>=3 ? 2.4 : 3.6)*dt; v.a += Math.max(-tr, Math.min(tr, d));
     const sp = V.spd*Math.min(1,m)*Math.max(0, Math.cos(d))*(V.water ? 2 : 1); if(sp>0){ moveEnt(v, Math.cos(v.a)*sp*dt, Math.sin(v.a)*sp*dt, V.r); if(V.water && riverD(v.x,v.y)>52){ v.x = ox; v.y = oy; } } }
   const gu = v.gn>=0 ? G.ents[v.gn] : e, GI = gu.I;
+  if(G.ts>1) for(const o of G.ents) if(o.seat===2 && o.veh===e.veh && o.alive){ o.x = v.x; o.y = v.y; o.wet = false; if(!o.bot) o.a = o.I.a; }
   v.sp = Math.hypot(v.x-ox, v.y-oy)/dt; v.ta = GI.a; e.x = gu.x = v.x; e.y = gu.y = v.y; e.a = I.a; gu.a = GI.a; e.wet = gu.wet = false;
   if(GI.fire && V.gun && v.cd<=0){
     const c = Math.cos(v.ta), sn = Math.sin(v.ta), mx = v.x+c*(V.r+16), my = v.y+sn*(V.r+16);
@@ -396,8 +404,8 @@ function drive(e, dt){
 }
 function genWorld(humans){
   G = {t:0, towns:[], az:.5, houses:[], circ:[], rect:[], trees:[], sand:[], ents:[], bul:[], loot:[], parts:[], feed:[], shake:0, flash:0,
-       zone:{x:WORLD/2, y:WORLD/2, r:6800, fx:WORLD/2, fy:WORLD/2, fr:6800, nx:WORLD/2, ny:WORLD/2, nr:6800, ph:0, tm:PHASES[0].wait, mode:'wait'}};
-  for(let i=0;i<70;i++) G.sand.push({x:R()*WORLD, y:R()*WORLD, r:120+R()*200});
+       zone:{x:WORLD/2, y:WORLD/2, r:8900, fx:WORLD/2, fy:WORLD/2, fr:8900, nx:WORLD/2, ny:WORLD/2, nr:8900, ph:0, tm:PHASES[0].wait, mode:'wait'}};
+  for(let i=0;i<110;i++) G.sand.push({x:R()*WORLD, y:R()*WORLD, r:120+R()*200});
   /* 집: 얇은 벽 네 면에 문 두 개. 안에는 좋은 물건이 있고, 지붕은 들어가야 걷힌다 */
   /* 강: 섬을 동서로 가른다. 물에서는 느려지고, 다리 위는 빠르다 */
   G.riverY = WORLD/GN; G.river = []; G.bridges = []; G.bio = []; G.fields = [];
@@ -431,22 +439,22 @@ function genWorld(humans){
     G.towns.push(t);
   }
   for(let i=0;i<GN*GN;i++){ if(i%GN<GN-1) G.roads.push([G.towns[i], G.towns[i+1]]); if(i<GN*(GN-1)) G.roads.push([G.towns[i], G.towns[i+GN]]); }
-  for(let i=0;i<22;i++) tryHouse(WORLD/2, WORLD/2, WORLD-700, 'cabin');
+  for(let i=0;i<36;i++) tryHouse(WORLD/2, WORLD/2, WORLD-700, 'cabin');
   /* 다리: 강을 건너는 길마다 하나씩 */
   for(const [a,b] of G.roads){ if((a.y-G.riverY)*(b.y-G.riverY)>0) continue; let best = null, bd = 1e9; for(let t=0;t<=1;t+=.01){ const x = a.x+(b.x-a.x)*t, y = a.y+(b.y-a.y)*t, d = riverD(x,y); if(d<bd){ bd = d; best = {x,y}; } }
     const an = Math.atan2(b.y-a.y, b.x-a.x); G.bridges.push({x:best.x, y:best.y, a:an, c:Math.cos(an), s:Math.sin(an)}); }
   /* 지형 구역: 사막, 숲, 바위 언덕, 기지 포장, 농장 밭 */
   const T2 = G.towns;
-  G.bio.push({k:'desert', name:'모래 언덕', x:T2[3].x+150, y:T2[3].y-100, r:1150}, {k:'snow', name:'눈밭', x:T2[12].x-100, y:T2[12].y+100, r:1150},
+  G.bio.push({k:'desert', name:'모래 언덕', x:T2[4].x+150, y:T2[4].y-100, r:1250}, {k:'snow', name:'눈밭', x:T2[20].x-100, y:T2[20].y+100, r:1250},
     {k:'forest', name:'깊은숲', x:WORLD*.25+(R()-.5)*300, y:WORLD*.5+(R()-.5)*300, r:900}, {k:'forest', name:'안개숲', x:WORLD*.75+(R()-.5)*300, y:WORLD*.62+(R()-.5)*300, r:800},
-    {k:'rocky', name:'바위 언덕', x:WORLD*.5+(R()-.5)*300, y:WORLD*.75+(R()-.5)*300, r:850}, {k:'base', name:'', x:T2[5].x, y:T2[5].y, r:760});
+    {k:'rocky', name:'바위 언덕', x:WORLD*.5+(R()-.5)*300, y:WORLD*.75+(R()-.5)*300, r:850}, {k:'base', name:'', x:T2[6].x, y:T2[6].y, r:760}, {k:'base', name:'', x:T2[14].x, y:T2[14].y, r:760});
   for(const t of T2) if(t.kind==='f') for(let i=0, made=0;i<30 && made<4;i++){ const w = 380+R()*240, hh = 280+R()*180, x = t.x+(R()-.5)*1700-w/2, y = t.y+(R()-.5)*1700-hh/2; if(x>100 && y>100 && x+w<WORLD-100 && y+hh<WORLD-100 && !G.fields.some(q => x<q.x+q.w+30 && x+w>q.x-30 && y<q.y+q.h+30 && y+hh>q.y-30) && !G.houses.some(h => x<h.x+h.w+40 && x+w>h.x-40 && y<h.y+h.h+40 && y+hh>h.y-40) && riverD(x+w/2,y+hh/2)>400) { G.fields.push({x, y, w, h:hh, v:R()<.5}); made++; } }
   const spotIn = (b, m) => { for(let k=0;k<40;k++){ const a = R()*TAU, r = Math.sqrt(R())*b.r, x = b.x+Math.cos(a)*r, y = b.y+Math.sin(a)*r; if(inWorld(x,y) && !blocked(x,y,m) && !houseAt(x,y,m) && riverD(x,y)>130) return {x,y}; } return null; };
   const wild = (m) => { for(let k=0;k<40;k++){ const p = freeSpot(m, true); if(riverD(p.x,p.y)>130 && !bioAt(p.x,p.y,'base') && !G.fields.some(q => p.x>q.x && p.x<q.x+q.w && p.y>q.y && p.y<q.y+q.h)) return p; } return freeSpot(m, true); };
-  for(let i=0;i<70;i++){ const w = 60+R()*50, hh = 60+R()*50, tw = i<48 ? G.towns[i%16] : null, p = tw ? {x:tw.x+(R()-.5)*900, y:tw.y+(R()-.5)*900} : {x:160+R()*(WORLD-400), y:160+R()*(WORLD-400)}; if(!houseAt(p.x+w/2, p.y+hh/2, 90)) G.rect.push({x:p.x, y:p.y, w, h:hh}); }
+  for(let i=0;i<110;i++){ const w = 60+R()*50, hh = 60+R()*50, tw = i<75 ? G.towns[i%25] : null, p = tw ? {x:tw.x+(R()-.5)*900, y:tw.y+(R()-.5)*900} : {x:160+R()*(WORLD-400), y:160+R()*(WORLD-400)}; if(!houseAt(p.x+w/2, p.y+hh/2, 90)) G.rect.push({x:p.x, y:p.y, w, h:hh}); }
   const rocky = G.bio.find(b=>b.k==='rocky'), woods = G.bio.filter(b=>b.k==='forest');
-  for(let i=0;i<340;i++){ const p = (i<130 && spotIn(rocky, 60)) || wild(60); G.circ.push({x:p.x, y:p.y, r:(i<130?30:22)+R()*26, k:'rock'}); }
-  for(let i=0;i<560;i++){ let p = (i<300 && spotIn(woods[i%2], 44)) || wild(50); if(i>=300 && bioAt(p.x,p.y,'desert') && R()<.85) p = wild(50); const c = {x:p.x, y:p.y, r:12, k:'tree'}; G.circ.push(c); G.trees.push({x:p.x, y:p.y, r:40+R()*14}); }
+  for(let i=0;i<540;i++){ const p = (i<130 && spotIn(rocky, 60)) || wild(60); G.circ.push({x:p.x, y:p.y, r:(i<130?30:22)+R()*26, k:'rock'}); }
+  for(let i=0;i<900;i++){ let p = (i<300 && spotIn(woods[i%2], 44)) || wild(50); if(i>=300 && bioAt(p.x,p.y,'desert') && R()<.85) p = wild(50); const c = {x:p.x, y:p.y, r:12, k:'tree'}; G.circ.push(c); G.trees.push({x:p.x, y:p.y, r:40+R()*14}); }
   nextZone();
   const kinds = []; for(const [k,n] of [['pistol',14],['deagle',10],['smg',16],['uzi',14],['shotgun',14],['auto',8],['rifle',14],['ak',10],['dmr',8],['sniper',6],['lmg',4]]) for(let i=0;i<n;i++) kinds.push(k);
   const gun = (p) => { const k = kinds[Math.floor(R()*kinds.length)]; G.loot.push({x:p.x, y:p.y, t:'w', k, ammo:WPN[k].mag}); };
@@ -683,7 +691,7 @@ function doAct(e, k, i){
   else if(k==='call') callVeh(e);
   else if(k==='veh'){ if(e.air) return; if(e.veh){ exitVeh(e); tell(e, 'drop'); return; }
     let best = null, bd = 80; for(const v of G.veh){ if(!canBoard(e, v)) continue; const d = Math.hypot(v.x-e.x, v.y-e.y)-VEH[v.k].r; if(d<bd){ bd = d; best = v; } }
-    if(best){ boardVeh(e, best); tell(e, 'sw'); tell(e, 'big:'+VEH[best.k].name+(e.seat ? ' 사수석: 포탑을 맡는다' : VEH[best.k].gun ? ' 탑승: 조준해서 쏜다' : ' 탑승: 무기는 없지만 빠르다')); } }
+    if(best){ boardVeh(e, best); tell(e, 'sw'); tell(e, 'big:'+VEH[best.k].name+(e.seat ? ' 사수석: 포탑을 맡는다' : e.seat===2 ? ' 동승' : VEH[best.k].gun ? ' 탑승: 조준해서 쏜다' : ' 탑승: 무기는 없지만 빠르다')); } }
   else if(k==='rl'){ const w = e.w[e.cur]; if(e.rl<=0 && w.ammo<magOf(w)){ w.ammo = 0; e.rl = WPN[w.k].rl; } }
   else if(USE[k]) throwIt(e, k);
 }
@@ -849,7 +857,10 @@ function via(e, g){
 }
 function botStep(e, dt){
   const b = e.bot, z = G.zone;
-  if(e.veh){ botDrive(e, dt); return; }
+  if(e.veh){ if(!e.seat){ botDrive(e, dt); return; }
+    if(e.seat===1){ b.t -= dt; if(b.t<=0){ b.t = .3; let tg = null, td = 620; for(const o of G.ents){ if(!o.alive || o.air || o.team===e.team) continue; const d = Math.hypot(o.x-e.x, o.y-e.y); if(d<td && los(e.x,e.y,o.x,o.y)){ tg = o; td = d; } } b.tg = tg; }
+      const I = e.I; I.fire = false; if(b.tg && b.tg.alive){ const ang = Math.atan2(b.tg.y-e.y, b.tg.x-e.x); I.a += angDiff(I.a, ang)*Math.min(1, dt*5); I.fire = Math.abs(angDiff(I.a, ang))<.25; } }
+    return; }
   b.aggro = Math.max(0, (b.aggro||0)-dt); b.t -= dt; b.st -= dt; b.react = Math.max(0, b.react-dt); b.sideT -= dt; b.chk -= dt;
   const zd = Math.hypot(e.x-z.x, e.y-z.y), out = zd > z.r-50, nd = Math.hypot(e.x-z.nx, e.y-z.ny);
   if(b.t<=0){
@@ -858,7 +869,9 @@ function botStep(e, dt){
     if(b.aggro>0 && b.tg && b.tg.alive && Math.hypot(b.tg.x-e.x, b.tg.y-e.y)<700){ tg = b.tg; td = 0; }
     for(const o of G.ents){ if(!o.alive || o===e || o.team===e.team) continue; const d = Math.hypot(o.x-e.x, o.y-e.y); if(!o.air && d<td && (!o.bot || d<190) && los(e.x,e.y,o.x,o.y) && !smoked(e.x,e.y,o.x,o.y)){ tg = o; td = d; } }
     if(tg!==b.tg){ b.tg = tg; if(tg) b.react = .4+R()*.4; }
-    b.vgo = null; if(!tg && e.id%3===0 && e.cur!==3 && G.t>40) for(const v of G.veh){ const V = VEH[v.k]; if(v.dead || v.drv>=0 || V.fixed || V.water) continue; if(Math.hypot(v.x-e.x, v.y-e.y)<340 && los(e.x,e.y,v.x,v.y)){ b.vgo = v; b.goal = {x:v.x, y:v.y}; break; } }
+    b.vgo = null;
+    if(G.ts>1 && !tg) for(const v of G.veh){ if(v.dead || v.drv<0) continue; const dv = G.ents[v.drv]; if(dv.bot || dv.team!==e.team || !canBoard(e, v) || v.sp>60) continue; if(Math.hypot(v.x-e.x, v.y-e.y)<420){ b.vgo = v; b.goal = {x:v.x, y:v.y}; break; } }
+    if(!b.vgo && !tg && e.id%3===0 && e.cur!==3 && G.t>40) for(const v of G.veh){ const V = VEH[v.k]; if(v.dead || v.drv>=0 || V.fixed || V.water) continue; if(Math.hypot(v.x-e.x, v.y-e.y)<340 && los(e.x,e.y,v.x,v.y)){ b.vgo = v; b.goal = {x:v.x, y:v.y}; break; } }
     const dn = G.ts>1 && !tg ? G.ents.find(o=>o.down && o.alive && o.team===e.team && Math.hypot(o.x-e.x, o.y-e.y)<800) : null;
     if(dn){ b.goal = {x:dn.x+20, y:dn.y}; b.vgo = null; }
     else if(out || nd > z.nr-40){ const a = R()*TAU, rr = R()*z.nr*.5; b.goal = {x:z.nx+Math.cos(a)*rr, y:z.ny+Math.sin(a)*rr}; }
@@ -874,7 +887,8 @@ function botStep(e, dt){
     }
   }
   if(b.tg && !b.tg.alive) b.tg = null;
-  if(b.vgo && !b.vgo.dead && b.vgo.drv<0 && Math.hypot(b.vgo.x-e.x, b.vgo.y-e.y) < VEH[b.vgo.k].r+40){ boardVeh(e, b.vgo); e.I.a = e.a; b.vgo = null; b.goal = null; return; }
+  if(b.vgo) b.goal = {x:b.vgo.x, y:b.vgo.y};
+  if(b.vgo && canBoard(e, b.vgo) && Math.hypot(b.vgo.x-e.x, b.vgo.y-e.y) < VEH[b.vgo.k].r+44){ boardVeh(e, b.vgo); e.I.a = e.a; b.vgo = null; b.goal = null; return; }
   let mx = 0, my = 0;
   const wp = b.goal ? via(e, b.goal) : null;
   const gdx = wp ? wp.x-e.x : 0, gdy = wp ? wp.y-e.y : 0, gd = Math.hypot(gdx,gdy)||1;
