@@ -1026,7 +1026,7 @@ function netTick(dt){
   const base = {q:NET.sq, sd:G.seed, t:Math.round(G.t*1000)/1000, d:G.done?1:0,
     z:[z.x|0, z.y|0, z.r|0, z.nx|0, z.ny|0, z.nr|0, z.ph, Math.round(z.tm*10), z.mode==='wait'?0:1],
     h:[H.x|0, H.y|0, Math.round(H.t*100)], cq:G.cq ? [G.score[0], G.score[1], G.cp.map(c=>[Math.round(c.p*100), c.own])] : 0, zw:G.zb ? [G.zw.n, G.zw.left, Math.round(G.zw.tm*10), G.zw.st, G.zw.won] : 0};
-  const E = G.ents.map((e, i) => e.alive ? [i, Math.round(e.x*10)/10, Math.round(e.y*10)/10, Math.round(e.a*100), Math.ceil(e.hp), Math.ceil(e.ar), 1|(e.air<<1)|(e.wet?8:0)|(e.bag<<4)|(e.down?64:0)|(e.seat?128:0)|(e.seat===2?256:0), WK.indexOf(e.w[e.cur].k), Math.round(e.pt*10), e.kills, e.veh||0, e.zk||0] : [i, 0, e.kills, e.rank]);
+  const E = G.ents.map((e, i) => e.alive ? [i, Math.round(e.x*10)/10, Math.round(e.y*10)/10, Math.round(e.a*100), Math.ceil(e.hp), Math.ceil(e.ar), 1|(e.air<<1)|(e.wet?8:0)|(e.bag<<4)|(e.down?64:0)|(e.seat?128:0)|(e.seat===2?256:0), WK.indexOf(e.w[e.cur].k), Math.round(e.pt*10), e.kills, e.veh||0, e.zk||0, e.down ? Math.round((e.rev||0)*10) : 0] : [i, 0, e.kills, e.rank]);
   const V = G.veh.map((v, i) => [i, Math.round(v.x*10)/10, Math.round(v.y*10)/10, Math.round(v.a*100), Math.round(v.ta*100), Math.ceil(v.hp), v.drv, v.dead, v.k, v.gn, Math.ceil(v.fuel)]), VK = V.map(q=>q.join());
   const evs = G.ev, fd = G.feed.map(f => [f.t, f.ids[0], f.ids[1]]), fk = JSON.stringify(fd); G.ev = [];
   for(const peer in NET.peers){ const e = G.ents[NET.peers[peer]], L = NET.link[peer] || (NET.link[peer] = {ack:0, v:{}, n:0}); L.n++;
@@ -1066,7 +1066,7 @@ function applySnap(d){
       e.nb = null; }
     else rec(e, d.t, q[1], q[2]);
     if(e!==me || air===2) e.a = q[3]/100;
-    if(q[4]<e.hp-.5) e.hurt = .12; e.hp = q[4]; e.ar = q[5]; e.air = air; e.wet = !!(fl&8); e.bag = (fl>>4)&3; e.down = (fl&64) ? 1 : 0; e.seat = (fl&256) ? 2 : (fl&128) ? 1 : 0; e.pt = q[8]/10; e.kills = q[9]; e.veh = veh; if(q[11]){ if(e.zk!==q[11] || !e.hpm){ e.zk = q[11]; e.name = ZK[e.zk].name; e.hpm = e.hp; } else e.hpm = Math.max(e.hpm, e.hp); }
+    if(q[4]<e.hp-.5) e.hurt = .12; e.hp = q[4]; e.ar = q[5]; e.air = air; e.wet = !!(fl&8); e.bag = (fl>>4)&3; e.down = (fl&64) ? 1 : 0; e.seat = (fl&256) ? 2 : (fl&128) ? 1 : 0; e.pt = q[8]/10; e.kills = q[9]; e.veh = veh; e.rev = (q[12]||0)/10; if(q[11]){ if(e.zk!==q[11] || !e.hpm){ e.zk = q[11]; e.name = ZK[e.zk].name; e.hpm = e.hp; } else e.hpm = Math.max(e.hpm, e.hp); }
     if(e!==me){ const k = WK[q[7]] || 'fist'; if(k==='fist') e.cur = 3; else { e.w[0] = {k, ammo:1}; e.cur = 0; } }
   }
   for(const q of d.v){ const i = q[0]; let v = G.veh[i]; if(!v){ v = G.veh[i] = {id:i, k:q[8], x:q[1], y:q[2], cd:0, sp:0, gn:-1}; } if(Math.hypot(v.x-q[1], v.y-q[2])<.6 && q[6]<0){ v.x = q[1]; v.y = q[2]; v.nb = null; } else rec(v, d.t, q[1], q[2]); v.a = q[3]/100; v.ta = q[4]/100; v.hp = q[5]; v.drv = q[6]; v.dead = q[7]; v.gn = q[9]; v.fuel = q[10]; }
@@ -1611,7 +1611,7 @@ function draw0(){
   if(z.nr>0 && z.ph<PHASES.length && !G.cq && !G.tr && !G.zb){ cx.strokeStyle = 'rgba(255,255,255,.8)'; cx.lineWidth = 2; cx.setLineDash([10,10]); cx.beginPath(); cx.arc(z.nx,z.ny,z.nr,0,TAU); cx.stroke(); cx.setLineDash([]); }
   /* 화면 고정: 피격 번쩍임, 지도, 조이스틱 */
   cx.setTransform(dpr,0,0,dpr,0,0);
-  allyEdge(camX, camY, zm);
+  allyEdge(camX, camY, zm); revTip(camX, camY, zm);
   for(const q of G.pings){ const dx = (q.x-camX)*zm, dy = (q.y-camY)*zm, mw = cw/2-40, mh = ch/2-70; if(Math.abs(dx)<mw && Math.abs(dy)<mh) continue; const s2 = Math.min(mw/Math.abs(dx||.01), mh/Math.abs(dy||.01)), x = cw/2+dx*s2, y = ch/2+dy*s2, a = Math.atan2(dy,dx); cx.globalAlpha = Math.min(1, q.t); cx.fillStyle = '#ffe14d'; cx.save(); cx.translate(x,y); cx.rotate(a); cx.beginPath(); cx.moveTo(15,0); cx.lineTo(-9,-10); cx.lineTo(-9,10); cx.fill(); cx.restore(); cx.font = "700 12px 'Noto Sans KR',sans-serif"; cx.textAlign = 'center'; cx.lineWidth = 3; cx.strokeStyle = 'rgba(0,0,0,.7)'; const t = q.n+' '+Math.round(Math.hypot(q.x-me.x,q.y-me.y)/20)+'m'; cx.strokeText(t, x, y+24); cx.fillText(t, x, y+24); cx.globalAlpha = 1; }
   if(G.hm>0){ const x = inp.mouse ? inp.aimSX : cw/2+Math.cos(me.a)*120, y = inp.mouse ? inp.aimSY : ch/2+Math.sin(me.a)*120, a = 5, b = G.hk ? 17 : 12; cx.lineWidth = G.hk ? 4 : 2.5; for(const [c,w] of [['rgba(0,0,0,.5)',2],[G.hk ? '#ff4b3a' : '#fff',0]]){ cx.strokeStyle = c; cx.lineWidth = (G.hk ? 4 : 2.5)+w; cx.beginPath(); for(const [i,j] of [[1,1],[1,-1],[-1,1],[-1,-1]]){ cx.moveTo(x+i*a, y+j*a); cx.lineTo(x+i*b, y+j*b); } cx.stroke(); } }
   if(G.kb>0){ const p = Math.min(1, (2-G.kb)*7), sz = (30+Math.min(5,G.ks)*4)*(1.6-.6*p); cx.globalAlpha = Math.min(1, G.kb*2); cx.font = '400 '+sz+'px "Black Han Sans", sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 6; cx.strokeStyle = 'rgba(0,0,0,.65)'; const t = G.ks+'연속 처치!'; cx.strokeText(t, cw/2, ch*.36); cx.fillStyle = ['#ffd36b','#ffd36b','#ffd36b','#ff9a2e','#ff6a3a','#ff4b3a'][Math.min(5,G.ks)]; cx.fillText(t, cw/2, ch*.36); cx.globalAlpha = 1; }
@@ -1693,6 +1693,14 @@ function allyEdge(camX, camY, zm){
     cx.save(); cx.translate(x, y); cx.rotate(a); if(o.down && !blink()) cx.globalAlpha = .35; cx.fillStyle = c; cx.strokeStyle = '#fff'; cx.lineWidth = 1.8; cx.beginPath(); cx.arc(0, 0, 8, .7, TAU-.7); cx.lineTo(16, 0); cx.closePath(); cx.fill(); cx.stroke(); cx.restore(); cx.globalAlpha = 1;
     const tx = Math.max(44, Math.min(cw-44, x)); allyText((o.down ? '기절 ' : '')+o.name+' '+Math.round(Math.hypot(o.x-me.x,o.y-me.y)/20)+'m', tx, y+(y>ch/2 ? -15 : 24), 11, o.down); }
 }
+/* 기절한 아군 곁: 살리는 중이면 남은 시간과 막대, 조금 떨어져 있으면 다가가라는 안내 */
+function revTip(camX, camY, zm){
+  if(G.ts<2 || !me.alive || me.air) return; let o = null, bd = 220; if(me.down) o = me; else for(const q of G.ents){ if(q===me || !q.alive || !q.down || q.team!==me.team) continue; const d = Math.hypot(q.x-me.x, q.y-me.y); if(d<bd){ bd = d; o = q; } }
+  if(!o) return; const on = o.rev>0, left = Math.max(1, Math.ceil(4-(o.rev||0))), t = me.down ? (on ? '동료가 살리는 중… '+left+'초' : '기절했다. 동료 쪽으로 기어가자') : on ? o.name+' 살리는 중… '+left+'초' : me.veh ? '차에서 내려야 '+o.name+'님을 살릴 수 있다' : '바로 옆에 붙으면 '+o.name+'님을 살린다';
+  cx.font = "700 15px 'Noto Sans KR',sans-serif"; cx.textAlign = 'center'; const w = Math.max(190, cx.measureText(t).width+28), h = on ? 46 : 32, x = Math.max(8, Math.min(cw-w-8, cw/2-w/2)), y = Math.min(ch-190, ch/2+(me.y-camY)*zm+48);
+  cx.fillStyle = 'rgba(16,22,28,.85)'; cx.beginPath(); cx.roundRect(x, y, w, h, 8); cx.fill(); cx.fillStyle = on ? '#8be08f' : '#fff'; cx.fillText(t, x+w/2, y+21);
+  if(on){ cx.fillStyle = 'rgba(255,255,255,.18)'; cx.fillRect(x+14, y+31, w-28, 7); cx.fillStyle = '#63c66a'; cx.fillRect(x+14, y+31, (w-28)*Math.min(1, o.rev/4), 7); }
+}
 function pingDot(x, y, q, r){ const u = (7-q.t)%1.2/1.2; cx.strokeStyle = '#ffe14d'; cx.lineWidth = 2; cx.globalAlpha = Math.min(1, q.t)*(1-u); cx.beginPath(); cx.arc(x, y, r*(.6+u*1.6), 0, TAU); cx.stroke(); cx.globalAlpha = Math.min(1, q.t); cx.fillStyle = '#ffe14d'; cx.beginPath(); cx.arc(x, y, r*.5, 0, TAU); cx.fill(); cx.globalAlpha = 1; }
 const WXC = {c:document.createElement('canvas'), key:''};
 let hudKey = '';
@@ -1770,7 +1778,7 @@ function veil(){
 ` : `
       <p><b>기본</b>: 비행기에서 맨손으로 뛰어내려 건물에서 총과 방탄복을 찾고, 좁혀 오는 자기장 안에서 마지막까지 살아남는다.</p>
       <p><b>거점 점령전</b>: 거점 A~E에 서 있으면 우리 편 것이 된다. 가진 거점만큼 점수가 오르고 ${CQWIN}점을 먼저 얻으면 이긴다.</p>
-      <p><b>좀비 생존</b>: 모두 한편이 되어 ${ZWAVES}번의 습격을 버틴다. 쓰러진 동료 곁에 4초 서 있으면 일어나고, 습격을 막을 때마다 보급이 떨어진다.</p>
+      <p><b>좀비 생존</b>: 모두 한편이 되어 ${ZWAVES}번의 습격을 버틴다. 쓰러진 동료 바로 옆에 4초 서 있으면 일어나고, 습격을 막을 때마다 보급이 떨어진다.</p>
       <p class="note">벽은 총알을 막고 창문(하늘색)으로만 쏠 수 있다. 포와 로켓은 벽을 부수고, 여러 발 맞은 건물은 무너진다. 탱크는 로켓포나 다른 포로 잡는다.</p>
       <p class="note"><b>PC</b><br>WASD 이동 · 마우스 조준과 사격 · 1 2 3 무기 · R 장전 · E 줍기와 탈것 타기<br>4 구급상자 · 8 수리 · 9 연료 · G 차량 호출 · H 클랙슨<br>Tab 가방 · M 지도 · V 핑(누른 뒤 화면이나 지도에서 찍을 곳 클릭) · Z X C 감정 표현<br>들고 있는 무기 번호나 칸을 한 번 더 누르면 장전<br>5 수류탄 · 6 연막 · 7 지뢰: 손에 든 뒤 조준하고 놓으면 던진다. 총을 고르면 취소</p>
       <p class="note"><b>모바일</b><br>왼쪽을 끌어 이동, 오른쪽을 끌어 조준과 사격. 무기 칸을 누르면 바뀌고, 한 번 더 누르면 장전한다. 투척 칸을 누른 뒤 오른쪽을 끌어 조준하고 손을 떼면 던진다.</p>`);
