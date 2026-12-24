@@ -693,8 +693,10 @@ function botDrive(e, dt){
     for(const o of G.ents){ if(!o.alive || o===e || o.air || o.team===e.team) continue; const d = Math.hypot(o.x-e.x, o.y-e.y); if(d<td && (!o.bot || d<300 || G.cq) && los(e.x,e.y,o.x,o.y) && !smoked(e.x,e.y,o.x,o.y)){ tg = o; td = d; } }
     if(tg!==b.tg){ b.tg = tg; if(tg) b.react = .5+R()*.5; }
     const out = Math.hypot(e.x-z.nx, e.y-z.ny) > z.nr-120 || Math.hypot(e.x-z.x, e.y-z.y) > z.r-80;
+    const q0 = G.ts>1 && !G.cq && !G.tr && !V.fly && !V.water && !V.fixed ? G.ents.find(o=>o.down && o.alive && o.team===e.team && Math.hypot(o.x-e.x, o.y-e.y)<1100) : null;
     if(out) b.goal = {x:z.nx+(R()-.5)*z.nr*.6, y:z.ny+(R()-.5)*z.nr*.6};
     else if(tg) b.goal = {x:tg.x, y:tg.y};
+    else if(q0){ b.goal = {x:q0.x, y:q0.y}; if(Math.hypot(q0.x-e.x, q0.y-e.y)<170){ exitVeh(e); return; } }   /* 쓰러진 동료 가까이 차를 대고 내린다 */
     else if(G.cq){ if(!b.goal || G.t>(b.cpT||0) || Math.hypot(b.goal.x-e.x, b.goal.y-e.y)<120){ b.goal = cqGoal(e); b.cpT = G.t+16; } }
     else if(!b.goal || Math.hypot(b.goal.x-e.x, b.goal.y-e.y)<120){ const a = R()*TAU, rr = R()*z.nr*.7; b.goal = {x:z.nx+Math.cos(a)*rr, y:z.ny+Math.sin(a)*rr}; }
     if(v.sp<15 && b.mov && b.sideT<=0){ b.sideT = 1.3; b.side = R()<.5 ? 1 : -1; }
@@ -1412,6 +1414,19 @@ function coverSpot(e, t){
 }
 /* 움직이는 상대는 총알이 닿을 자리를 앞질러 겨눈다. 난이도가 높을수록 정확하다 */
 function leadAng(e, t, spd){ const d = Math.hypot(t.x-e.x, t.y-e.y), k = spd ? d/spd*G.bl : 0; return Math.atan2(t.y+(t.vy||0)*k-e.y, t.x+(t.vx||0)*k-e.x); }
+/* 쓰러진 동료 구하기: 가장 가까운 봇 한 명이 싸우면서 달려가 살리고, 나머지는 곁에서 지킨다 */
+const upMate = (o, q) => o!==q && o.team===q.team && o.alive && !o.down && !o.air;
+function canRescue(o, q){ if(!o.bot || !upMate(o, q) || o.veh) return false; const d = Math.hypot(o.x-q.x, o.y-q.y), t = o.bot.tg; if(d>1300 || d/135+4.3>q.hp/4+q.rev) return false;   /* 가도 늦는다 */
+  if(!t || !t.alive || t.down || G.zb) return true; if(d<46 && q.rev>1.5) return true; const td = Math.hypot(t.x-o.x, t.y-o.y); return td>130 && (o.hp>=30 || td>420); }   /* 코앞의 적이나 큰 부상은 먼저 해결한다 */
+function botRescue(e){ const b = e.bot; let q = null, bd = 1e9, near = 0; for(const o of G.ents){ if(!o.down || !o.alive || o.team!==e.team || (!G.zb && Math.hypot(o.x-G.zone.x, o.y-G.zone.y)>G.zone.r+260)) continue; const d = Math.hypot(o.x-e.x, o.y-e.y); if(d>1300) continue;
+    let mine = canRescue(e, o); if(mine) for(const m of G.ents){ if(m===e || !upMate(m, o)) continue; const md = Math.hypot(m.x-o.x, m.y-o.y); if(!m.veh && md<46 && d>46 || (b.res!==o && m.bot && m.bot.res===o || md<d-60 && m.bot && !(m.bot.res && m.bot.res!==o)) && canRescue(m, o)){ mine = false; break; } }
+    const k = d+(mine ? 0 : 5000); if(k<bd){ bd = k; q = o; near = mine; } }
+  if(!q){ b.res = null; return null; } if(near){ if(b.res!==q && !q.bot) tell(q, 'big:'+e.name+'님이 살리러 옵니다!'); b.res = q;
+    /* 적이 보고 있으면 동료 앞에 연막을 친다 */
+    const t = b.tg; if(t && !G.zb && e.sm>0 && G.t>(b.smN||0) && bd>60 && bd<330 && !smoked(t.x,t.y,q.x,q.y) && los(t.x,t.y,q.x,q.y)){ b.smN = G.t+10; const a0 = e.a; e.a = Math.atan2(q.y-e.y, q.x-e.x); throwIt(e, 'smoke', bd); e.a = a0; } }
+  else b.res = null; return q; }
+/* 쓰러진 봇은 가까운 동료 쪽으로 기어간다 */
+function botCrawl(e, dt){ let m = null, bd = 900; for(const o of G.ents) if(upMate(o, e) && !o.veh){ const d = Math.hypot(o.x-e.x, o.y-e.y); if(d<bd){ bd = d; m = o; } } if(!m || bd<44) return; const w = via(e, m), d = Math.hypot(w.x-e.x, w.y-e.y)||1; e.a += angDiff(e.a, Math.atan2(w.y-e.y, w.x-e.x))*Math.min(1, dt*4); moveEnt(e, (w.x-e.x)/d*42*dt, (w.y-e.y)/d*42*dt); }
 function botStep(e, dt){
   const b = e.bot, z = G.zone;
   if(G.zb && e.team){ zbBot(e, dt); return; }
@@ -1427,7 +1442,7 @@ function botStep(e, dt){
     b.t = .2+R()*.15;
     let tg = null, td = G.zb ? 420 : G.wx==='night' || G.wx==='fog' ? 240 : 330;
     if(b.aggro>0 && b.tg && b.tg.alive && Math.hypot(b.tg.x-e.x, b.tg.y-e.y)<700){ tg = b.tg; td = 0; }
-    for(const o of G.ents){ if(!o.alive || o===e || o.team===e.team) continue; const d = Math.hypot(o.x-e.x, o.y-e.y); if(!o.air && d<td && (!o.bot || d<190 || G.cq || G.zb) && los(e.x,e.y,o.x,o.y) && !smoked(e.x,e.y,o.x,o.y)){ tg = o; td = d; } }
+    for(const o of G.ents){ if(!o.alive || o===e || o.team===e.team) continue; const d = Math.hypot(o.x-e.x, o.y-e.y); if(!o.air && d+(o.down ? 160 : 0)<td && (!o.bot || d<190 || G.cq || G.zb) && los(e.x,e.y,o.x,o.y) && !smoked(e.x,e.y,o.x,o.y)){ tg = o; td = d+(o.down ? 160 : 0); } }
     if(tg!==b.tg){ b.tg = tg; if(tg) b.react = .4+R()*.4; }
     if(tg && G.bl>0){ const d = Math.hypot(tg.x-e.x, tg.y-e.y);
       if(!G.zb && (e.rl>.5 || e.hp<45) && G.t>(b.covN||0)){ b.cov = coverSpot(e, tg); b.covE = G.t+2.6; b.covN = G.t+7; }
@@ -1435,8 +1450,8 @@ function botStep(e, dt){
     b.vgo = null;
     if(G.ts>1 && !tg) for(const v of G.veh){ if(v.dead || v.drv<0) continue; const dv = G.ents[v.drv]; if(dv.bot || dv.team!==e.team || !canBoard(e, v) || v.sp>60) continue; if(Math.hypot(v.x-e.x, v.y-e.y)<420){ b.vgo = v; b.goal = {x:v.x, y:v.y}; break; } }
     if(!b.vgo && !tg && e.cur!==3 && G.t>12) for(const v of G.veh){ const V = VEH[v.k]; if(v.dead || v.drv>=0 || V.fixed || V.water || (V.fly && !V.gun) || v.fuel<8 || (V.fly && (b.flown || G.zone.ph>2))) continue; const vd = Math.hypot(v.x-e.x, v.y-e.y); if(V.fly ? vd<900 : e.id%3===0 && G.t>40 && vd<340 && los(e.x,e.y,v.x,v.y)){ b.vgo = v; b.goal = {x:v.x, y:v.y}; break; } }
-    const dn = G.ts>1 && !tg ? G.ents.find(o=>o.down && o.alive && o.team===e.team && Math.hypot(o.x-e.x, o.y-e.y)<800) : null;
-    if(dn){ b.goal = {x:dn.x+20, y:dn.y}; b.vgo = null; }
+    const dn = G.ts>1 && !G.cq && !G.tr ? botRescue(e) : null;
+    if(dn && (b.res || !tg)){ b.vgo = null; const g = b.res ? 0 : 90; b.goal = {x:dn.x+Math.cos(e.id*2.4)*g, y:dn.y+Math.sin(e.id*2.4)*g}; if(g && blocked(b.goal.x, b.goal.y, ER)) b.goal = {x:dn.x, y:dn.y}; }
     else if(G.zb){ b.vgo = b.vgo && !G.ents[b.vgo.drv]?.bot && b.vgo.drv>=0 ? b.vgo : null; const h = G.ents.find((o,i)=>i<G.nh && o.alive && !o.bot) || {x:G.zc.x, y:G.zc.y}; if(Math.hypot(h.x-e.x, h.y-e.y)>190) b.goal = {x:h.x+Math.cos(e.id*2.1)*95, y:h.y+Math.sin(e.id*2.1)*95}; else if(!b.goal || Math.hypot(b.goal.x-e.x, b.goal.y-e.y)<30 || Math.hypot(b.goal.x-h.x, b.goal.y-h.y)>200) b.goal = null; }
     else if(G.cq){ if(!b.goal || G.t>(b.cpT||0) || Math.hypot(b.goal.x-e.x, b.goal.y-e.y)<50){ b.goal = cqGoal(e); b.cpT = G.t+14; } }
     else if(out || nd > z.nr-40){ const a = R()*TAU, rr = R()*z.nr*.5; b.goal = {x:z.nx+Math.cos(a)*rr, y:z.ny+Math.sin(a)*rr}; }
@@ -1472,6 +1487,7 @@ function botStep(e, dt){
     mx = gdx/gd; my = gdy/gd; e.a += angDiff(e.a, Math.atan2(my,mx))*Math.min(1, dt*6);
     if(e.w[e.cur].ammo < WPN[e.w[e.cur].k].mag*.4 && e.rl<=0) e.rl = WPN[e.w[e.cur].k].rl, e.w[e.cur].ammo = 0;
   }
+  if(b.res){ const q = b.res; if(!q.down || !q.alive){ b.res = null; b.goal = null; } else { b.cov = null; if(Math.hypot(q.x-e.x, q.y-e.y)>30){ const w = via(e, q), d = Math.hypot(w.x-e.x, w.y-e.y)||1; mx = (w.x-e.x)/d; my = (w.y-e.y)/d; } else mx = my = 0; } }
   if(b.cov && G.t<b.covE && !out){ const dx = b.cov.x-e.x, dy = b.cov.y-e.y, d = Math.hypot(dx,dy); if(d>10){ mx = dx/d; my = dy/d; } else mx = my = 0; } else b.cov = null;   /* 장전 중이거나 다쳤으면 엄폐물 뒤로 */
   const m = Math.hypot(mx,my);
   if(m>.01){
@@ -1509,6 +1525,7 @@ function step(dt){
     if(e.rl>0){ e.rl -= dt; if(e.rl<=0){ e.rl = 0; e.w[e.cur].ammo = magOf(e.w[e.cur]); tell(e, 'reload'); } }
     if(e.air) continue;
     if(e.down){ e.hp -= 4*dt; if(G.ents.some(o=>o!==e && o.team===e.team && o.alive && !o.down && !o.air && !o.veh && (o.x-e.x)**2+(o.y-e.y)**2 < 46*46)){ e.rev += dt; if(e.rev>=4){ e.down = 0; e.rev = 0; e.hp = 30; tell(e, 'heal'); tell(e, 'big:일어났습니다!'); feed(e.name+' 부활', e); } } else e.rev = 0;
+      if(e.bot && e.down && e.rev<=0) botCrawl(e, dt);
       if(e.hp<=0 && e.down) damage(e, 1, null); }
     else if(e.bot) botStep(e, dt);
     if(Math.hypot(e.x-z.x, e.y-z.y) > z.r){ e.zt = (e.zt||0)+dt; if(e.zt>=.5){ e.zt = 0; damage(e, dps*.5, null); } }
