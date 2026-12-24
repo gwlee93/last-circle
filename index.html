@@ -236,7 +236,7 @@ const fadeAt = (x, y) => { const w = G.wv; return w ? Math.max(0, Math.min(1, (M
 const eraMix = (E, x, y, over) => { const u = fadeAt(x, y); return u>=1 ? [[E, 1]] : u<=0 ? [[G.wv.from, 1]] : over ? [[G.wv.from, 1], [E, u]] : [[G.wv.from, Math.min(1, 2-2*u)], [E, Math.min(1, 2*u)]]; };
 function wTurn(w, n){ const o = WPN[w.k], b = o.lg||o.b||w.k, k = n && ERAK[n][b] || b; if(k===w.k) return; const q = w.ammo/magOf(w); w.k = k; w.ammo = WPN[k].ex || WPN[k].melee ? 1 : Math.max(0, Math.round(magOf(w)*Math.min(1, q))); }
 const kTurn = (k, n, robot) => { k = vkind(k); let t = n && ERAV[n][k] || k; if(robot) t = k==='tank' || k==='apc' ? 'mech' : k==='jeep' || k==='sedan' || k==='truck' ? 'strider' : t; return t; };
-function vTurn(v, n){ if(v.dead) return; v.k0 = v.k0 || vkind(v.k); const nr = riders(v).length; let k = kTurn(v.k0, n, n===2 && hsh(v.id+1, G.seed|0)<.33); if(VEH[k].cap<nr) k = kTurn(v.k0, n); if(k===v.k) return; v.hp = Math.max(1, v.hp/VEH[v.k].hp*VEH[k].hp); v.k = k; morph(v); }
+function vTurn(v, n){ if(v.dead) return; v.k0 = v.k0 || vkind(v.k); const nr = riders(v).length; let k = v.ek ? v.ek[n] : kTurn(v.k0, n, n===2 && hsh(v.id+1, G.seed|0)<.33); if(VEH[k].cap<nr) k = kTurn(v.k0, n); if(k===v.k) return; v.hp = Math.max(1, v.hp/VEH[v.k].hp*VEH[k].hp); v.k = k; morph(v); }
 function morph(v){ if(Math.hypot(v.x-me.x, v.y-me.y)>1300) return; for(let i=0;i<8;i++){ const a = i*TAU/8; G.parts.push({x:v.x+Math.cos(a)*24, y:v.y+Math.sin(a)*24, vx:Math.cos(a)*70, vy:Math.sin(a)*70, life:.8, c:i%2 ? 'rgba(255,255,255,.7)' : 'rgba(255,232,170,.7)', r:3}); } }
 function eraWave(ev){ G.wv = {from:G.era|0, x:ev.x, y:ev.y, r:ev.r, r0:ev.r, b:Math.max(700, Math.min(5000, ev.r*.75)), t:0}; G.era = ev.n; if(G.tvT) G.tvT = TVT.slice(ev.n===0 ? 1 : 2); big(TO[ev.n]+' 시간이 바뀝니다!'); snd('warp', .9); }
 function eraStep(dt){
@@ -246,7 +246,11 @@ function eraStep(dt){
   for(const L of G.loot) if((L.t==='w' || L.t==='call') && past(L)){ if(L.t==='w') wTurn(L, n); else L.v = kTurn(L.v, n); }
   if(NET.mode!=='client'){ for(const v of G.veh) if(past(v)) vTurn(v, n); for(const e of G.ents) if(past(e)){ for(const q of e.w) if(q && q.k!=='fist') wTurn(q, n); e.calls = e.calls.map(k => kTurn(k, n)); } }
   if(end){ G.wv = null; G.ch = G.cn || new Map(); G.cn = null; } }
-function applyEra(n){ G.tv = n===3; if(G.tv){ n = 1; G.tvT = TVT.slice(); } G.era = n; for(const v of G.veh) v.k0 = v.k; if(!n) return; G.loot.forEach(eraItem); G.veh.forEach((v,i) => { let k = ERAV[n][v.k]; if(!k) return; if(n===2){ if((k==='hcar' || k==='htruck') && R()<.3) k = 'strider'; else if((k==='htank' || k==='hapc') && R()<.4) k = 'mech'; } v.k = k; v.hp = VEH[k].hp; }); }
+/* 탈것이 시대마다 무엇이 될지 미리 정한다. 포를 쏘는 구식 전차와 전투 로봇은 한 판에 세 대까지, 나머지는 가벼운 탈것이 된다 */
+function vehPlan(){ let iv = 0, ot = 0, me2 = 0; const T = G.veh.filter(v => v.k==='tank').length; for(const v of G.veh){ const a = ERAV[1][v.k], b = ERAV[2][v.k]; if(!a && !b) continue; const h = hsh(v.id+1, G.seed|0); let p = a || v.k, f = b || v.k;
+    if(v.k==='ifv'){ p = ot++<Math.max(0, 3-T) ? 'otank' : ['wagon','horse','classic'][iv%3]; f = me2++<3 ? 'mech' : 'strider'; iv++; } else if(v.k==='apc'){ if(h<.35) f = 'strider'; } else if((f==='hcar' || f==='htruck') && h<.25) f = 'strider';
+    v.ek = [v.k, p, f]; } }
+function applyEra(n){ G.tv = n===3; if(G.tv){ n = 1; G.tvT = TVT.slice(); } G.era = n; for(const v of G.veh) v.k0 = v.k; vehPlan(); if(!n) return; G.loot.forEach(eraItem); G.veh.forEach(v => { const k = v.ek && v.ek[n]; if(!k || k===v.k) return; v.k = k; v.hp = VEH[k].hp; }); }
 /* 무작위일 때는 바로 앞 판과 다른 시대가 나온다 */
 function pickEra(ts){ if(![1,2,4].includes(ts)) return 0; let n = P.era==null ? 9 : P.era; if(n===9){ const c = [0,1,2].filter(q=>q!==P.lastEra); n = c[Math.floor(Math.random()*c.length)]; } P.lastEra = n; saveP(); return n; }
 const ARCAP = [0, 35, 60, 90], HELM = [0, .08, .15, .22], ATT = {scope:{b:1, name:'조준경', s:'조'}, sil:{b:2, name:'소음기', s:'소'}, mag:{b:4, name:'대용량 탄창', s:'탄'}};
