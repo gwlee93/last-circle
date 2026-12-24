@@ -202,11 +202,11 @@ const ERAS = ['현대','과거','미래','시간 여행'], ERAW = [{}, {
   rpg:['pcan',{name:'플라즈마 포', dmg:115, spd:560}], stinger:['hunt',{name:'추적 포', dmg:125}], knife:['eblade',{name:'전기 검', dmg:60, cd:.36, range:66, len:20}]}];
 /* 전설 무기: 시대마다 이름과 모습이 다르다. fx는 총알과 불꽃의 색 (1~5 미래의 빛, 6~10 과거의 화약, 11~15 현대의 예광탄) */
 Object.assign(WPN, {
-  lion:   Object.assign({}, WPN.ak,     {name:'황금 사자',   dmg:17, cd:.14, mag:50, rl:1.7, sp:.03, range:760, spd:1050, rank:5.2, b:'ak', leg:1, fx:11, lg:'lion'}),
-  thunder:Object.assign({}, WPN.sniper, {name:'천둥 저격총',   dmg:58, cd:.9, mag:6, rl:2, sp:.002, range:1250, spd:1900, rank:5, b:'sniper', leg:1, fx:12, lg:'thunder'}),
-  phoenix:Object.assign({}, WPN.auto,   {name:'불새 산탄총',        dmg:4.5, cd:.36, mag:12, rl:2, sp:.2, range:340, spd:780, pel:8, rank:4.9, b:'auto', leg:1, fx:13, lg:'phoenix'}),
-  frost:  Object.assign({}, WPN.lmg,    {name:'서리 기관총',   dmg:8, cd:.05, mag:110, rl:2.6, sp:.06, range:680, spd:1050, wt:10, rank:5.1, b:'lmg', leg:1, fx:14, lg:'frost'}),
-  moon:   Object.assign({}, WPN.knife,  {name:'흑월 전투도',      dmg:43, cd:.32, range:92, len:26, wt:3, rank:.6, b:'knife', leg:1, fx:15, lg:'moon'})});
+  lion:   Object.assign({}, WPN.ak,     {name:'황금 사자',   dmg:23, cd:.14, mag:50, rl:1.7, sp:.03, range:760, spd:1050, rank:5.2, b:'ak', leg:1, fx:11, lg:'lion'}),
+  thunder:Object.assign({}, WPN.sniper, {name:'천둥 저격총',   dmg:92, cd:.9, mag:6, rl:2, sp:.002, range:1250, spd:1900, rank:5, b:'sniper', leg:1, fx:12, lg:'thunder'}),
+  phoenix:Object.assign({}, WPN.auto,   {name:'불새 산탄총',        dmg:6.5, cd:.36, mag:12, rl:2, sp:.2, range:340, spd:780, pel:8, rank:4.9, b:'auto', leg:1, fx:13, lg:'phoenix'}),
+  frost:  Object.assign({}, WPN.lmg,    {name:'서리 기관총',   dmg:14, cd:.055, mag:110, rl:2.6, sp:.06, range:680, spd:1050, wt:10, rank:5.1, b:'lmg', leg:1, fx:14, lg:'frost'}),
+  moon:   Object.assign({}, WPN.knife,  {name:'흑월 전투도',      dmg:66, cd:.32, range:92, len:26, wt:3, rank:.6, b:'knife', leg:1, fx:15, lg:'moon'})});
 const LEGS = ['lion','thunder','phoenix','frost','moon'], FXC = [null, ['#ffd35a','#fff6cf','#ff9d1f'], ['#9fd0ff','#ffffff','#5a7dff'], ['#ff8a2a','#ffe08a','#e8351f'], ['#9ff2ff','#ffffff','#4cb9e8'], ['#c9a8ff','#ffffff','#7d5cf0'],
   ['#ffc46a','#fff1cf','#c9772a'], ['#ffd98a','#fff6dc','#b9b2a4'], ['#ff9a3c','#ffe3a0','#b8431c'], ['#ffe0a8','#ffffff','#a9b4ba'], ['#e6edf2','#ffffff','#9fb0bd'],
   ['#ffcf5a','#fff7d8','#ff9d2e'], ['#ffe9a8','#ffffff','#8fb4e8'], ['#ff9a3a','#ffe9b0','#e8501f'], ['#cfeaff','#ffffff','#7fb4d8'], ['#d6dde6','#ffffff','#7a8796'],
