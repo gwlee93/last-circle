@@ -972,12 +972,13 @@ function voiceSync(){ const want = VC.on && VC.mic ? vcMates().map(q=>q[0]) : []
   for(const p of [...VC.sent]) if(!want.includes(p)){ VC.sent.delete(p); try{ V.del(VC.mic, p); }catch(e){} }
   for(const p of want) if(!VC.sent.has(p)){ VC.sent.add(p); try{ const r = V.add(VC.mic, p), bad = () => VC.sent.delete(p); if(Array.isArray(r)) r.forEach(x=>x && x.catch && x.catch(bad)); else if(r && r.catch) r.catch(bad); }catch(e){ VC.sent.delete(p); } }
   if(!VC.on && VC.mic){ VC.mic.getTracks().forEach(t=>t.stop()); VC.mic = null; } voiceMute(); hudKey = ''; }
-function voiceHear(){ P.voL = hear() ? 0 : 1; saveP(); voiceSync(); }
+function voiceHear(){ VC.openT = performance.now(); P.voL = hear() ? 0 : 1; saveP(); voiceSync(); }
 async function voiceMic(){
+  VC.openT = performance.now();
   if(VC.ask || !vcMates().length) return; if(VC.on){ VC.on = 0; voiceSync(); return; }
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ big('이 브라우저는 마이크를 쓸 수 없다'); return; }
   const room = NET.room; VC.ask = 1; hudKey = '';
-  try{ const st = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}}); VC.ask = 0; if(NET.room!==room || !vcMates().length){ st.getTracks().forEach(t=>t.stop()); return; } VC.mic = st; VC.on = 1; voiceSync(); st.getTracks()[0].onended = () => { if(VC.mic===st){ VC.on = 0; voiceSync(); } }; }
+  try{ const st = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}}); VC.ask = 0; VC.openT = performance.now(); if(NET.room!==room || !vcMates().length){ st.getTracks().forEach(t=>t.stop()); return; } VC.mic = st; VC.on = 1; voiceSync(); st.getTracks()[0].onended = () => { if(VC.mic===st){ VC.on = 0; voiceSync(); } }; }
   catch(e){ VC.ask = 0; hudKey = ''; big(e && e.name==='NotFoundError' ? '마이크를 찾지 못했다' : '마이크를 허용해야 말할 수 있다'); }
 }
 function voiceEnd(){ VC.on = 0; VC.open = 0; voiceSync(); for(const p in VC.inn) voiceDrop(p); NET.vc = null; }
@@ -985,6 +986,7 @@ function voiceEnd(){ VC.on = 0; VC.open = 0; voiceSync(); for(const p in VC.inn)
 function voiceLevel(){ const now = performance.now(); for(const p in VC.inn){ const q = VC.inn[p], m = vcMates().find(r=>r[0]===p); if(!q.an || !m || !hear()) continue; q.an.getFloatTimeDomainData(q.buf); let x = 0; for(const v of q.buf) x += v*v; if(Math.sqrt(x/q.buf.length)>.012 && G.ents[m[1]]) G.ents[m[1]].talk = now+350; } }
 function voiceUi(){
   const L = vcMates().map(q=>G.ents[q[1]]).filter(o=>o && o.talk>performance.now()).map(o=>o.name).join('\n'); if(VC.uiL!==L){ VC.uiL = L; $('talk').innerHTML = L ? L.split('\n').map(n=>'<span>🔊 '+esc(n)+'</span>').join('') : ''; }
+  if(VC.open && !VC.ask && performance.now()-VC.openT>4000) VC.open = 0;   /* 4초 동안 만지지 않으면 저절로 닫힌다 */
   const p = $('voicePop'), k = VC.open && vcMates().length ? [hear(), VC.on, VC.ask].join() : ''; if(VC.uiK===k) return; VC.uiK = k; p.hidden = !k; if(k) p.innerHTML = `<b>같은 편 음성</b><button type="button" id="voHear" class="${hear()?'hot':''}">듣기 <em>${hear()?'켬':'끔'}</em></button><button type="button" id="voMic" class="${VC.on?'hot':''}">내 마이크 <em>${VC.ask?'허용 대기':VC.on?'켬':'끔'}</em></button>`;
 }
 const talkMark = e => e.talk>performance.now() ? '🔊 ' : '';
@@ -1876,7 +1878,7 @@ addEventListener('keyup', ev=>{ const k = ev.key.length===1 ? ev.key.toLowerCase
 addEventListener('blur', ()=>{ for(const k in keys) keys[k] = 0; keyVec(); inp.fire = false; inp.arm = 0; });
 function pos(ev){ const r = cv.getBoundingClientRect(); return [ev.clientX-r.left, ev.clientY-r.top]; }
 cv.addEventListener('pointerdown', ev=>{
-  ev.preventDefault(); if(state!=='play') return;
+  ev.preventDefault(); if(state!=='play') return; VC.open = 0;
   const [x,y] = pos(ev);
   if(inp.png && me.alive){ if(ev.pointerType==='mouse' && ev.button===2){ inp.png = 0; hudKey = ''; } else if(ev.pointerType==='mouse' || mapOpen || me.air===2){ pingAt(x, y); } else inp.tap = {id:ev.pointerId, x, y, t:performance.now()};   /* 폰에서는 짧게 톡 누를 때만 찍고, 끌면 평소처럼 움직인다 */
     if(!inp.tap || inp.tap.id!==ev.pointerId) return; }
@@ -1912,7 +1914,7 @@ document.addEventListener('click', ev=>{
   else if(b.id==='thrBtn') throwTap();
   else if(b.id==='callBtn') act('call');
   else if(b.id==='hornBtn') act('horn');
-  else if(b.id==='voiceBtn') VC.open = VC.open ? 0 : 1;
+  else if(b.id==='voiceBtn'){ VC.open = VC.open ? 0 : 1; VC.openT = performance.now(); }
   else if(b.id==='voHear'){ voiceHear(); if(state==='room') veilKeep(); } else if(b.id==='voMic') voiceMic();
   else if(b.id==='pingBtn') pingArm();
   else if(b.id==='mapBtn') mapOpen = !mapOpen;
