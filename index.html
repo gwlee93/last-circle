@@ -154,7 +154,7 @@ const WPN = {
   ak:     {name:'돌격소총',      dmg:27, cd:.24,  mag:30, rl:2.0, sp:.06,  range:640,  spd:900,  pel:1, len:24, rank:4.2, wt:9},
   rpg:    {name:'로켓포',        dmg:100, cd:.5,  mag:1,  rl:3.0, sp:.01,  range:900,  spd:620,  pel:1, len:30, rank:3.9, wt:16, ex:1}
 };
-const VEH = {tank:{name:'탱크', hp:700, r:42, spd:150, arm:.12, cd:2.2, gun:'cannon', c:'#4f6b3a'}, apc:{name:'장갑차', hp:380, r:40, spd:230, arm:.4, cd:.1, gun:'mg', c:'#5d6f7a'}, jeep:{name:'지프', hp:170, r:39, spd:330, arm:1, c:'#b08a3c'},
+const VEH = {tank:{name:'탱크', hp:700, r:42, spd:150, arm:.12, cd:2.2, gun:'cannon', c:'#4f6b3a', m:5}, apc:{name:'장갑차', hp:380, r:40, spd:230, arm:.4, cd:.1, gun:'mg', c:'#5d6f7a', m:2.5}, jeep:{name:'지프', hp:170, r:39, spd:330, arm:1, c:'#b08a3c', m:1},
   mgun:{name:'기관총 포대', hp:260, r:26, spd:0, arm:.7, cd:.09, gun:'mg', c:'#6b6f55', fixed:1}, boat:{name:'보트', hp:150, r:34, spd:300, arm:1, c:'#e3dcc8', water:1}};
 const ARCAP = [0, 35, 60, 90], HELM = [0, .08, .15, .22], ATT = {scope:{b:1, name:'조준경', s:'조'}, sil:{b:2, name:'소음기', s:'소'}, mag:{b:4, name:'대용량 탄창', s:'탄'}};
 const magOf = w => Math.round(WPN[w.k].mag*((w.at&4) ? 1.5 : 1));
@@ -343,6 +343,27 @@ function botDrive(e, dt){
   else if(b.mov) I.a += angDiff(I.a, Math.atan2(my,mx))*Math.min(1, dt*4);
   drive(e, dt);
 }
+/* 부딪힘: 차끼리는 무게에 따라 서로 밀리고, 사람은 차에 밀려난다 */
+function pushOut(o, v, r){ const dx = o.x-v.x, dy = o.y-v.y, d = Math.hypot(dx,dy)||.01, ov = r-d; if(ov<=0) return 0; return ov; }
+function collide(){
+  const vs = G.veh;
+  for(let i=0;i<vs.length;i++){ const a = vs[i]; if(a.dead) continue; const A = VEH[a.k];
+    for(let j=i+1;j<vs.length;j++){ const b = vs[j]; if(b.dead) continue; const B = VEH[b.k], dx = b.x-a.x, dy = b.y-a.y, d = Math.hypot(dx,dy)||.01, ov = A.r+B.r-d; if(ov<=0) continue;
+      const nx = dx/d, ny = dy/d, ma = A.fixed ? 1e6 : (A.m||1), mb = B.fixed ? 1e6 : (B.m||1), fa = mb/(ma+mb), fb = ma/(ma+mb);
+      if(fa>.001) moveEnt(a, -nx*ov*fa, -ny*ov*fa, A.r); if(fb>.001) moveEnt(b, nx*ov*fb, ny*ov*fb, B.r);
+      const rel = Math.max(a.sp||0, b.sp||0);
+      if(rel>70 && (a.hitT||0)<G.t && (b.hitT||0)<G.t){ a.hitT = b.hitT = G.t+.6; sfx('crash', (a.x+b.x)/2, (a.y+b.y)/2);
+        const da = a.drv>=0 ? G.ents[a.drv] : null, db = b.drv>=0 ? G.ents[b.drv] : null;
+        if(rel>130 && !(da && db && ally(da, db))){ vdmg(a, rel*.07*mb/ma > 80 ? 80 : rel*.07*Math.min(4, mb/ma), db); vdmg(b, Math.min(80, rel*.07*Math.min(4, ma/mb)), da); } }
+      for(const v of [a, b]) for(const id of [v.drv, v.gn]) if(id>=0){ G.ents[id].x = v.x; G.ents[id].y = v.y; }
+    }
+    for(const o of G.ents){ if(!o.alive || o.air || o.veh) continue; const dx = o.x-a.x, dy = o.y-a.y; if(Math.abs(dx)>70 || Math.abs(dy)>70) continue; const d = Math.hypot(dx,dy)||.01, ov = A.r+ER-3-d; if(ov<=0) continue;
+      const nx = dx/d, ny = dy/d, drv = a.drv>=0 ? G.ents[a.drv] : null, fast = (a.sp||0)>90 && drv && drv!==o;
+      moveEnt(o, nx*(ov+(fast ? 26 : 0)), ny*(ov+(fast ? 26 : 0)));
+      if((a.sp||0)>40 && (o.rov||0)<G.t){ o.rov = G.t+.7; sfx('bump', o.x, o.y); if(fast) damage(o, a.k==='jeep' ? 40 : 60, drv); }
+    }
+  }
+}
 function exitVeh(e){
   const v = G.veh[e.veh-1]; if(!v) return; const V = VEH[v.k]; e.veh = 0; v.sp = 0;
   if(e.seat){ v.gn = -1; e.seat = 0; } else { v.drv = -1; if(v.gn>=0){ v.drv = v.gn; G.ents[v.gn].seat = 0; v.gn = -1; } }
@@ -365,7 +386,6 @@ function drive(e, dt){
     const sp = V.spd*Math.min(1,m)*Math.max(0, Math.cos(d))*(V.water ? 2 : 1); if(sp>0){ moveEnt(v, Math.cos(v.a)*sp*dt, Math.sin(v.a)*sp*dt, V.r); if(V.water && riverD(v.x,v.y)>52){ v.x = ox; v.y = oy; } } }
   const gu = v.gn>=0 ? G.ents[v.gn] : e, GI = gu.I;
   v.sp = Math.hypot(v.x-ox, v.y-oy)/dt; v.ta = GI.a; e.x = gu.x = v.x; e.y = gu.y = v.y; e.a = I.a; gu.a = GI.a; e.wet = gu.wet = false;
-  if(v.sp>90) for(const o of G.ents){ if(!o.alive || o.air || o.veh || o===e || (o.rov||0)>G.t) continue; if(Math.hypot(o.x-v.x, o.y-v.y) < V.r+ER-6){ o.rov = G.t+.7; damage(o, v.k==='jeep'?40:60, e); } }
   if(GI.fire && V.gun && v.cd<=0){
     const c = Math.cos(v.ta), sn = Math.sin(v.ta), mx = v.x+c*(V.r+16), my = v.y+sn*(V.r+16);
     if(V.gun==='cannon'){ v.cd = V.cd; G.bul.push({x:mx, y:my, vx:c*760, vy:sn*760, life:1.5, dmg:110*bm, o:gu.id, vo:v.id, big:true, ex:1}); sfx('shot:cannon', v.x, v.y, gu); }
@@ -543,6 +563,8 @@ function playEv(ev){
   if(k==='mine-'){ const i = G.mines.findIndex(m=>m.id===ev.id); if(i>=0) G.mines.splice(i,1); return; }
   if(k==='sup'){ G.drops.push({x:ev.x, y:ev.y, t:9}); big('보급 상자 투하! 지도의 주황 표시'); snd('alarm', .7); return; }
   if(k==='red'){ G.reds.push({x:ev.x, y:ev.y, t:0}); if(me && Math.hypot(me.x-ev.x, me.y-ev.y)<520){ big('포격 예고! 붉은 구역에서 벗어나라'); snd('alarm', 1); } return; }
+  if(k==='crash'){ const n = near(ev.x,ev.y); snd('shot:shotgun', n*.8); snd('thud', n); for(let i=0;i<8;i++) G.parts.push({x:ev.x, y:ev.y, vx:(Math.random()-.5)*300, vy:(Math.random()-.5)*300, life:.3, c:'#ffd36b', r:2.5}); if(n>.6) G.shake = Math.max(G.shake, 6*n); return; }
+  if(k==='bump'){ snd('thud', near(ev.x,ev.y)); return; }
   if(k==='call'){ for(let i=0;i<26;i++) G.parts.push({x:ev.x+(Math.random()-.5)*60, y:ev.y+(Math.random()-.5)*60, vx:(Math.random()-.5)*300, vy:(Math.random()-.5)*300, life:.5+Math.random()*.4, c:i%2?'#e9e2cf':'#b9b29c', r:5+Math.random()*6}); snd('thud', near(ev.x,ev.y)); return; }
   if(k==='zone'){ big('자기장이 좁혀진다'); snd('alarm', 1); return; }
   if(k.startsWith('big:')){ if(ev.e===me.id) big(k.slice(4)); return; }
@@ -791,7 +813,7 @@ function clientStep(dt){
     e.muz = Math.max(0, (e.muz||0)-dt); e.hurt = Math.max(0, e.hurt-dt);
     if(e===me && e.air!==2 && !e.veh){
       let mx = I.mx, my = I.my; const m = Math.hypot(mx,my);
-      if(m>.1){ const k = Math.min(1,m)/m; if(e.air===1){ e.x += mx*k*310*dt; e.y += my*k*310*dt; } else { const sp = e.down ? 42 : 172; moveEnt(e, mx*k*sp*dt, my*k*sp*dt); } }
+      if(m>.1){ const k = Math.min(1,m)/m; if(e.air===1){ e.x += mx*k*310*dt; e.y += my*k*310*dt; } else { const sp = e.down ? 42 : 172; moveEnt(e, mx*k*sp*dt, my*k*sp*dt); for(const v of G.veh){ if(v.dead) continue; const dx = e.x-v.x, dy = e.y-v.y, d = Math.hypot(dx,dy)||.01, ov = VEH[v.k].r+ER-3-d; if(ov>0){ e.x += dx/d*ov; e.y += dy/d*ov; } } } }
       if(!e.air) e.a = I.a;
       const ex = e.tx-e.x, ey = e.ty-e.y, q = Math.hypot(ex,ey);
       if(q>170){ e.x = e.tx; e.y = e.ty; } else { const f = Math.min(1, dt*(m>.1 ? 2.5 : 8)); e.x += ex*f; e.y += ey*f; }
@@ -908,6 +930,7 @@ function step(dt){
     else if(e.bot) botStep(e, dt);
     if(Math.hypot(e.x-z.x, e.y-z.y) > z.r){ e.zt = (e.zt||0)+dt; if(e.zt>=.5){ e.zt = 0; damage(e, dps*.5, null); } }
   }
+  collide();
   /* 줍기 */
   for(const e of G.ents) if(!e.bot) e.pick = null;
   for(let i=G.loot.length-1;i>=0;i--){
