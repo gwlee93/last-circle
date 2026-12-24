@@ -154,7 +154,9 @@ const WPN = {
   ak:     {name:'돌격소총',      dmg:27, cd:.24,  mag:30, rl:2.0, sp:.06,  range:640,  spd:900,  pel:1, len:24, rank:4.2, wt:9},
   rpg:    {name:'로켓포',        dmg:100, cd:.5,  mag:1,  rl:3.0, sp:.01,  range:900,  spd:620,  pel:1, len:30, rank:3.9, wt:16, ex:1}
 };
-const VEH = {tank:{name:'탱크', hp:700, r:42, spd:150, arm:.12, cd:2.2, gun:'cannon', c:'#4f6b3a', m:5}, apc:{name:'장갑차', hp:380, r:40, spd:230, arm:.4, cd:.1, gun:'mg', c:'#5d6f7a', m:2.5}, jeep:{name:'지프', hp:170, r:39, spd:330, arm:1, c:'#b08a3c', m:1},
+const VEH = {tank:{name:'탱크', hp:700, r:42, spd:150, arm:.12, cd:2.2, gun:'cannon', c:'#4f6b3a', m:5}, apc:{name:'장갑차', hp:380, r:40, spd:230, arm:.4, cd:.1, gun:'mg', c:'#5d6f7a', m:2.5}, jeep:{name:'지프', hp:170, r:39, spd:330, arm:1, c:'#b08a3c', m:1, wheel:1},
+  ifv:{name:'포 장갑차', hp:440, r:41, spd:205, arm:.3, cd:1.5, gun:'cannon', cdmg:70, c:'#6a7350', m:3},
+  sedan:{name:'승용차', hp:140, r:39, spd:355, arm:1, c:'#b8433a', m:1, wheel:1}, truck:{name:'트럭', hp:280, r:42, spd:245, arm:.8, c:'#3d6f9e', m:2.2, wheel:1}, buggy:{name:'버기', hp:110, r:39, spd:390, arm:1, c:'#d7b23a', m:.7, wheel:1},
   mgun:{name:'기관총 포대', hp:260, r:26, spd:0, arm:.7, cd:.09, gun:'mg', c:'#6b6f55', fixed:1}, boat:{name:'보트', hp:150, r:34, spd:300, arm:1, c:'#e3dcc8', water:1}};
 const ARCAP = [0, 35, 60, 90], HELM = [0, .08, .15, .22], ATT = {scope:{b:1, name:'조준경', s:'조'}, sil:{b:2, name:'소음기', s:'소'}, mag:{b:4, name:'대용량 탄창', s:'탄'}};
 const magOf = w => Math.round(WPN[w.k].mag*((w.at&4) ? 1.5 : 1));
@@ -271,7 +273,7 @@ function genVeh(){
   G.veh = [];
   const put = (k, t) => { for(let q=0;q<60;q++){ const x = t.x+(R()-.5)*1100, y = t.y+(R()-.5)*1100; if(x<200||y<200||x>WORLD-200||y>WORLD-200) continue;
     if(!blocked(x,y,60) && !houseAt(x,y,60) && !inWater(x,y) && !G.veh.some(v=>Math.hypot(v.x-x,v.y-y)<140)){ G.veh.push({id:G.veh.length, k, x, y, a:R()*TAU, ta:0, hp:VEH[k].hp, drv:-1, gn:-1, cd:0, dead:0, sp:0}); return; } } };
-  G.towns.forEach((t,i) => { if(t.kind==='m'){ put('tank', t); put('tank', t); put('apc', t); } else if(t.kind==='w'){ put('apc', t); if(i%2) put('tank', t); } else { if(R()<.75) put('jeep', t); if(t.kind==='f' && R()<.5) put('apc', t); } });
+  G.towns.forEach((t,i) => { if(t.kind==='m'){ put('tank', t); put('ifv', t); put('apc', t); } else if(t.kind==='w'){ put(i===7 ? 'ifv' : 'apc', t); if(R()<.6) put('truck', t); } else if(t.kind==='f'){ if(R()<.7) put('truck', t); if(R()<.4) put('jeep', t); } else if(R()<.8) put(['sedan','jeep','buggy','sedan'][Math.floor(R()*4)], t); });
   for(const v of G.veh) v.ta = v.a;
   const mil = G.towns.filter(t=>t.kind==='m'||t.kind==='w');
   for(const t of mil) for(let i=0;i<(t.kind==='m'?3:1);i++) put('mgun', t);
@@ -283,7 +285,7 @@ function genVeh(){
   inHouse(46, () => ({t:'att', v:['scope','sil','mag'][Math.floor(R()*3)]}));
   /* 차량 호출기: 건물 안에서 드물게 나온다 */
   for(let i=0;i<16;i++) for(let q=0;q<20;q++){ const h = G.houses[Math.floor(R()*G.houses.length)], x = h.x+h.w*(.25+R()*.5), y = h.y+h.h*(.25+R()*.5); if(blocked(x,y,14)) continue;
-    const r = R(), big = h.type==='bunker' || h.type==='ware'; G.loot.push({x, y, t:'call', v: r<(big?.3:.1) ? 'tank' : r<(big?.7:.4) ? 'apc' : 'jeep'}); break; }
+    const r = R(), big = h.type==='bunker' || h.type==='ware'; G.loot.push({x, y, t:'call', v: r<(big?.2:.07) ? 'tank' : r<(big?.45:.17) ? 'ifv' : r<(big?.75:.4) ? 'apc' : r<.7 ? 'jeep' : 'sedan'}); break; }
 }
 function throwIt(e, k){
   const U = USE[k]; if(e[U.f]<=0 || e.air || e.veh) return; e[U.f]--;
@@ -360,7 +362,7 @@ function collide(){
     for(const o of G.ents){ if(!o.alive || o.air || o.veh) continue; const dx = o.x-a.x, dy = o.y-a.y; if(Math.abs(dx)>70 || Math.abs(dy)>70) continue; const d = Math.hypot(dx,dy)||.01, ov = A.r+ER-3-d; if(ov<=0) continue;
       const nx = dx/d, ny = dy/d, drv = a.drv>=0 ? G.ents[a.drv] : null, fast = (a.sp||0)>90 && drv && drv!==o;
       moveEnt(o, nx*(ov+(fast ? 26 : 0)), ny*(ov+(fast ? 26 : 0)));
-      if((a.sp||0)>40 && (o.rov||0)<G.t){ o.rov = G.t+.7; sfx('bump', o.x, o.y); if(fast) damage(o, a.k==='jeep' ? 40 : 60, drv); }
+      if((a.sp||0)>40 && (o.rov||0)<G.t){ o.rov = G.t+.7; sfx('bump', o.x, o.y); if(fast) damage(o, (A.m||1)<=1 ? 40 : 60, drv); }
     }
   }
 }
@@ -382,13 +384,13 @@ function vdmg(v, d, by){
 function drive(e, dt){
   const v = G.veh[e.veh-1], V = VEH[v.k], I = e.I; v.cd = Math.max(0, v.cd-dt);
   const m = Math.hypot(I.mx, I.my); const ox = v.x, oy = v.y, bm = e.bot ? .5 : 1;
-  if(m>.1){ const ta = Math.atan2(I.my, I.mx), d = Math.atan2(Math.sin(ta-v.a), Math.cos(ta-v.a)), tr = (v.k==='tank'?2.4:3.6)*dt; v.a += Math.max(-tr, Math.min(tr, d));
+  if(m>.1){ const ta = Math.atan2(I.my, I.mx), d = Math.atan2(Math.sin(ta-v.a), Math.cos(ta-v.a)), tr = (V.m>=3 ? 2.4 : 3.6)*dt; v.a += Math.max(-tr, Math.min(tr, d));
     const sp = V.spd*Math.min(1,m)*Math.max(0, Math.cos(d))*(V.water ? 2 : 1); if(sp>0){ moveEnt(v, Math.cos(v.a)*sp*dt, Math.sin(v.a)*sp*dt, V.r); if(V.water && riverD(v.x,v.y)>52){ v.x = ox; v.y = oy; } } }
   const gu = v.gn>=0 ? G.ents[v.gn] : e, GI = gu.I;
   v.sp = Math.hypot(v.x-ox, v.y-oy)/dt; v.ta = GI.a; e.x = gu.x = v.x; e.y = gu.y = v.y; e.a = I.a; gu.a = GI.a; e.wet = gu.wet = false;
   if(GI.fire && V.gun && v.cd<=0){
     const c = Math.cos(v.ta), sn = Math.sin(v.ta), mx = v.x+c*(V.r+16), my = v.y+sn*(V.r+16);
-    if(V.gun==='cannon'){ v.cd = V.cd; G.bul.push({x:mx, y:my, vx:c*760, vy:sn*760, life:1.5, dmg:110*bm, o:gu.id, vo:v.id, big:true, ex:1}); sfx('shot:cannon', v.x, v.y, gu); }
+    if(V.gun==='cannon'){ v.cd = V.cd; G.bul.push({x:mx, y:my, vx:c*760, vy:sn*760, life:V.cdmg ? 1.1 : 1.5, dmg:(V.cdmg||110)*bm, o:gu.id, vo:v.id, big:true, ex:1}); sfx('shot:cannon', v.x, v.y, gu); }
     else { v.cd = V.cd; const a = v.ta+(R()-.5)*.1; G.bul.push({x:mx, y:my, vx:Math.cos(a)*900, vy:Math.sin(a)*900, life:.72, dmg:15*bm, o:gu.id, vo:v.id}); sfx('shot:lmg', v.x, v.y, gu); }
   }
 }
@@ -1051,14 +1053,15 @@ function drawVeh(v){
   else if(v.k==='boat'){ cx.fillStyle = v.dead ? '#2b2b2b' : V.c; cx.strokeStyle = 'rgba(0,0,0,.55)'; cx.lineWidth = 2.5; cx.beginPath(); cx.moveTo(L+8, 0); cx.quadraticCurveTo(L*.4, -Wd, -L, -Wd*.8); cx.lineTo(-L, Wd*.8); cx.quadraticCurveTo(L*.4, Wd, L+8, 0); cx.fill(); cx.stroke(); cx.fillStyle = '#8a5a2b'; cx.fillRect(-L*.5, -Wd*.5, L*.9, Wd); }
   else {
   cx.fillStyle = 'rgba(0,0,0,.28)'; cx.fillRect(-L+4, -Wd+5, L*2, Wd*2);
-  if(v.k!=='jeep'){ cx.fillStyle = '#1d2023'; cx.fillRect(-L, -Wd-5, L*2, 11); cx.fillRect(-L, Wd-6, L*2, 11); }
+  if(!V.wheel){ cx.fillStyle = '#1d2023'; cx.fillRect(-L, -Wd-5, L*2, 11); cx.fillRect(-L, Wd-6, L*2, 11); }
   else { cx.fillStyle = '#1d2023'; for(const [x,y] of [[-L*.6,-Wd-3],[L*.5,-Wd-3],[-L*.6,Wd-5],[L*.5,Wd-5]]) cx.fillRect(x-8, y, 18, 8); }
   cx.fillStyle = v.dead ? '#2b2b2b' : V.c; cx.strokeStyle = 'rgba(0,0,0,.55)'; cx.lineWidth = 2.5; cx.beginPath(); cx.rect(-L+3, -Wd+2, L*2-6, Wd*2-4); cx.fill(); cx.stroke();
-  if(v.k==='jeep'){ cx.fillStyle = v.dead ? '#222' : '#9fd0e6'; cx.fillRect(L*.2, -Wd+7, 9, Wd*2-14); cx.fillStyle = 'rgba(0,0,0,.3)'; cx.fillRect(-L+10, -Wd+8, L*.8, Wd*2-16); }
+  if(V.wheel){ cx.fillStyle = v.dead ? '#222' : '#9fd0e6'; cx.fillRect(L*.2, -Wd+7, 9, Wd*2-14); cx.fillStyle = 'rgba(0,0,0,.3)';
+    if(v.k==='truck'){ cx.fillRect(-L+6, -Wd+5, L*1.05, Wd*2-10); cx.strokeStyle = 'rgba(255,255,255,.25)'; cx.lineWidth = 1.5; cx.strokeRect(-L+6, -Wd+5, L*1.05, Wd*2-10); } else if(v.k==='sedan'){ cx.fillRect(-L*.45, -Wd+8, L*.6, Wd*2-16); cx.fillStyle = v.dead ? '#222' : '#9fd0e6'; cx.fillRect(-L*.55, -Wd+8, 7, Wd*2-16); } else if(v.k==='buggy'){ cx.strokeStyle = '#1d2023'; cx.lineWidth = 3; cx.strokeRect(-L*.5, -Wd+7, L*.75, Wd*2-14); } else cx.fillRect(-L+10, -Wd+8, L*.8, Wd*2-16); }
   }
-  if(V.gun && v.k!=='mgun'){ cx.rotate(ta-v.a); const tr = v.k==='tank' ? r*.52 : r*.36; cx.fillStyle = v.dead ? '#222' : '#2e3a2a'; cx.strokeStyle = '#111';
-    if(v.k==='tank') cx.fillRect(0, -5, r+22, 10); else cx.fillRect(0, -3, r+4, 6);
-    cx.fillStyle = v.dead ? '#333' : (v.k==='tank' ? '#5f7d47' : '#75899a'); cx.beginPath(); cx.arc(0, 0, tr, 0, TAU); cx.fill(); cx.stroke(); }
+  if(V.gun && v.k!=='mgun'){ cx.rotate(ta-v.a); const big = V.gun==='cannon', tr = v.k==='tank' ? r*.52 : big ? r*.44 : r*.36; cx.fillStyle = v.dead ? '#222' : '#2e3a2a'; cx.strokeStyle = '#111';
+    if(v.k==='tank') cx.fillRect(0, -5, r+22, 10); else if(big) cx.fillRect(0, -4, r+12, 8); else cx.fillRect(0, -3, r+4, 6);
+    cx.fillStyle = v.dead ? '#333' : (v.k==='tank' ? '#5f7d47' : big ? '#808a62' : '#75899a'); cx.beginPath(); cx.arc(0, 0, tr, 0, TAU); cx.fill(); cx.stroke(); }
   cx.restore();
   if(v.dead) return;
   if(v.hp<V.hp || v.drv>=0){ cx.fillStyle = 'rgba(0,0,0,.55)'; cx.fillRect(v.x-28, v.y-r-22, 56, 6); cx.fillStyle = v.hp/V.hp>.35 ? '#e8b93c' : '#e0523f'; cx.fillRect(v.x-28, v.y-r-22, 56*v.hp/V.hp, 6); }
@@ -1302,7 +1305,7 @@ function veil(){
   v.className = 'veil'+(state==='over' && specOn ? ' mini' : '');
   if(state==='over' && specOn){ const sv = specEnt(); v.innerHTML = `<b>관전 중: ${sv ? esc(sv.name) : '-'}</b><button type="button" id="specNext">다음 사람</button><button type="button" class="sub" id="specEnd">결과 화면</button>`; return; }
   if(state==='home'){
-    v.innerHTML = `<h2>라스트 <em>서클</em></h2><p>${TOTAL}명이 헬기에서 맨손으로 뛰어내린다. 건물에서 총과 방탄복, 배낭을 찾고, 좁혀 오는 자기장 안에서 마지막 한 명이 되면 이긴다. 벽은 총알을 막고 문과 창문(하늘색)으로만 쏠 수 있다. 강물에서는 느려진다. 기지와 창고 근처에는 <b>탱크·장갑차·지프</b>가 서 있다. E로 타고 내리며, 탱크는 로켓포나 다른 탱크 포로 잡는다. 건물에서 <b>차량 호출기</b>를 주우면 G로 차를 부를 수 있다.</p>
+    v.innerHTML = `<h2>라스트 <em>서클</em></h2><p>${TOTAL}명이 헬기에서 맨손으로 뛰어내린다. 건물에서 총과 방탄복, 배낭을 찾고, 좁혀 오는 자기장 안에서 마지막 한 명이 되면 이긴다. 벽은 총알을 막고 문과 창문(하늘색)으로만 쏠 수 있다. 강물에서는 느려진다. 기지와 창고에는 <b>탱크·포 장갑차·장갑차</b>가, 마을과 농장에는 승용차·지프·버기·트럭이 서 있다. E로 타고 내리며, 탱크는 로켓포나 다른 탱크 포로 잡는다. 건물에서 <b>차량 호출기</b>를 주우면 G로 차를 부를 수 있다.</p>
       ${tier(0)}
       <div class="stats"><span><b>${P.games}</b>판</span><span><b>${P.wins}</b>승</span><span><b>${P.best}</b>최다 처치</span></div>
       <div class="mis"><b>오늘의 임무 <span style="color:var(--dim);font-weight:400">(완료마다 코인 40 · 점수 15)</span></b>${missions().map(m => `<div class="${m.done?'ok':''}"><span>${m.done?'✓ ':''}${MIS[m.id].t}</span><span>${m.p} / ${MIS[m.id].g}</span></div>`).join('')}<div><span>업적</span><span>${Object.keys(P.ach||{}).length} / ${Object.keys(ACH).length} · ${Object.keys(ACH).filter(k=>!(P.ach||{})[k]).slice(0,2).map(k=>ACH[k].t).join(', ') || '모두 달성'}</span></div></div>
