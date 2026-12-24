@@ -839,9 +839,7 @@ function veil(){
       ${tier(0)}
       <div class="stats"><span><b>${P.games}</b>판</span><span><b>${P.wins}</b>승</span><span><b>${P.best}</b>최다 처치</span></div>
       <p class="note">PC: WASD 이동, 마우스 조준, 누르고 있으면 연사, 1·2·3 무기 바로 교체, 4 구급상자, Tab 가방, E 무기 바꿔 줍기, R 장전.<br>모바일: 왼쪽을 끌어 이동, 오른쪽을 끌어 조준과 사격. 무기 칸을 누르면 바로 바뀐다.</p>
-      <button type="button" data-go="start">전투 시작</button>
-      <p class="note"><button type="button" id="sndTest" style="font-family:inherit;font-size:14px;padding:6px 12px;background:transparent;border:1px solid var(--line);color:var(--text)">소리 테스트</button> <span id="sndState">누르면 "도미솔도"가 들려야 한다</span></p>
-      <p class="note">그림: Kenney의 Topdown Shooter 에셋 (CC0)</p>`;
+      <button type="button" data-go="start">전투 시작</button>`;
   } else {
     const r = result, up = r.was!==T.name && r.gain>0;
     v.innerHTML = `<h2>${r.rank===1 ? '<em>승리!</em> 마지막 한 명' : '<em>'+r.rank+'위</em> / '+TOTAL+'명'}</h2>
