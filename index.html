@@ -807,15 +807,16 @@ const near = (x,y) => { const d = Math.hypot(x-me.x, y-me.y); return Math.max(0,
 function fire(e){
   if(e.heal>0) e.heal = 0;
   const w = e.w[e.cur]; if(!w || e.cd>0 || e.rl>0 || e.air) return;
-  if(WPN[w.k].melee){
+  const car = e.veh ? G.veh[e.veh-1] : null, fo = car ? VEH[car.k].r+14 : 34;   /* 동승자는 차 밖으로 총을 내밀고 쏜다 */
+  if(WPN[w.k].melee){ if(car) return;
     e.cd = WPN[w.k].cd; e.punch = .16; let hit = false;
     for(const o of G.ents){ if(!o.alive || o===e || o.air || o.veh) continue; const d = Math.hypot(o.x-e.x, o.y-e.y); if(d<WPN[w.k].range+4 && Math.abs(angDiff(e.a, Math.atan2(o.y-e.y, o.x-e.x)))<.95){ damage(o, WPN[w.k].dmg*(e.bot?.7:1), e); hit = true; } }
     sfx('punch', e.x, e.y, e); if(hit) sfx('thud', e.x, e.y); return;
   }
   if(w.ammo<=0){ e.rl = WPN[w.k].rl; tell(e, 'empty'); return; }
-  const W = WPN[w.k], mx = e.x+Math.cos(e.a)*34, my = e.y+Math.sin(e.a)*34;
-  let clear = true; for(let q=6;q<=34;q+=4) if(shotBlocked(e.x+Math.cos(e.a)*q, e.y+Math.sin(e.a)*q)){ clear = false; sfx('sp0', e.x+Math.cos(e.a)*q, e.y+Math.sin(e.a)*q); break; }
-  if(clear) for(let i=0;i<W.pel;i++){ const sc = (w.at&1) ? 1 : 0, a = e.a+(R()-.5)*2*W.sp*(sc ? .6 : 1); G.bul.push({x:mx, y:my, vx:Math.cos(a)*W.spd, vy:Math.sin(a)*W.spd, life:W.range*(sc ? 1.3 : 1)/W.spd, dmg:W.dmg*(e.bot?G.bd:1), o:e.id, home:W.home, big:w.k==='sniper'||!!W.ex, ex:W.ex}); }
+  const W = WPN[w.k], mx = e.x+Math.cos(e.a)*fo, my = e.y+Math.sin(e.a)*fo;
+  let clear = true; for(let q=6;q<=fo;q+=4) if(shotBlocked(e.x+Math.cos(e.a)*q, e.y+Math.sin(e.a)*q)){ clear = false; sfx('sp0', e.x+Math.cos(e.a)*q, e.y+Math.sin(e.a)*q); break; }
+  if(clear) for(let i=0;i<W.pel;i++){ const sc = (w.at&1) ? 1 : 0, a = e.a+(R()-.5)*2*W.sp*(sc ? .6 : 1); G.bul.push({x:mx, y:my, vx:Math.cos(a)*W.spd, vy:Math.sin(a)*W.spd, life:W.range*(sc ? 1.3 : 1)/W.spd, dmg:W.dmg*(e.bot?G.bd:1), o:e.id, vo:car ? car.id : undefined, home:W.home, big:w.k==='sniper'||!!W.ex, ex:W.ex}); }
   w.ammo--; e.cd = W.cd; e.muz = .05;
   if(W.ex){ e.w[e.cur] = null; e.cur = e.w.findIndex(Boolean); e.rl = 0; e.cd = Math.max(.5, W.cd); }   /* 로켓포·유도 미사일은 한 발 쏘면 버린다 */
   else if(w.ammo<=0) e.rl = W.rl;
@@ -910,7 +911,7 @@ function doAct(e, k, i){
   if(k==='horn'){ const v = e.veh ? G.veh[e.veh-1] : null; if(!v || v.drv!==e.id || VEH[v.k].fixed || VEH[v.k].fly || G.t-(v.hnT||-9)<.45) return; v.hnT = G.t; sfx('horn:'+v.k, v.x, v.y, e); return; }
   if(k==='emo'){ const ev = {k:'emo', x:0, y:0, e:e.id, i:i|0}; if(NET.mode==='host') G.ev.push(ev); playEv(ev); return; }
   if(e.down) return;
-  if(e.veh && k!=='veh' && k!=='horn' && !(USE[k] && USE[k].kit)) return;
+  if(e.veh && k!=='veh' && k!=='horn' && !(e.seat===2 && (k==='sel' || k==='swap' || k==='rl' || k==='med')) && !(USE[k] && USE[k].kit)) return;
   if(k==='sel'){ if(!e.w[i] || i===e.cur || i>2) return; e.cur = i; e.rl = 0; e.heal = 0; e.cd = Math.max(e.cd, .1); tell(e, 'sw'); }
   else if(k==='swap'){ for(let q=1;q<4;q++){ const n = (e.cur+q)%4; if(n<3 && e.w[n]){ doAct(e, 'sel', n); return; } } }
   else if(k==='med'){ if(e.heal>0) return; if(e.med<=0){ tell(e, 'big:구급상자가 없다'); return; } if(e.hp>=100) return; e.heal = 1.3; tell(e, 'use'); }
@@ -921,7 +922,7 @@ function doAct(e, k, i){
   else if(k==='call') callVeh(e);
   else if(k==='veh'){ if(e.air) return; if(e.veh){ exitVeh(e); tell(e, 'drop'); return; }
     let best = null, bd = 80; for(const v of G.veh){ if(!canBoard(e, v)) continue; const d = Math.hypot(v.x-e.x, v.y-e.y)-VEH[v.k].r; if(d<bd){ bd = d; best = v; } }
-    if(best){ boardVeh(e, best); tell(e, 'sw'); tell(e, 'big:'+VEH[best.k].name+(e.seat ? ' 사수석: 포탑을 맡는다' : e.seat===2 ? ' 동승' : VEH[best.k].gun ? ' 탑승: 조준해서 쏜다' : ' 탑승: 무기는 없지만 빠르다')); } }
+    if(best){ boardVeh(e, best); tell(e, 'sw'); tell(e, 'big:'+VEH[best.k].name+(e.seat===2 ? ' 동승: 내 총을 쏠 수 있다' : e.seat ? ' 사수석: 포탑을 맡는다' : VEH[best.k].gun ? ' 탑승: 조준해서 쏜다' : ' 탑승: 무기는 없지만 빠르다')); } }
   else if(k==='rl'){ const w = e.w[e.cur]; if(e.rl<=0 && w.ammo<magOf(w)){ w.ammo = 0; e.rl = WPN[w.k].rl; } }
   else if(USE[k]){ if(i>=1000) e.a = i%1000/100; throwIt(e, k, i>=1000 ? Math.floor(i/1000) : 0); }   /* i: 거리*1000 + 각도*100 */
 }
@@ -1025,7 +1026,7 @@ function netTick(dt){
   const base = {q:NET.sq, sd:G.seed, t:Math.round(G.t*1000)/1000, d:G.done?1:0,
     z:[z.x|0, z.y|0, z.r|0, z.nx|0, z.ny|0, z.nr|0, z.ph, Math.round(z.tm*10), z.mode==='wait'?0:1],
     h:[H.x|0, H.y|0, Math.round(H.t*100)], cq:G.cq ? [G.score[0], G.score[1], G.cp.map(c=>[Math.round(c.p*100), c.own])] : 0, zw:G.zb ? [G.zw.n, G.zw.left, Math.round(G.zw.tm*10), G.zw.st, G.zw.won] : 0};
-  const E = G.ents.map((e, i) => e.alive ? [i, Math.round(e.x*10)/10, Math.round(e.y*10)/10, Math.round(e.a*100), Math.ceil(e.hp), Math.ceil(e.ar), 1|(e.air<<1)|(e.wet?8:0)|(e.bag<<4)|(e.down?64:0)|(e.seat?128:0), WK.indexOf(e.w[e.cur].k), Math.round(e.pt*10), e.kills, e.veh||0, e.zk||0] : [i, 0, e.kills, e.rank]);
+  const E = G.ents.map((e, i) => e.alive ? [i, Math.round(e.x*10)/10, Math.round(e.y*10)/10, Math.round(e.a*100), Math.ceil(e.hp), Math.ceil(e.ar), 1|(e.air<<1)|(e.wet?8:0)|(e.bag<<4)|(e.down?64:0)|(e.seat?128:0)|(e.seat===2?256:0), WK.indexOf(e.w[e.cur].k), Math.round(e.pt*10), e.kills, e.veh||0, e.zk||0] : [i, 0, e.kills, e.rank]);
   const V = G.veh.map((v, i) => [i, Math.round(v.x*10)/10, Math.round(v.y*10)/10, Math.round(v.a*100), Math.round(v.ta*100), Math.ceil(v.hp), v.drv, v.dead, v.k, v.gn, Math.ceil(v.fuel)]), VK = V.map(q=>q.join());
   const evs = G.ev, fd = G.feed.map(f => [f.t, f.ids[0], f.ids[1]]), fk = JSON.stringify(fd); G.ev = [];
   for(const peer in NET.peers){ const e = G.ents[NET.peers[peer]], L = NET.link[peer] || (NET.link[peer] = {ack:0, v:{}, n:0}); L.n++;
@@ -1065,7 +1066,7 @@ function applySnap(d){
       e.nb = null; }
     else rec(e, d.t, q[1], q[2]);
     if(e!==me || air===2) e.a = q[3]/100;
-    if(q[4]<e.hp-.5) e.hurt = .12; e.hp = q[4]; e.ar = q[5]; e.air = air; e.wet = !!(fl&8); e.bag = (fl>>4)&3; e.down = (fl&64) ? 1 : 0; e.seat = (fl&128) ? 1 : 0; e.pt = q[8]/10; e.kills = q[9]; e.veh = veh; if(q[11]){ if(e.zk!==q[11] || !e.hpm){ e.zk = q[11]; e.name = ZK[e.zk].name; e.hpm = e.hp; } else e.hpm = Math.max(e.hpm, e.hp); }
+    if(q[4]<e.hp-.5) e.hurt = .12; e.hp = q[4]; e.ar = q[5]; e.air = air; e.wet = !!(fl&8); e.bag = (fl>>4)&3; e.down = (fl&64) ? 1 : 0; e.seat = (fl&256) ? 2 : (fl&128) ? 1 : 0; e.pt = q[8]/10; e.kills = q[9]; e.veh = veh; if(q[11]){ if(e.zk!==q[11] || !e.hpm){ e.zk = q[11]; e.name = ZK[e.zk].name; e.hpm = e.hp; } else e.hpm = Math.max(e.hpm, e.hp); }
     if(e!==me){ const k = WK[q[7]] || 'fist'; if(k==='fist') e.cur = 3; else { e.w[0] = {k, ammo:1}; e.cur = 0; } }
   }
   for(const q of d.v){ const i = q[0]; let v = G.veh[i]; if(!v){ v = G.veh[i] = {id:i, k:q[8], x:q[1], y:q[2], cd:0, sp:0, gn:-1}; } if(Math.hypot(v.x-q[1], v.y-q[2])<.6 && q[6]<0){ v.x = q[1]; v.y = q[2]; v.nb = null; } else rec(v, d.t, q[1], q[2]); v.a = q[3]/100; v.ta = q[4]/100; v.hp = q[5]; v.drv = q[6]; v.dead = q[7]; v.gn = q[9]; v.fuel = q[10]; }
@@ -1097,7 +1098,7 @@ function clientStep(dt){
       if(e.ex || e.ey){ const f = Math.min(1, dt*(m>.1 ? 3 : 7)), x = e.ex*f, y = e.ey*f; e.x += x; e.y += y; e.ex -= x; e.ey -= y; for(const r of NET.hist){ r[1] += x; r[2] += y; } }
     } else lerpAt(e, e===me ? now : at);
   }
-  for(const v of G.veh) if(v.nb){ const my = me.veh===v.id+1; lerpAt(v, my ? now : at); if(my){ me.x = v.x; me.y = v.y; } }
+  for(const v of G.veh) if(v.nb){ const my = me.veh===v.id+1; lerpAt(v, my ? now : at); if(my){ me.x = v.x; me.y = v.y; me.a = I.a; } }
   NET.inAcc += dt; if(NET.inAcc >= 1/30 || I.jump){ NET.inAcc = 0; const p = {q:++NET.iq, mx:Math.round(I.mx*100)/100, my:Math.round(I.my*100)/100, a:Math.round(I.a*100)/100, f:I.fire?1:0, j:I.jump?1:0}; if(I.jump) netSend('in', p, NET.hostPeer); else netFast('in', p, NET.hostPeer); I.jump = false; NET.hist.push([NET.iq, me.x, me.y, performance.now()]); if(NET.hist.length>90) NET.hist.shift(); }
   for(const b of G.bul){ b.x += b.vx*dt; b.y += b.vy*dt; b.life -= dt; }
   G.bul = G.bul.filter(b=>b.life>0);
@@ -1155,8 +1156,9 @@ function botStep(e, dt){
   if(G.zb && e.team){ zbBot(e, dt); return; }
   if(b.dm){ if(b.dm===3) moveEnt(e, 0, Math.sin(G.t*1.2+e.id)*110*dt); return; }   /* 훈련장 표적 */
   if(e.veh){ if(!e.seat){ botDrive(e, dt); return; }
-    if(e.seat===1){ b.t -= dt; if(b.t<=0){ b.t = .3; let tg = null, td = 620; for(const o of G.ents){ if(!o.alive || o.air || o.team===e.team) continue; const d = Math.hypot(o.x-e.x, o.y-e.y); if(d<td && los(e.x,e.y,o.x,o.y)){ tg = o; td = d; } } b.tg = tg; }
-      const I = e.I; I.fire = false; if(b.tg && b.tg.alive){ const ang = Math.atan2(b.tg.y-e.y, b.tg.x-e.x); I.a += angDiff(I.a, ang)*Math.min(1, dt*5); I.fire = Math.abs(angDiff(I.a, ang))<.25; } }
+    if(e.seat){ b.t -= dt; if(b.t<=0){ b.t = .3; let tg = null, td = 620; for(const o of G.ents){ if(!o.alive || o.air || o.team===e.team) continue; const d = Math.hypot(o.x-e.x, o.y-e.y); if(d<td && los(e.x,e.y,o.x,o.y)){ tg = o; td = d; } } b.tg = tg; }
+      const I = e.I; I.fire = false; if(b.tg && b.tg.alive){ const ang = Math.atan2(b.tg.y-e.y, b.tg.x-e.x); I.a += angDiff(I.a, ang)*Math.min(1, dt*5); I.fire = Math.abs(angDiff(I.a, ang))<.25; }
+      if(e.seat===2){ e.a = I.a; const w = e.w[e.cur], W = w && WPN[w.k]; if(I.fire && W && !W.ex && Math.hypot(b.tg.x-e.x, b.tg.y-e.y)<W.range*.85){ e.a = I.a+(R()-.5)*.16*G.be; fire(e); } } }
     return; }
   b.aggro = Math.max(0, (b.aggro||0)-dt); b.t -= dt; b.st -= dt; b.react = Math.max(0, b.react-dt); b.sideT -= dt; b.chk -= dt;
   const zd = Math.hypot(e.x-z.x, e.y-z.y), out = zd > z.r-50, nd = Math.hypot(e.x-z.nx, e.y-z.ny);
@@ -1231,7 +1233,7 @@ function step(dt){
   /* 사람들: 각자의 입력대로 움직인다 */
   for(const e of G.ents){
     if(e.bot || !e.alive || e.air) continue;
-    if(e.veh){ if(!e.seat) drive(e, dt); continue; }
+    if(e.veh){ if(!e.seat) drive(e, dt); else if(e.seat===2){ e.a = e.I.a; if(e.heal>0){ e.heal -= dt; if(e.heal<=0){ e.heal = 0; if(e.med>0){ e.med--; e.hp = Math.min(100, e.hp+45); tell(e, 'heal'); } } } if(e.I.fire) fire(e); } continue; }
     if(e.down){ const I = e.I, m = Math.hypot(I.mx, I.my); if(m>.1){ const k = Math.min(1,m)/m; moveEnt(e, I.mx*k*42*dt, I.my*k*42*dt); } e.a = I.a; continue; }
     const I = e.I; let mx = I.mx, my = I.my; const m = Math.hypot(mx,my);
     if(m>.1){ const k = Math.min(1,m)/m; moveEnt(e, mx*k*172*dt, my*k*172*dt); e.step += dt; e.foot = (e.foot||0)+dt; if(e.foot>.3){ e.foot = 0; tell(e, 'step'); } }
@@ -1404,6 +1406,8 @@ function drawVeh(v){
     cx.fillStyle = v.dead ? '#333' : (v.k==='tank' ? '#5f7d47' : big ? '#808a62' : '#75899a'); cx.beginPath(); cx.arc(0, 0, tr, 0, TAU); cx.fill(); cx.stroke(); }
   cx.restore();
   if(v.dead) return;
+  /* 동승자가 내민 총 */
+  if(!V.fixed) for(const e of riders(v)) if(e.seat===2 && e.w[e.cur] && !WPN[e.w[e.cur].k].melee){ const a = e===me ? me.I.a : e.a; cx.save(); cx.translate(v.x+Math.cos(a)*r*.45, v.y+Math.sin(a)*r*.45); cx.rotate(a); cx.fillStyle = '#15181b'; cx.fillRect(2, -2.5, r*.55+14, 5); if(!V.two){ cx.fillStyle = '#d8b48a'; cx.strokeStyle = 'rgba(0,0,0,.5)'; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(0, 0, 8, 0, TAU); cx.fill(); cx.stroke(); } if(e.muz>0){ cx.fillStyle = '#ffd34d'; cx.beginPath(); cx.arc(r*.55+20, 0, 7, 0, TAU); cx.fill(); } cx.restore(); }
   if(v.hp<V.hp || v.drv>=0){ cx.fillStyle = 'rgba(0,0,0,.55)'; cx.fillRect(v.x-28, v.y-r-22, 56, 6); cx.fillStyle = v.hp/V.hp>.35 ? '#e8b93c' : '#e0523f'; cx.fillRect(v.x-28, v.y-r-22, 56*v.hp/V.hp, 6); }
   const nm = v.drv>=0 ? (v.drv===me.id ? '' : G.ents[v.drv].name) : V.name;
   if(nm){ cx.font = "700 12px 'Noto Sans KR',sans-serif"; cx.textAlign = 'center'; cx.fillStyle = 'rgba(0,0,0,.6)'; cx.fillText(nm, v.x+1, v.y-r-27); const al = v!==me.nearV && G.ts>1 && v.drv>=0 && G.ents[v.drv] && G.ents[v.drv].team===me.team; if(al) allyText(nm, v.x, v.y-r-28, 11); else { cx.fillStyle = v===me.nearV ? '#ffb347' : '#fff'; cx.fillText(nm, v.x, v.y-r-28); } }
