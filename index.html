@@ -227,6 +227,10 @@ function snd(kind, vol){
   if(!AC || P.mute || vol<=.02) return;
   try{
     const t = AC.currentTime;
+    if(kind==='shot:cannon'){   /* 전차포: 날카로운 파열음 + 묵직한 저음 + 길게 끄는 울림 */
+      noise(t, .07, 3200, 1.1*vol); noise(t, .5, 700, 1.3*vol); noise(t+.05, 1.3, 180, .9*vol);
+      tone(t, 'sine', 150, 28, .75, 1.3*vol); tone(t, 'triangle', 90, 34, .5, .8*vol); tone(t+.09, 'sine', 60, 24, 1.1, .7*vol); return; }
+    if(kind==='boom'){ noise(t, .45, 500, .9*vol); noise(t+.04, .9, 160, .6*vol); tone(t, 'sine', 110, 30, .6, .8*vol); return; }
     if(kind.startsWith('shot:')){ const c = SHOT[kind.slice(5)]; noise(t, c[1], c[0], c[2]*vol); if(c[3]) tone(t, 'sine', c[3]*2, c[3]*.6, c[1]*.8, .4*vol); }
     else if(kind==='step') noise(t, .05, 500, .07*vol);
     else if(kind==='thud') noise(t, .06, 700, .12*vol);
@@ -612,7 +616,7 @@ function playEv(ev){
   const k = ev.k;
   if(k==='sp0' || k==='sp1'){ if(G.parts.length<220) for(let i=0;i<3;i++) G.parts.push({x:ev.x, y:ev.y, vx:(Math.random()-.5)*180, vy:(Math.random()-.5)*180, life:.2, c:k==='sp0'?'#d8d2c0':'#fff', r:2}); return; }
   if(k==='die'){ const o = G.ents[ev.e]; for(let i=0;i<14;i++) G.parts.push({x:ev.x, y:ev.y, vx:(Math.random()-.5)*260, vy:(Math.random()-.5)*260, life:.5, c:o?o.col:'#fff', r:3+Math.random()*3}); return; }
-  if(k==='boom'){ for(let i=0;i<22;i++) G.parts.push({x:ev.x, y:ev.y, vx:(Math.random()-.5)*520, vy:(Math.random()-.5)*520, life:.35+Math.random()*.3, c:i%3?'#ff9a2e':'#4a4a4a', r:4+Math.random()*5}); const n = near(ev.x,ev.y); snd('shot:cannon', n); if(n>.5) G.shake = Math.max(G.shake, 8*n); return; }
+  if(k==='boom'){ for(let i=0;i<22;i++) G.parts.push({x:ev.x, y:ev.y, vx:(Math.random()-.5)*520, vy:(Math.random()-.5)*520, life:.35+Math.random()*.3, c:i%3?'#ff9a2e':'#4a4a4a', r:4+Math.random()*5}); const n = near(ev.x,ev.y); snd('boom', n); if(n>.5) G.shake = Math.max(G.shake, 8*n); return; }
   if(k==='ping'){ if(ally(G.ents[ev.e], me)){ G.pings.push({x:ev.x, y:ev.y, t:7, n:G.ents[ev.e].name}); snd('pick', 1); } return; }
   if(k==='emo'){ const o = G.ents[ev.e]; if(o) o.emo = {t:3, s:EMO[ev.i] || EMO[0]}; return; }
   if(k==='wall-'){ const r = G.rect.find(r=>r.id===ev.id); if(r){ removeRect(r); for(let i=0;i<16;i++) G.parts.push({x:ev.x, y:ev.y, vx:(Math.random()-.5)*360, vy:(Math.random()-.5)*360, life:.5, c:'#6a5846', r:3+Math.random()*4}); } return; }
@@ -628,7 +632,7 @@ function playEv(ev){
   if(k==='zone0'){ snd('pick', 1); return; }
   if(k==='zone'){ big('자기장이 좁혀진다'); snd('alarm', 1); return; }
   if(k.startsWith('big:')){ if(ev.e===me.id) big(k.slice(4)); return; }
-  if(k.startsWith('shot:')){ const o = G.ents[ev.e]; if(o) o.muz = .05; snd(k, (ev.e===me.id ? .9 : near(ev.x,ev.y)*.6)*(ev.q ? .3 : 1)); if(ev.e===me.id){ const w = k.slice(5); G.shake = Math.max(G.shake, w==='cannon'?10:w==='sniper'||w==='rpg'?7:w==='shotgun'?6:2.5); } return; }
+  if(k.startsWith('shot:')){ const o = G.ents[ev.e]; if(o) o.muz = .05; snd(k, (ev.e===me.id ? .9 : near(ev.x,ev.y)*.6)*(ev.q ? .3 : 1)); if(ev.e===me.id){ const w = k.slice(5); G.shake = Math.max(G.shake, w==='cannon'?16:w==='sniper'||w==='rpg'?7:w==='shotgun'?6:2.5); } return; }
   if(k==='punch'){ const o = G.ents[ev.e]; if(o) o.punch = .16; snd('step', ev.e===me.id ? 1 : near(ev.x,ev.y)*.6); return; }
   if(ev.p){ if(ev.e!==me.id) return; if(k==='kill') shotReq = 3; if(k==='hurt'){ G.shake = Math.max(G.shake, 5); G.flash = .25; snd('hurt', .8); } else if(k==='win') snd('win', 1); else snd(k, k==='hit'||k==='pick' ? .8 : 1); return; }
   snd(k, near(ev.x,ev.y)*.5);
