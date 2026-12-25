@@ -137,6 +137,7 @@ button.slot:focus-visible,.bag button:focus-visible{outline:3px solid var(--text
     <div class="acts"><button type="button" id="pickBtn" class="hot" hidden></button><button type="button" id="hornBtn" class="hot" hidden></button><button type="button" id="callBtn" class="hot" hidden></button><button type="button" id="rkBtn" class="hot" data-use="repair" hidden></button><button type="button" id="flBtn" class="hot" data-use="fuel" hidden></button><button type="button" id="trEnd" class="hot" hidden>훈련 끝내기</button></div>
     <div class="eq"><button type="button" class="slot" id="slot0" data-slot="0"></button><button type="button" class="slot" id="slot1" data-slot="1"></button><button type="button" class="slot" id="slot2" data-slot="2"></button><button type="button" class="slot" id="thrBtn"></button><button type="button" class="slot" id="medBtn"></button></div>
   </div>
+  <div class="hud acts" id="trBar" style="left:12px;top:92px" hidden><button type="button" data-tre="1">과거</button><button type="button" data-tre="0">현대</button><button type="button" data-tre="2">미래</button></div>
   <button type="button" class="mm" id="mapBtn" aria-label="큰 지도 열고 닫기"></button>
   <div class="hud util acts"><button type="button" id="bagBtn"></button><button type="button" id="voiceBtn" hidden></button><button type="button" id="pingBtn"></button><button type="button" id="muteBtn"></button></div>
   <div class="vpop acts" id="voicePop" hidden></div>
@@ -256,7 +257,7 @@ function vehPlan(){ let iv = 0, ot = 0, me2 = 0; const T = G.veh.filter(v => v.k
     v.ek = [v.k==='ifv' && iv>3 && G.lean ? 'jeep' : v.k, p, f]; if(v.ek[0]!==v.k){ v.k = v.k0 = v.ek[0]; v.hp = VEH[v.k].hp; } } }   /* 현대는 탱크 2대와 포 장갑차 3대 */
 function applyEra(n){ G.tv = n===3; if(G.tv){ n = 1; G.tvT = TVT.slice(); } G.era = n; for(const v of G.veh) v.k0 = v.k; vehPlan(); if(!n) return; G.loot.forEach(eraItem); G.veh.forEach(v => { const k = v.ek && v.ek[n]; if(!k || k===v.k) return; v.k = k; v.hp = VEH[k].hp; }); }
 /* 무작위일 때는 바로 앞 판과 다른 시대가 나온다 */
-function pickEra(ts){ if(![1,2,4].includes(ts)) return 0; let n = P.era==null ? 9 : P.era; if(n===9){ const c = [0,1,2].filter(q=>q!==P.lastEra); n = c[Math.floor(Math.random()*c.length)]; } P.lastEra = n; saveP(); return n; }
+function pickEra(ts){ if(ts===98) return [1,2].includes(P.trE) ? P.trE : 0; if(![1,2,4].includes(ts)) return 0; let n = P.era==null ? 9 : P.era; if(n===9){ const c = [0,1,2].filter(q=>q!==P.lastEra); n = c[Math.floor(Math.random()*c.length)]; } P.lastEra = n; saveP(); return n; }
 const ARCAP = [0, 35, 60, 90], HELM = [0, .08, .15, .22], ATT = {scope:{b:1, name:'조준경', s:'조'}, sil:{b:2, name:'소음기', s:'소'}, mag:{b:4, name:'대용량 탄창', s:'탄'}};
 const magOf = w => Math.round(WPN[w.k].mag*((w.at&4) ? 1.5 : 1));
 const USE = {gren:{f:'gr', name:'수류탄', key:5}, smoke:{f:'sm', name:'연막탄', key:6}, mine:{f:'mn', name:'대전차 지뢰', key:7}, repair:{f:'rk', name:'수리 도구', key:8, kit:1}, fuel:{f:'fl', name:'연료통', key:9, kit:1}};
@@ -541,7 +542,7 @@ function newGame(seed, humans, ts, era){
   G.loot.forEach((L,i) => L.id = i); G.lid = G.loot.length; G.ev = []; G.done = false; shots = []; mapOpen = false; G.bd = [.4,.6,.85][P.diff==null ? 1 : P.diff]; G.be = [1.7,1,.55][P.diff==null ? 1 : P.diff]; G.bl = [0,.4,.85][P.diff==null ? 1 : P.diff];
   Object.assign(G, {lfx:[], lk:0, cas:[], dec:[], rlW:0, rings:[], pings:[], dn:[], hm:0, hk:0, ks:0, kT:-99, kb:0, nades:[], nv:[], smokes:[], mines:[], mid:0, drops:[], supL:[], supT:[75,150,215], reds:[], redL:[], redT:95});
   if(tr || zb){ G.supT = []; G.redT = 1e9; }
-  me = G.ents[NET.myEnt] || G.ents[0]; result = null; if(era!==undefined && !cq && !tr && !zb && ts<9) big(['현대: 익숙한 총과 차','과거: 구식 총과 말, 마차','미래: 레이저 총과 로봇, 호버 차량'][G.era]); if(era===3) big('시간 여행: 과거에서 미래까지');
+  me = G.ents[NET.myEnt] || G.ents[0]; result = null; if(era!==undefined && !cq && !tr && !zb && ts<9) big(['현대: 익숙한 총과 차','과거: 구식 총과 말, 마차','미래: 레이저 총과 로봇, 호버 차량'][G.era]); if(era===3) big('시간 여행: 과거에서 미래까지'); if(tr) trEra([1,2].includes(era) ? era : 0, 1);
 }
 /* ---------- 거점 점령전: 두 편이 거점 다섯 곳을 두고 싸운다. 쓰러져도 5초 뒤 본진에서 다시 나온다 ---------- */
 function kit(e){
@@ -571,10 +572,21 @@ function setupTr(){
   WK.filter(k=>k!=='fist' && !WPN[k].era).forEach((k,i) => put({t:'w', k, ammo:WPN[k].mag}, i, -300));
   [{t:'bag',lv:3},{t:'ar',lv:3},{t:'helm',lv:3},{t:'med'},{t:'gren'},{t:'gren'},{t:'smoke'},{t:'mine'},{t:'repair'},{t:'fuel'},{t:'att',v:'scope'},{t:'att',v:'sil'},{t:'att',v:'mag'},{t:'call',v:'tank'}].forEach((o,i) => put(o, i, -140));
   G.loot = G.trL.map((o,i) => Object.assign({tk:i}, o));
-  G.veh = ['tank','ifv','apc','jeep','buggy','heli','mgun','aa','moto','bike','gunp'].map((k,i) => ({id:i, k, x:c.x-480+i*135-(i>7 ? 60*(i-7)-20 : 0), y:c.y+240, hx:c.x-480+i*135-(i>7 ? 60*(i-7)-20 : 0), hy:c.y+240, a:-Math.PI/2, ta:-Math.PI/2, hp:VEH[k].hp, drv:-1, gn:-1, cd:0, dead:0, sp:0, fuel:100}));
+  G.veh = [];
   G.ents.forEach((e,i) => { e.air = 0; if(!e.bot){ e.x = e.hx = c.x-170; e.y = e.hy = c.y+60; e.a = 0; e.bag = 2; return; }
     if(i>12){ e.alive = false; e.gone = 1; return; }
     const q = i-1; e.x = e.hx = c.x+330+(q%4)*150; e.y = e.hy = c.y-260+Math.floor(q/4)*170; e.a = Math.PI; e.name = q%3===2 ? '움직이는 표적' : q%3===1 ? '방탄 표적' : '표적'; e.bot.dm = q%3+1; if(q%3===1){ e.ar = 60; e.arLv = 2; e.helm = 2; } });
+}
+const TRV = [['tank','ifv','apc','jeep','sedan','truck','buggy','moto','bike','heli','gunp','mgun','aa'], ['otank','wagon','classic','horse','bike','balloon','gunpO','mgunO','aaO'], ['htank','mech','hapc','strider','hcar','htruck','hbike','board','gship','gunpF','mgunF','aaF']];
+/* 훈련장의 시대를 바꾼다: 놓인 무기와 손에 든 무기, 탈것, 배경이 모두 그 시대 것이 된다 */
+function trEra(n, first){
+  if(me.veh) exitVeh(me); G.era = n; P.trE = n; saveP(); const c = G.tc;
+  G.loot = G.trL.map((o,i) => eraItem(Object.assign({tk:i}, o))); G.loot.forEach(L => L.id = G.lid++); me.pick = null;
+  for(const q of me.w) if(q && q.k!=='fist') wTurn(q, n); me.rl = 0; me.calls = me.calls.map(k => kTurn(k, n));
+  G.veh = TRV[n].map((k,i) => { const x = c.x-480+(i%7)*150, y = c.y+240+Math.floor(i/7)*140; return {id:i, k, x, y, hx:x, hy:y, a:-Math.PI/2, ta:-Math.PI/2, hp:VEH[k].hp, drv:-1, gn:-1, cd:0, dead:0, sp:0, fuel:100}; });
+  for(const v of G.veh) if(Math.hypot(v.x-me.x, v.y-me.y)<VEH[v.k].r+ER+6){ me.x = c.x-170; me.y = c.y+60; }
+  G.bul = []; G.mines = []; G.dec = []; G.lfx = []; G.parts = []; G.ch = null; G.cn = null; G.mm = G.bm = null; hudKey = '';
+  if(!first){ snd('warp', .5); G.flash = 0; } big('훈련장: '+['현대','과거','미래'][n]+' 무기와 탈것');
 }
 function trStep(dt){
   for(const e of G.ents) if(!e.alive && !e.gone){ e.resp = (e.resp||0)-dt; if(e.resp<=0){ e.alive = true; e.hp = 100; e.down = 0; e.veh = 0; e.seat = 0; e.x = e.hx; e.y = e.hy; if(e.bot && e.bot.dm===2){ e.ar = 60; } } }
@@ -2494,7 +2506,7 @@ function hud(){
   const kv = me.veh ? G.veh[me.veh-1] : me.nearV, th = throwKind();
   voiceUi();
   const key = [hear(), VC.on, VC.ask, vcMates().length, inp.hold, inp.png, th, kv ? Math.ceil(kv.hp/10)+'/'+Math.ceil(kv.fuel/5) : '', me.pg, alive, me.kills, Math.ceil(me.hp), Math.ceil(me.ar), me.cur, me.w.map(w=>w?w.k+w.ammo:'-').join(), me.med, me.bag, me.heal>0, bagOpen, me.rl>0, zt, me.pick&&me.pick.k, me.down, G.ts, me.calls.join(), me.gr, me.sm, me.mn, me.rk, me.fl, me.veh ? Math.ceil(G.veh[me.veh-1].fuel/5) : 0, me.helm, me.arLv, me.w.map(w=>w&&w.at).join(), me.veh, me.veh ? Math.ceil(G.veh[me.veh-1].hp/10) : 0, me.nearV&&me.nearV.id, G.feed.map(f=>f.t).join()].join('|');
-  if(key===hudKey) return; hudKey = key; $('trEnd').hidden = !G.tr; $('voiceBtn').hidden = !vcMates().length; $('voiceBtn').className = VC.on ? 'hot' : ''; $('voiceBtn').textContent = VC.on ? '음성 🎙' : hear() ? '음성' : '음성 끔'; $('pingBtn').className = inp.png ? 'hot' : ''; $('pingBtn').innerHTML = '<i class="key">V</i>'+(inp.png ? '찍을 곳 누르기' : me.pg===0 ? '핑 …' : '핑');
+  if(key===hudKey) return; hudKey = key; $('trEnd').hidden = !G.tr; $('trBar').hidden = !G.tr; if(G.tr) for(const b of $('trBar').children) b.className = +b.dataset.tre===G.era ? 'hot' : ''; $('voiceBtn').hidden = !vcMates().length; $('voiceBtn').className = VC.on ? 'hot' : ''; $('voiceBtn').textContent = VC.on ? '음성 🎙' : hear() ? '음성' : '음성 끔'; $('pingBtn').className = inp.png ? 'hot' : ''; $('pingBtn').innerHTML = '<i class="key">V</i>'+(inp.png ? '찍을 곳 누르기' : me.pg===0 ? '핑 …' : '핑');
   $('alive').textContent = alive; $('kills').textContent = me.kills;
   $('zoneText').textContent = zt; $('zoneText').className = 'pill'+(z.mode==='shrink'||!ph||(G.zb&&G.zw.st)?' warn':'');
   $('hpBar').style.width = Math.max(0,me.hp)+'%'; $('arBar').style.width = Math.min(100, me.ar/.9)+'%';
@@ -2548,7 +2560,7 @@ function veil(){
     v.innerHTML = `<h2>라스트 <em>서클</em></h2>
       <div class="tabs">${[['play','플레이'],['mis','임무'],['shop','꾸미기'],['help','도움말']].map(([t,n]) => `<button type="button" data-tab="${t}" class="${tab===t?'on':''}">${n}</button>`).join('')}</div>` + (tab==='play' ? `
       ${cards(ts)}
-      ${k==='br' ? size(ts)+eraBtns() : k==='cq' || k==='zb' ? '' : '<p class="note">모든 총과 탈것이 놓인 공터에서 표적을 쏘며 연습합니다. 쓴 것은 다시 채워지고, 점수에는 영향이 없습니다.</p>'}
+      ${k==='br' ? size(ts)+eraBtns() : k==='cq' || k==='zb' ? '' : btns('시대', [['과거',1],['현대',0],['미래',2]], 'tre', P.trE|0)+'<p class="note">전설 무기까지 모든 무기와 탈것이 놓인 공터에서 표적을 쏘며 연습합니다. 시대는 훈련 중에도 왼쪽 위 버튼으로 바꿀 수 있습니다. 쓴 것은 다시 채워지고, 점수에는 영향이 없습니다.</p>'}
       ${k==='tr' ? '' : btns('봇 난이도', [['쉬움',0],['보통',1],['어려움',2]], 'diff', P.diff==null ? 1 : P.diff)}
       <div class="row2"><button type="button" data-go="start">${k==='tr' ? '훈련 시작' : '혼자 하기'}</button>${k==='tr' ? '' : `<button type="button" class="sub" id="mkRoom" ${NET.ok?'':'disabled'}>방 만들기</button>`}</div>
       ${bgBtn()}
@@ -2666,7 +2678,7 @@ document.addEventListener('click', ev=>{
   else if(b.id==='pingBtn') pingArm();
   else if(b.id==='mapBtn') mapOpen = !mapOpen;
   else if(b.id==='chatSend') chatSend();
-  else if(b.id==='trEnd') leaveRoom();
+  else if(b.id==='trEnd') leaveRoom(); else if(b.dataset.tre){ const n = +b.dataset.tre; if(state==='play' && G.tr){ if(n!==G.era) trEra(n); } else { P.trE = n; saveP(); veilKeep(); } }
   else if(b.dataset.tab){ homeTab = b.dataset.tab; veil(); }
   else if(b.dataset.tm){ NET.tm = +b.dataset.tm; if(state==='room'){ if(NET.mode==='client') netSend('set', {tm:NET.tm|0}, NET.hostPeer); else NET.sendRoster(); } veilKeep(); }
   else if(b.dataset.era){ P.era = +b.dataset.era; saveP(); if(state==='room' && NET.mode==='host') NET.sendRoster(); veilKeep(); }
