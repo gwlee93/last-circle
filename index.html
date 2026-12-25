@@ -645,7 +645,9 @@ function useKit(e, k){
 }
 function removeRect(r){ const i = G.rect.indexOf(r); if(i<0) return; G.rect.splice(i,1); for(const c of G.grid){ const j = c.r.indexOf(r); if(j>=0) c.r.splice(j,1); } }
 const HHP = {cabin:3, house:4, ware:6, bunker:9, apt:8, mall:11};
-function blast(b, by){ if(b.dmg>=50 && !b.over){ breakWall(b.x, b.y, by); breakCover(b.x, b.y); } explode(b.x, b.y, by, b.dmg, b.big>1); }
+/* 포탄과 로켓이 몸에 바로 맞으면: 방탄복이 없거나 1단계면 한 방, 2~3단계는 첫 발을 버티고 두 방. 봇이 쏜 것은 예전 위력 그대로다 */
+function shellHit(e, by){ if(!by || by.bot || e.zk || ally(by, e)) return false; const h = 1-(e.helm ? HELM[e.helm] : 0), tough = e.ar>=15 && (e.arLv||1)>=2; e.ar = 0; damage(e, (tough ? 60 : Math.max(100, e.hp+1))/h, by); return true; }
+function blast(b, by, hitE){ if(b.dmg>=50 && !b.over){ breakWall(b.x, b.y, by); breakCover(b.x, b.y); } const got = hitE && b.dmg>=50 && shellHit(hitE, by) ? hitE : null; explode(b.x, b.y, by, b.dmg, b.big>1, got); }
 function inLive(x, y){ return G.houses.findIndex(h=>!h.dead && x>h.x && x<h.x+h.w && y>h.y && y<h.y+h.h); }
 /* 포와 로켓에 맞은 엄폐물: 작은 바위와 나무, 상자는 한 발, 큰 바위는 두 발에 부서진다 */
 function breakCover(x, y){ const q = cellAt(x, y); let o = null, bd = 16, bx = 0; for(const c of q.c){ const d = Math.hypot(c.x-x, c.y-y)-c.r; if(d<bd){ bd = d; o = c; bx = 0; } } for(const r of q.r){ if(r.wall) continue; const d = Math.hypot(Math.max(r.x-x, 0, x-r.x-r.w), Math.max(r.y-y, 0, y-r.y-r.h)); if(d<bd){ bd = d; o = r; bx = 1; } }
@@ -755,9 +757,9 @@ function exitVeh(e){
   if(V.fly){ const h = roofAt(v.x, v.y, ER+9); if(h){ const q = {x:v.x, y:v.y}; for(let n=0;n<300 && roofSlide(q, .03);n++); e.x = q.x; e.y = q.y; if(blocked(e.x, e.y, ER)) for(let k=1;k<50;k++){ const a = k*2.4, r = 10+k*6, x = q.x+Math.cos(a)*r, y = q.y+Math.sin(a)*r; if(inWorld(x,y) && !blocked(x,y,ER) && !roofAt(x,y,ER)){ e.x = x; e.y = y; break; } } return; } }
   for(let k=0;k<10;k++){ const a = v.a+Math.PI/2+k*TAU/10, x = v.x+Math.cos(a)*(V.r+ER+8), y = v.y+Math.sin(a)*(V.r+ER+8); if(!blocked(x,y,ER) && !(V.fly && roofAt(x,y,ER))){ e.x = x; e.y = y; return; } }
 }
-function explode(x, y, by, dmg, heavy){
+function explode(x, y, by, dmg, heavy, skip){
   sfx(heavy ? 'boom2' : 'boom', x, y);
-  for(const o of G.ents){ if(!o.alive || o.air || o.veh) continue; const d = Math.hypot(o.x-x, o.y-y); if(d<130 && los(x,y,o.x,o.y)) damage(o, dmg*(1-d/150), by); }
+  for(const o of G.ents){ if(!o.alive || o.air || o.veh || o===skip) continue; const d = Math.hypot(o.x-x, o.y-y); if(d<130 && los(x,y,o.x,o.y)) damage(o, dmg*(1-d/150), by); }
   for(const v of G.veh){ if(v.dead) continue; const d = Math.hypot(v.x-x, v.y-y); if(d<VEH[v.k].r+50) vdmg(v, dmg*2.2, by); }
 }
 function vdmg(v, d, by){
@@ -1580,7 +1582,7 @@ function step(dt){
       if(b.ex && !b.over){ const hi = inLive(b.x, b.y), h = G.houses[hi]; if(h && hi!==b.h0 && (h.x+h.w/2-b.x)*b.vx+(h.y+h.h/2-b.y)*b.vy<=0){ b.life = 0; blast(b, by); break; } }   /* 뚫린 구멍이나 문으로 들어간 포탄은 건물 안에서 터진다 */
       if((!b.over && shotBlocked(b.x,b.y)) || b.x<0 || b.y<0 || b.x>WORLD || b.y>WORLD){ b.life = 0; if(b.ex) blast(b, by); else { sfx('sp0', b.x, b.y); sfx('thud', b.x, b.y); } break; }
       for(const v of nV){ if(v.dead || v.id===b.vo || (v.x-b.x)**2+(v.y-b.y)**2 > (VEH[v.k].r-4)**2) continue; b.life = 0; if(b.ex) blast(b, by); else { sfx('sp0', b.x, b.y); sfx('thud', b.x, b.y); vdmg(v, b.dmg*VEH[v.k].arm*(b.aa && VEH[v.k].fly ? 4 : 1), by); } break; }
-      if(b.life>0) for(const e of nE){ if(e.alive && !e.air && !e.veh && e.id!==b.o && (e.x-b.x)**2+(e.y-b.y)**2 < (b.ex ? 900 : b.wr ? (ER+b.wr*.5)**2 : ER*ER)*(e.zk ? ZK[e.zk].s**2 : 1)){ if(b.wr){ if(b.hs.includes(e.id)) continue; b.hs.push(e.id); sfx('sp1', e.x, e.y); damage(e, b.dmg, by); continue; } b.life = 0; if(b.ex) blast(b, by); else { sfx('sp1', b.x, b.y); damage(e, b.dmg, by); } break; } }
+      if(b.life>0) for(const e of nE){ if(e.alive && !e.air && !e.veh && e.id!==b.o && (e.x-b.x)**2+(e.y-b.y)**2 < (b.ex ? 900 : b.wr ? (ER+b.wr*.5)**2 : ER*ER)*(e.zk ? ZK[e.zk].s**2 : 1)){ if(b.wr){ if(b.hs.includes(e.id)) continue; b.hs.push(e.id); sfx('sp1', e.x, e.y); damage(e, b.dmg, by); continue; } b.life = 0; if(b.ex) blast(b, by, e); else { sfx('sp1', b.x, b.y); damage(e, b.dmg, by); } break; } }
     }
     if(b.life>0){ b.life -= dt; if(b.life<=0 && b.ex) blast(b, by); }
   }
