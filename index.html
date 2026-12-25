@@ -318,17 +318,18 @@ function applyEra(n){ G.tv = n===3; if(G.tv){ n = 1; G.tvT = TVT.slice(); } G.er
 /* 무작위일 때는 바로 앞 판과 다른 시대가 나온다 */
 function pickEra(ts){ if(ts===98) return [1,2].includes(P.trE) ? P.trE : 0; if(![1,2,4].includes(ts)) return 0; let n = P.era==null ? 9 : P.era; if(n===9){ const c = [0,1,2].filter(q=>q!==P.lastEra); n = c[Math.floor(Math.random()*c.length)]; } P.lastEra = n; saveP(); return n; }
 const ARCAP = [0, 35, 60, 90], HELM = [0, .08, .15, .22], ATT = {scope:{b:1, name:'조준경', s:'조'}, sil:{b:2, name:'소음기', s:'소'}, mag:{b:4, name:'대용량 탄창', s:'탄'}};
-/* 전설 총의 탄약: 장전된 탄창 하나와 여분 다섯(w.rs). 여분이 있는 총만 w.rs를 갖고, 기본총은 무한이다. 좀비 모드는 여분이 두 배, 훈련장은 무한 */
+/* 전설 총의 발수: 장전된 탄창 하나와 여분 다섯(w.rs). 전설 탄약을 주우면 처음 주웠을 때처럼 가득 찬다. 기본총은 w.rs가 없고 무한이다. 좀비 모드는 여분이 두 배, 훈련장은 무한 */
 const legGun = k => !!(WPN[k] && WPN[k].leg && !WPN[k].melee), resv = k => WPN[k].mag*(G.zb ? 10 : 5);
 const heldOf = L => { const w = {k:L.k, ammo:L.ammo, at:L.at}; if(legGun(L.k)) w.rs = L.rs===undefined ? resv(L.k) : L.rs; return w; };
 const dry = w => !!w && w.rs===0 && w.ammo<=0 && !G.tr, rankOf = w => dry(w) ? 0 : WPN[w.k].rank;
 function reload(e){ const w = e.w[e.cur]; if(w.rs!==undefined && !G.tr){ if(w.rs<=0) return false; w.rs += w.ammo; } w.ammo = 0; e.rl = WPN[w.k].rl; return true; }
 function loaded(w){ const m = magOf(w); if(w.rs===undefined || G.tr) w.ammo = m; else { w.ammo = Math.min(m, w.rs); w.rs -= w.ammo; } }
 /* 다 쓴 전설 총은 버리지 않고 다른 총으로 바꿔 든다 */
-function outOf(e){ let n = [0,1,2].find(i => i!==e.cur && e.w[i] && !dry(e.w[i])); if(n===undefined) n = 3; tell(e, 'big:전설 탄약을 다 썼습니다'); tell(e, 'empty'); e.cur = n; e.rl = 0; e.cd = Math.max(e.cd, .35); }
-function addRs(w, n){ const was = w.rs; w.rs = Math.max(was, Math.min(resv(w.k), was+n)); return w.rs-was; }
-function killRs(by){ const w = by && by.w[by.cur]; if(w && w.rs!==undefined && !G.zb && !G.tr) addRs(w, Math.ceil(WPN[w.k].mag/2)); }
-function takeLam(e){ const ok = w => w && w.rs!==undefined && w.rs<resv(w.k), w = ok(e.w[e.cur]) ? e.w[e.cur] : e.w.slice(0,3).filter(ok).sort((a,b) => a.rs/resv(a.k)-b.rs/resv(b.k))[0]; if(!w || G.tr) return false; const n = addRs(w, WPN[w.k].mag*2); if(e.cur===3) e.cur = e.w.indexOf(w); tell(e, 'big:'+WPN[w.k].name+' 전설 탄약 +'+n); return true; }
+function outOf(e){ let n = [0,1,2].find(i => i!==e.cur && e.w[i] && !dry(e.w[i])); if(n===undefined) n = 3; tell(e, 'big:'+WPN[e.w[e.cur].k].name+' 탄약을 다 썼습니다. 전설 탄약을 주우면 다시 쓸 수 있습니다'); tell(e, 'empty'); e.cur = n; e.rl = 0; e.cd = Math.max(e.cd, .35); }
+const shotsOf = w => G.tr ? '무한' : '총 '+(w.ammo+w.rs)+'발', fullOf = w => WPN[w.k].mag+resv(w.k);
+/* 탄창 하나 이상 쓴 총만 채운다. 든 총이 먼저, 그다음은 가장 많이 쓴 총 */
+function takeLam(e){ if(G.tr) return false; const ok = w => w && w.rs!==undefined && w.ammo+w.rs<=fullOf(w)-WPN[w.k].mag, u = w => (w.ammo+w.rs)/fullOf(w), w = ok(e.w[e.cur]) ? e.w[e.cur] : e.w.slice(0,3).filter(ok).sort((a,b) => u(a)-u(b))[0]; if(!w) return false;
+  w.ammo = magOf(w); w.rs = fullOf(w)-w.ammo; if(e.cur===3) e.cur = e.w.indexOf(w); if(e.w[e.cur]===w) e.rl = 0; tell(e, 'big:'+WPN[w.k].name+' 탄약이 가득 찼습니다'); return true; }
 const magOf = w => Math.round(WPN[w.k].mag*((w.at&4) ? 1.5 : 1));
 const USE = {gren:{f:'gr', name:'수류탄', key:5}, smoke:{f:'sm', name:'연막탄', key:6}, mine:{f:'mn', name:'대전차 지뢰', key:7}, repair:{f:'rk', name:'수리 도구', key:8, kit:1}, fuel:{f:'fl', name:'연료통', key:9, kit:1}, nova:{f:'lb', get name(){ return ['중력 폭탄','용오름 폭뢰','블랙홀 폭탄'][G ? G.era|0 : 0]; }, key:0}}, NFX = [30,31,32];
 const EMO = ['👍', '도와주세요!', '갑시다!'], WXN = {night:'밤이 깊었습니다', fog:'옅은 안개가 끼었습니다', rain:'비가 내립니다'};
@@ -853,7 +854,7 @@ function genVeh(){
   if(G.bi!==4 && G.bi!==2) for(const fx of [.1,.3,.5,.7,.9]) for(let q=0;q<30;q++){ const x = WORLD*fx+(R()-.5)*500, y = G.riverY+(R()-.5)*400; if(riverD(x,y)<40 && inWater(x,y) && !blocked(x,y,40)){ G.veh.push({id:G.veh.length, k:'boat', x, y, a:0, ta:0, hp:VEH.boat.hp, drv:-1, gn:-1, cd:0, dead:0, sp:0, fuel:100}); break; } }
   for(const L of G.loot) if(L.t==='ar'){ const r = R(); L.lv = L.lv || (r<.68 ? 1 : r<.96 ? 2 : 3); }
   const inHouse = (n, mk) => { if(G.lean) n = Math.round(n*.55); for(let i=0;i<n;i++) for(let q=0;q<20;q++){ const h = G.houses[Math.floor(R()*G.houses.length)], x = h.x+h.w*(.2+R()*.6), y = h.y+h.h*(.2+R()*.6); if(blocked(x,y,14) || (h.poor && R()<.9)) continue; G.loot.push(Object.assign({x, y}, mk(h))); break; } };
-  inHouse(34, () => ({t:'repair'})); inHouse(34, () => ({t:'fuel'})); inHouse(G.lean ? 66 : 75, () => ({t:'gren'})); inHouse(40, () => ({t:'smoke'})); inHouse(24, () => ({t:'mine'})); inHouse(15, () => ({t:'lam'}));
+  inHouse(34, () => ({t:'repair'})); inHouse(34, () => ({t:'fuel'})); inHouse(G.lean ? 66 : 75, () => ({t:'gren'})); inHouse(40, () => ({t:'smoke'})); inHouse(24, () => ({t:'mine'})); inHouse(7, () => ({t:'lam'}));
   inHouse(G.lean ? 92 : 66, h => { const r = R(), g = h.type==='bunker'||h.type==='ware' ? .25 : 0; return {t:'helm', lv: r<.7-g ? 1 : r<.965-g*.3 ? 2 : 3}; });
   inHouse(70, () => ({t:'att', v:['scope','sil','mag'][Math.floor(R()*3)]}));
   /* 차량 호출기: 건물 안에서 드물게 나온다 */
@@ -1120,7 +1121,7 @@ function genWorld(humans, lean, bi){
       G.caches.push({x:p.x, y:p.y}); const at = (x, y) => ({x:p.x+x, y:p.y+y});
       G.rect.push({x:p.x-92, y:p.y-88, w:62, h:48}, {x:p.x+34, y:p.y+42, w:60, h:46});
       gunOf(at(-34, 0), POOL.high); gunOf(at(8, 0), POOL.high); gun(at(50, 0)); if(legLeft && (R()<.45 || n-G.caches.length<legLeft)){ legAt(at(8, -48)); legLeft--; } else if(R()<.4) gunOf(at(8, -48), POOL.high);
-      if(R()<.8) G.loot.push(Object.assign(at(-68, 6), {t:'lam'}));
+      if(R()<.5) G.loot.push(Object.assign(at(-68, 6), {t:'lam'}));
       G.loot.push(Object.assign(at(-58, 44), {t:'ar', lv:R()<.35 ? 3 : 2}), Object.assign(at(-14, 46), {t:'helm', lv:R()<.35 ? 3 : 2}), Object.assign(at(56, -48), {t:R()<.5 ? 'gren' : 'med'})); } }
   /* 비행기: 섬을 가로지른다. 모두 맨손으로 타고 있다가 원하는 곳에서 뛰어내린다 */
   if(G.bi===2){ G.ponds = []; for(const q of G.sand){ const r = q.r*.5; if(G.ponds.length>15 || q.r<150 || q.x<500 || q.y<500 || q.x>WORLD-500 || q.y>WORLD-500 || riverD(q.x, q.y)<360 || houseAt(q.x, q.y, r*1.6+40) || G.roads.some(([a,b]) => dseg(q.x, q.y, a, b)<r*1.5+70) || G.caches.some(c => Math.hypot(c.x-q.x, c.y-q.y)<r+190)) continue; const near = o => Math.hypot(o.x-q.x, o.y-q.y)<r+70; if(G.rect.some(o => near({x:o.x+o.w/2, y:o.y+o.h/2})) || G.loot.some(near)) continue;
@@ -1370,9 +1371,9 @@ function die(e, by){
   if(G.zb){ e.alive = false; e.hp = 0; e.down = 0; sfx('die', e.x, e.y, e); if(by && by!==e){ by.kills++; tell(by, 'kill'); }
     if(!e.team){ e.killer = -1; feed(e.name+' 쓰러짐', e); tell(e, 'big:쓰러졌습니다. 이번 습격을 막아 내면 다시 일어납니다'); return; }
     e.goneT = G.t+.8; if(ZK[e.zk].bomb) explode(e.x, e.y, null, 55); const r = R(), at = {x:e.x, y:e.y};
-    if(e.zk>=3 && e.zk!==4 || R()<.03) lootAdd(Object.assign({t:'lam'}, {x:e.x+16, y:e.y+10}));
+    if(e.zk>=3 && e.zk!==4 ? R()<.5 : R()<.012) lootAdd(Object.assign({t:'lam'}, {x:e.x+16, y:e.y+10}));
     if(e.zk>=3 && e.zk!==4 || r<.09) lootAdd(Object.assign({t:'med'}, at)); else if(r<.14) lootAdd(Object.assign({t:'gren'}, at)); else if(r<.18){ const k = POOL.high[Math.floor(R()*POOL.high.length)]; lootAdd(Object.assign({t:'w', k, ammo:WPN[k].mag}, at)); } else if(r<.2) lootAdd(Object.assign({t:'ar', lv:2}, at)); return; }
-  if(G.cq || G.tr){ e.alive = false; e.hp = 0; e.down = 0; e.resp = G.tr ? 2.5 : 5; e.killer = by ? by.id : -1; sfx('die', e.x, e.y, e); if(by && by!==e){ by.kills++; killRs(by); feed(by.name+' → '+e.name, by, e); tell(by, 'kill'); } tell(e, G.tr ? 'big:쓰러졌습니다. 곧 다시 시작합니다' : 'big:쓰러졌습니다. 5초 뒤 본진에서 다시 나옵니다'); return; }
+  if(G.cq || G.tr){ e.alive = false; e.hp = 0; e.down = 0; e.resp = G.tr ? 2.5 : 5; e.killer = by ? by.id : -1; sfx('die', e.x, e.y, e); if(by && by!==e){ by.kills++; feed(by.name+' → '+e.name, by, e); tell(by, 'kill'); } tell(e, G.tr ? 'big:쓰러졌습니다. 곧 다시 시작합니다' : 'big:쓰러졌습니다. 5초 뒤 본진에서 다시 나옵니다'); return; }
   e.alive = false; e.hp = 0;
   if(e.bag && !e.bot) lootAdd({x:e.x+(R()-.5)*30, y:e.y+(R()-.5)*30, t:'bag', lv:e.bag});
   for(const w of e.w) if(w && w.k!=='fist') lootAdd({x:e.x+(R()-.5)*30, y:e.y+(R()-.5)*30, t:'w', k:w.k, ammo:w.rs===undefined ? WPN[w.k].mag : w.ammo, at:w.at, rs:w.rs});
@@ -1382,7 +1383,7 @@ function die(e, by){
   for(const c of e.calls) lootAdd({x:e.x+(R()-.5)*40, y:e.y+(R()-.5)*40, t:'call', v:c});
   for(let i=0;i<e.med;i++) lootAdd({x:e.x+(R()-.5)*40, y:e.y+(R()-.5)*40, t:'med'}); for(let i=0;i<(e.bd||0);i++) lootAdd({x:e.x+(R()-.5)*40, y:e.y+(R()-.5)*40, t:'band'});
   sfx('die', e.x, e.y, e); e.down = 0; e.killer = by ? by.id : -1;
-  if(by && by!==e){ by.kills++; killRs(by); feed(by.name+' → '+e.name, by, e); tell(by, 'kill'); tell(by, 'big:처치! '+e.name); } else feed(e.name+' 쓰러짐', e);
+  if(by && by!==e){ by.kills++; feed(by.name+' → '+e.name, by, e); tell(by, 'kill'); tell(by, 'big:처치! '+e.name); } else feed(e.name+' 쓰러짐', e);
   const left = teamsLeft();
   if(!G.ents.some(o=>o.alive && o.team===e.team)) for(const o of G.ents) if(o.team===e.team){ o.rank = left+1; o.dt = o.dt || G.t; }
   e.dt = G.t;
@@ -1422,7 +1423,7 @@ function take(e, L){
   if(L.t==='ar'){ const lv = L.lv||1; if(e.ar>=ARCAP[lv]) return false; e.ar = ARCAP[lv]; e.arLv = lv; return true; }
   if(L.t==='helm'){ if(e.helm>=L.lv) return false; e.helm = L.lv; tell(e, 'big:헬멧 '+L.lv+'단계: 피해 '+Math.round(HELM[L.lv]*100)+'% 감소'); return true; }
   if(USE[L.t]){ const U = USE[L.t]; if((e.bot && ((L.t!=='gren' && L.t!=='smoke') || e[U.f]>=2)) || e[U.f]>=4 || !fits(e, 2)) return false; e[U.f]++; if(L.t==='nova'){ sfx('nova+', e.x, e.y, e); tell(e, 'big:전설 폭탄 획득: '+U.name); tell(e, 'legend'); } return true; }
-  if(L.t==='att'){ const b = ATT[L.v].b; let w = e.cur<3 && e.w[e.cur] && !(e.w[e.cur].at&b) ? e.w[e.cur] : e.w.slice(0,3).find(w=>w && !(w.at&b)); if(!w || WPN[w.k].ex) return false; w.at = (w.at||0)|b; if(b===4) w.ammo = magOf(w); tell(e, 'big:'+WPN[w.k].name+'에 '+ATT[L.v].name+' 장착'); return true; }
+  if(L.t==='att'){ const b = ATT[L.v].b; let w = e.cur<3 && e.w[e.cur] && !(e.w[e.cur].at&b) ? e.w[e.cur] : e.w.slice(0,3).find(w=>w && !(w.at&b)); if(!w || WPN[w.k].ex) return false; w.at = (w.at||0)|b; if(b===4 && w.rs===undefined) w.ammo = magOf(w); tell(e, 'big:'+WPN[w.k].name+'에 '+ATT[L.v].name+' 장착'); return true; }
   if(L.t==='lam') return takeLam(e); if(e.bot && dry(L)) return false;
   let slot = -1; for(let i=0;i<wCap(e);i++) if(!e.w[i]){ slot = i; break; }
   if(slot>=0 && !fits(e, WPN[L.k].wt)) return false;
@@ -2912,7 +2913,7 @@ function draw0(){
     const tr = lootTier(L); cx.fillStyle = L===me.pick ? 'rgba(255,122,26,.35)' : TIERC[tr]; cx.beginPath(); cx.arc(L.x, L.y+bob, 20, 0, TAU); cx.fill();
     if(L===me.pick){ cx.strokeStyle = '#ff7a1a'; cx.lineWidth = 2.5; cx.stroke(); } if(tr===2){ const u = (G.t*.8+L.x)%1; cx.globalAlpha = 1-u; cx.strokeStyle = '#d59bff'; cx.lineWidth = 2; cx.beginPath(); cx.arc(L.x, L.y+bob, 20+u*13, 0, TAU); cx.stroke(); cx.globalAlpha = .95; for(let i=0;i<2;i++){ const v = (G.t*.6+i/2+L.y)%1, x = L.x+Math.sin(i*4+L.x)*14, y = L.y+8-v*30, r = 3.4*Math.sin(v*Math.PI); poly(cx, [[x,y-r*1.6],[x+r*.5,y],[x,y+r*1.6],[x-r*.5,y]], '#fff'); } cx.globalAlpha = 1; }
     lootIcon(L, L.x, L.y+bob);
-    if(nearMe){ const nm = HEAL[L.t] ? HEAL[L.t].name : L.t==='ar' ? '방탄복 '+(L.lv||1)+'단계' : L.t==='helm' ? '헬멧 '+L.lv+'단계' : L.t==='bag' ? BAGNAME[L.lv]+' (무게 '+CAP[L.lv]+')'+(me.bag && L.lv>me.bag ? ' ▲ 교체' : '') : L.t==='call' ? VEH[L.v].name+' 호출기' : L.t==='att' ? ATT[L.v].name : L.t==='lam' ? '전설 탄약'+(me.w.some(w => w && w.rs!==undefined) ? '' : ' (전설 총이 있어야 합니다)') : USE[L.t] ? USE[L.t].name : WPN[L.k].name+(WPN[L.k].leg ? ' ('+legE(L.k)+')' : '')+(L.rs!==undefined ? dry(L) ? ' 탄약 없음' : ' 탄약 '+(L.ammo+L.rs) : '')+(L.at ? ' +' : '');
+    if(nearMe){ const nm = HEAL[L.t] ? HEAL[L.t].name : L.t==='ar' ? '방탄복 '+(L.lv||1)+'단계' : L.t==='helm' ? '헬멧 '+L.lv+'단계' : L.t==='bag' ? BAGNAME[L.lv]+' (무게 '+CAP[L.lv]+')'+(me.bag && L.lv>me.bag ? ' ▲ 교체' : '') : L.t==='call' ? VEH[L.v].name+' 호출기' : L.t==='att' ? ATT[L.v].name : L.t==='lam' ? '전설 탄약'+(me.w.some(w => w && w.rs!==undefined) ? '' : ' (전설 총이 있어야 합니다)') : USE[L.t] ? USE[L.t].name : WPN[L.k].name+(WPN[L.k].leg ? ' ('+legE(L.k)+')' : '')+(L.rs!==undefined ? dry(L) ? ' 탄약 없음' : ' '+shotsOf(L) : '')+(L.at ? ' +' : '');
       cx.lineWidth = 3; cx.strokeStyle = 'rgba(0,0,0,.7)'; cx.strokeText(nm, L.x, L.y+34); cx.fillStyle = ['#fff','#a9cdff','#dcb0ff','#ffd35a'][tr]; cx.fillText(nm, L.x, L.y+34); }
   }
   /* 총알, 사람 */
@@ -3119,7 +3120,7 @@ function hud(){
   /* 빈 칸은 감춘다. 하나도 없으면 맨손 칸 하나만 보인다 */
   const none = !me.w[0] && !me.w[1] && !me.w[2], K = q => '<i class="key">'+q+'</i>';
   for(const i of [0,1,2]){ const w = me.w[i], el = $('slot'+i), on = i===me.cur && !inp.hold; el.className = 'slot'+(on || none ? ' on' : ''); el.hidden = !w && !(none && i===0);
-    el.innerHTML = w ? `<b${WPN[w.k].leg ? ' style="color:#ffd35a"' : ''}>${K(i+1)}${WPN[w.k].name}${w.at ? ' <i style="font-style:normal;color:#ffb347;font-size:11px">'+Object.values(ATT).filter(a=>w.at&a.b).map(a=>a.s).join('')+'</i>' : ''}</b><span>${i===me.cur&&me.rl>0?'장전 중':WPN[w.k].ex ? '1회용' : dry(w) ? '<i style="font-style:normal;color:#ff8a78">탄약 없음</i>' : w.rs!==undefined ? w.ammo+' · 여분 '+(G.tr ? '무한' : w.rs) : w.ammo+' / '+magOf(w)}</span>` : '<b>맨손</b><span>주먹</span>'; }
+    el.innerHTML = w ? `<b${WPN[w.k].leg ? ' style="color:#ffd35a"' : ''}>${K(i+1)}${WPN[w.k].name}${w.at ? ' <i style="font-style:normal;color:#ffb347;font-size:11px">'+Object.values(ATT).filter(a=>w.at&a.b).map(a=>a.s).join('')+'</i>' : ''}</b><span>${i===me.cur&&me.rl>0?'장전 중':WPN[w.k].ex ? '1회용' : dry(w) ? '<i style="font-style:normal;color:#ff8a78">탄약 없음</i>' : w.rs!==undefined ? w.ammo+' · '+shotsOf(w) : w.ammo+' / '+magOf(w)}</span>` : '<b>맨손</b><span>주먹</span>'; }
   const tb = $('thrBtn'), kinds = THR.filter(k=>me[USE[k].f]>0); tb.hidden = !th || !!me.veh; tb.className = 'slot'+(inp.hold ? ' on' : '');
   if(th) tb.innerHTML = `<b${th==='nova' ? ' style="color:#ffd35a"' : ''}>${K(USE[th].key)}${th==='mine' ? '지뢰' : USE[th].name}</b><span>${me[USE[th].f]}개${kinds.length>1 ? ' <i style="font-style:normal;font-size:11px;color:#ffb347">+'+(kinds.length-1)+'종</i>' : ''}</span>`;
   const pb = $('pickBtn'); const mv = me.veh ? G.veh[me.veh-1] : null; pb.hidden = !me.pick && !mv && !me.nearV;
@@ -3137,7 +3138,7 @@ function hud(){
     const ld = load(me), cap = CAP[me.bag];
     bg.innerHTML = `<h3>가방 <button type="button" data-act="close:0">닫기</button></h3><div class="row" style="border-top:none;padding-top:0"><b>무게 ${ld} / ${cap}</b><span>남은 ${cap-ld}</span></div><div class="bar"><i style="width:${Math.min(100,ld/cap*100)}%;background:${ld/cap>.85?'var(--zone)':'var(--mine)'}"></i></div>`
       + [0,1,2].filter(i=>i<wCap(me)).map(i=>{ const w = me.w[i]; return w
-        ? `<div class="row${i===me.cur?' on':''}"><b>${i+1} · ${WPN[w.k].name}${WPN[w.k].leg ? ' ('+legE(w.k)+')' : ''}</b><span>${w.ammo} / ${magOf(w)}${w.rs!==undefined ? ' · 여분 '+(G.tr ? '무한' : w.rs) : ''} · 무게 ${WPN[w.k].wt}</span><button type="button" data-act="eq:${i}" ${i===me.cur?'disabled':''}>들기</button><button type="button" data-act="dw:${i}" >버리기</button></div>`
+        ? `<div class="row${i===me.cur?' on':''}"><b>${i+1} · ${WPN[w.k].name}${WPN[w.k].leg ? ' ('+legE(w.k)+')' : ''}</b><span>${w.ammo} / ${magOf(w)}${w.rs!==undefined ? ' · '+shotsOf(w) : ''} · 무게 ${WPN[w.k].wt}</span><button type="button" data-act="eq:${i}" ${i===me.cur?'disabled':''}>들기</button><button type="button" data-act="dw:${i}" >버리기</button></div>`
         : `<div class="row"><b>${i+1} · 빈 칸</b><span>총을 주우면 여기 담깁니다</span></div>`; }).join('')
       + `<div class="row"><b>구급상자</b><span>${me.med}개 · 무게 ${me.med*MEDWT}</span><button type="button" data-act="use:0" ${me.med<1||me.hp>=100?'disabled':''}>쓰기</button><button type="button" data-act="dm:0" ${me.med<1?'disabled':''}>버리기</button></div>`
       + `<div class="row"><b>붕대</b><span>${me.bd}개 · 무게 ${me.bd*BDWT}</span><button type="button" data-act="bd:0" ${me.bd<1||me.hp>=100?'disabled':''}>쓰기</button><button type="button" data-act="db:0" ${me.bd<1?'disabled':''}>버리기</button></div>`
@@ -3182,7 +3183,7 @@ function veil(){
       <div class="shop">${SKIN.map(([n,c],i) => { const own = !c || (P.own||[]).includes('s'+i); return `<button type="button" data-skin="${i}" class="${(P.skin|0)===i?'on':own?'':'lock'}">${n}${own?'':' '+c}</button>`; }).join('')}</div>
       <div class="shop">${CHUTE.map(([n,col,c],i) => { const own = !c || (P.own||[]).includes('c'+i); return `<button type="button" data-chute="${i}" class="${(P.chute|0)===i?'on':own?'':'lock'}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${col};margin-right:5px"></span>낙하산 ${n}${own?'':' '+c}</button>`; }).join('')}</div>
 ` : `
-      <p><b>기본</b>: 비행기에서 맨손으로 뛰어내려 건물에서 총과 방탄복을 찾고, 좁혀 오는 자기장 안에서 마지막까지 살아남습니다. 지도에 마름모로 표시된 무기고에는 좋은 무기가 모여 있지만 그만큼 사람이 몰립니다. 금빛으로 빛나는 검을 휘두르면 검기가 날아갑니다. 전설 무기에 맞으면 속성 효과를 받습니다(불: 화상, 서리: 느려지다 얼어붙음, 번개: 감전과 연쇄, 달: 출혈, 바람: 밀려남, 대지: 발 묶임, 독: 중독, 빛: 눈부심과 위치 노출, 어둠: 체력을 빼앗기고 주는 피해가 줄어듦). 차와 건물도 불타거나 부식되어 내구도가 깎입니다. 전설 폭탄은 적을 빨아들인 뒤 크게 터집니다. 전설 무기는 보급 상자와 무기고, 그리고 섬 어딘가의 집에서 한 판에 4~5개쯤 나옵니다. 전설 총은 탄약이 탄창 6개 분량으로 정해져 있고, 금빛 전설 탄약을 줍거나 적을 처치하면 다시 채워집니다. 나머지 총의 탄약은 무한입니다. 판마다 과거, 현대, 미래 가운데 하나로 열려 총과 탈것이 바뀝니다. 시대를 시간 여행으로 고르면 한 판 안에서 과거, 현대, 미래로 넘어가고, 가진 총과 타고 있는 탈것도 그 시대 것으로 바뀝니다.</p>
+      <p><b>기본</b>: 비행기에서 맨손으로 뛰어내려 건물에서 총과 방탄복을 찾고, 좁혀 오는 자기장 안에서 마지막까지 살아남습니다. 지도에 마름모로 표시된 무기고에는 좋은 무기가 모여 있지만 그만큼 사람이 몰립니다. 금빛으로 빛나는 검을 휘두르면 검기가 날아갑니다. 전설 무기에 맞으면 속성 효과를 받습니다(불: 화상, 서리: 느려지다 얼어붙음, 번개: 감전과 연쇄, 달: 출혈, 바람: 밀려남, 대지: 발 묶임, 독: 중독, 빛: 눈부심과 위치 노출, 어둠: 체력을 빼앗기고 주는 피해가 줄어듦). 차와 건물도 불타거나 부식되어 내구도가 깎입니다. 전설 폭탄은 적을 빨아들인 뒤 크게 터집니다. 전설 무기는 보급 상자와 무기고, 그리고 섬 어딘가의 집에서 한 판에 4~5개쯤 나옵니다. 전설 총은 쏠 수 있는 발수가 정해져 있고, 금빛 전설 탄약을 주우면 처음처럼 가득 찹니다. 나머지 총의 탄약은 무한입니다. 판마다 과거, 현대, 미래 가운데 하나로 열려 총과 탈것이 바뀝니다. 시대를 시간 여행으로 고르면 한 판 안에서 과거, 현대, 미래로 넘어가고, 가진 총과 타고 있는 탈것도 그 시대 것으로 바뀝니다.</p>
       <p><b>맵</b>: 설원, 사막, 숲, 화산과 기본 섬이 있고 시대와 따로 고를 수 있습니다. 맵마다 땅과 나무, 강, 날씨, 배경 음악과 환경음이 다르고 그 맵에서만 나오는 총과 근접 무기, 탈것이 있습니다. 설원의 언 강과 사막의 마른 강은 걸어서 건널 수 있고, 화산의 용암 강에 들어가면 체력이 줄어듭니다.</p>
       <p><b>거점 점령전</b>: 거점 A~E에 서 있으면 우리 편 것이 됩니다. 가진 거점만큼 점수가 오르고 ${CQWIN}점을 먼저 얻으면 이깁니다.</p>
       <p><b>좀비 생존</b>: 모두 한편이 되어 ${ZWAVES}번의 습격을 버팁니다. 쓰러진 동료 바로 옆에 4초 서 있으면 일어나고, 습격을 막을 때마다 보급이 떨어집니다.</p>
