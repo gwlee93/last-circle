@@ -247,13 +247,13 @@ const vkind = k => VEH[k].b || k, nowK = k => VEH[k].m0 || vkind(k);
 const MAPS = ['기본 섬','설원','사막','숲','화산'];
 const BIO = [null,
   {base:'#dfe8f0', blob:['186,205,224','255,255,255','204,216,230'], tint:'rgba(238,244,250,.32)', edge:'#c3d3df', mm:'rgba(214,226,236,.6)', bg:'#c6d3de', rv:'#a9d3e8', road:'#9aa7b2', zc:{desert:'255,255,255', snow:'150,196,224', forest:'120,150,150', rocky:'150,160,172', base:'150,160,170'}, zm:{desert:'#f4f8fb', snow:'#a8cfe2', forest:'#7f9c93', rocky:'#9aa3ac', base:'#8f979e'},
-   nm:['눈보라 벌판','얼음 고원','전나무숲','눈꽃숲','얼음 바위 언덕'], rocks:560, trees:820, woods:300, tr:[36,16], wx:[.45,.7,1], fogc:'226,234,242', fogt:'눈보라: 멀리 안 보입니다', plaza:['#bcc9d4','#cdd8e1'], stone:['#9ba8b4','#b7c2cc','#8794a1'], crown:'눈 덮인 벌판. 얼어붙은 강은 걸어서 건널 수 있습니다'},
+   nm:['눈보라 벌판','얼음 고원','전나무숲','눈꽃숲','얼음 바위 언덕'], rocks:560, trees:820, woods:300, tr:[36,16], wx:[.55,.72,.8], fogc:'226,234,242', fogt:'눈보라: 멀리 안 보입니다', plaza:['#bcc9d4','#cdd8e1'], stone:['#9ba8b4','#b7c2cc','#8794a1'], crown:'눈 덮인 벌판. 얼어붙은 강은 걸어서 건널 수 있습니다'},
   {base:'#dcb878', blob:['196,148,84','240,212,152','184,134,78'], tint:'rgba(222,184,116,.32)', edge:'#e6cb92', mm:'rgba(222,190,128,.6)', bg:'#d2ab6b', rv:'#a97c48', road:'#a88452', zc:{desert:'246,220,160', snow:'214,150,92', forest:'150,142,74', rocky:'166,104,62', base:'150,130,100'}, zm:{desert:'#ecd195', snow:'#d2935a', forest:'#a39a56', rocky:'#a5683e', base:'#8f7f64'},
-   nm:['큰 모래 언덕','붉은 협곡','선인장 군락','야자 숲','무너진 유적'], rocks:620, trees:380, woods:150, tr:[24,12], wx:[.6,.78,1], fogc:'214,170,104', fogt:'모래 폭풍: 멀리 안 보입니다', plaza:['#bd9558','#cba768'], stone:['#a27a48','#c49e66','#8d6a40'], crown:'뜨거운 모래밭. 강은 말랐고 오아시스가 곳곳에 있습니다'},
+   nm:['큰 모래 언덕','붉은 협곡','선인장 군락','야자 숲','무너진 유적'], rocks:620, trees:380, woods:150, tr:[24,12], wx:[.6,.75,.83], fogc:'214,170,104', fogt:'모래 폭풍: 멀리 안 보입니다', plaza:['#bd9558','#cba768'], stone:['#a27a48','#c49e66','#8d6a40'], crown:'뜨거운 모래밭. 강은 말랐고 오아시스가 곳곳에 있습니다'},
   {base:'#46713a', blob:['34,70,34','96,128,58','58,92,42'], tint:'rgba(44,74,32,.2)', edge:'#6f7a48', mm:'rgba(70,116,62,.62)', bg:'#3c6234', rv:'#3f7f8a', road:'#7d6438', zc:{desert:'140,150,74', snow:'92,140,110', forest:'16,52,26', rocky:'104,110,92', base:'96,100,80'}, zm:{desert:'#8f984c', snow:'#5f8f70', forest:'#1d4a26', rocky:'#7f8673', base:'#686d58'},
-   nm:['햇살 초원','이끼 습지','깊은 원시림','그늘숲','이끼 바위 언덕'], rocks:520, trees:1500, woods:560, tr:[44,18], wx:[.35,.52,.78], fogc:'188,206,190', fogt:'짙은 숲 안개: 멀리 안 보입니다', plaza:['#6d5a34','#7f6a40'], stone:['#7d8070','#979a88','#656858'], crown:'나무가 빽빽한 숲. 나무 아래에 몸을 숨길 수 있습니다'},
+   nm:['햇살 초원','이끼 습지','깊은 원시림','그늘숲','이끼 바위 언덕'], rocks:520, trees:1500, woods:560, tr:[44,18], wx:[.55,.7,.78], fogc:'188,206,190', fogt:'짙은 숲 안개: 멀리 안 보입니다', plaza:['#6d5a34','#7f6a40'], stone:['#7d8070','#979a88','#656858'], crown:'나무가 빽빽한 숲. 나무 아래에 몸을 숨길 수 있습니다'},
   {base:'#4b4447', blob:['30,26,30','92,80,78','66,50,48'], tint:'rgba(44,36,40,.34)', edge:'#5a5256', mm:'rgba(92,80,82,.62)', bg:'#453e42', rv:'#ff6a1c', road:'#6b6062', zc:{desert:'112,100,96', snow:'150,134,60', forest:'44,34,34', rocky:'150,52,22', base:'84,78,80'}, zm:{desert:'#766a66', snow:'#8f8244', forest:'#322a2c', rocky:'#8f3a1e', base:'#5a5456'},
-   nm:['재의 벌판','유황 지대','불탄 숲','잿더미 숲','용암 바위 언덕'], rocks:760, trees:460, woods:220, tr:[30,12], wx:[.5,.72,1], fogc:'96,86,86', fogt:'화산재: 멀리 안 보입니다', plaza:['#39333a','#474047'], stone:['#2c272c','#5c5355','#3b3438'], crown:'검은 화산. 용암 강에 들어가면 체력이 줄어드니 다리로 건너세요'}];
+   nm:['재의 벌판','유황 지대','불탄 숲','잿더미 숲','용암 바위 언덕'], rocks:760, trees:460, woods:220, tr:[30,12], wx:[.55,.72,.8], fogc:'96,86,86', fogt:'화산재: 멀리 안 보입니다', plaza:['#39333a','#474047'], stone:['#2c272c','#5c5355','#3b3438'], crown:'검은 화산. 용암 강에 들어가면 체력이 줄어드니 다리로 건너세요'}];
 /* 맵 탈것: [현대, 과거, 미래]. a는 가벼운 것, b는 여럿이 타는 것 */
 const MAPV = [null, {a:['snowmo','dogsled','icebike'], b:['snowcat','sleigh','icecat']}, {a:['dune','camel','sandski'], b:['rally','camcart','sandbarge']}, {a:['atv','elk','woodbike'], b:['logger','oxcart','loghov']}, {a:['ashbike','boar','lavaski'], b:['heattr','ironcart','lavatr']}];
 { const D = {
@@ -317,7 +317,7 @@ function pickEra(ts){ if(ts===98) return [1,2].includes(P.trE) ? P.trE : 0; if(!
 const ARCAP = [0, 35, 60, 90], HELM = [0, .08, .15, .22], ATT = {scope:{b:1, name:'조준경', s:'조'}, sil:{b:2, name:'소음기', s:'소'}, mag:{b:4, name:'대용량 탄창', s:'탄'}};
 const magOf = w => Math.round(WPN[w.k].mag*((w.at&4) ? 1.5 : 1));
 const USE = {gren:{f:'gr', name:'수류탄', key:5}, smoke:{f:'sm', name:'연막탄', key:6}, mine:{f:'mn', name:'대전차 지뢰', key:7}, repair:{f:'rk', name:'수리 도구', key:8, kit:1}, fuel:{f:'fl', name:'연료통', key:9, kit:1}, nova:{f:'lb', get name(){ return ['중력 폭탄','용오름 폭뢰','블랙홀 폭탄'][G ? G.era|0 : 0]; }, key:0}}, NFX = [30,31,32];
-const EMO = ['👍', '도와주세요!', '갑시다!'], WXN = {night:'밤: 시야가 좁습니다', fog:'안개: 멀리 안 보입니다', rain:'비가 내립니다'};
+const EMO = ['👍', '도와주세요!', '갑시다!'], WXN = {night:'밤이 깊었습니다', fog:'옅은 안개가 끼었습니다', rain:'비가 내립니다'};
 let mapOpen = false, shots = [], shotReq = 0;
 const CLS = {std:{w:['ak','smg','rpg'], med:2, gr:2, sm:1, rk:1}, rifle:{w:['ak','pistol'], gr:2}, medic:{w:['smg','pistol'], med:4, sm:1}, eng:{w:['shotgun','uzi'], mn:2, rk:2, fl:1}, at:{w:['uzi','rpg','stinger'], mn:1}}, CLK = ['rifle','medic','eng','at'], CQWIN = 700;
 const MEDWT = 3, BDWT = 1, HEAL = {med:{f:'med', hp:45, t:1.3, name:'구급상자'}, band:{f:'bd', hp:18, t:1.3, name:'붕대'}}, CAP = [22, 40, 60, 80], BAGNAME = ['', '배낭', '군용 배낭', '대형 전술 배낭'];
@@ -438,8 +438,60 @@ function bgMake(){ const O = window.OfflineAudioContext || window.webkitOfflineA
 function bgStep(){ const run = AC && AC.state==='running' && !document.hidden, on = run && !P.mute && P.bgm!==0 && (state==='home' || state==='room'); if(BG && BG.ac!==AC) BG = null;
   if(on && !bgBuf) bgMake(); if(on && bgBuf){ const v = state==='room' ? .13 : .2; if(!BG){ try{ const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = bgBuf; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(OUT); s.start(); BG = {ac:AC, s, g, v:0}; }catch(e){ return; } } if(BG.v!==v){ BG.v = v; BG.g.gain.setTargetAtTime(v, AC.currentTime, .5); } }
   else if(BG){ const q = BG; BG = null; try{ q.g.gain.cancelScheduledValues(AC.currentTime); q.g.gain.setTargetAtTime(0, AC.currentTime, document.hidden || P.mute ? .03 : .35); q.s.stop(AC.currentTime+(document.hidden || P.mute ? .2 : 2)); }catch(e){} } }
+/* ---------- 맵 배경음: 맵과 날씨마다 환경음 한 벌, 맵마다 잔잔한 음악 한 곡을 미리 그려 두고 되풀이한다 ---------- */
+const AMB = {env:null, mus:null}, AMBUF = {}, AMV = {env:.012, mus:.01};
+function ambScore(c, m, wx, D){
+  const R = Math.random, nb = c.createBuffer(1, c.sampleRate*3, c.sampleRate), nd = nb.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i] = R()*2-1;
+  const pan = p => { if(!c.createStereoPanner) return c.destination; const q = c.createStereoPanner(); q.pan.value = p; q.connect(c.destination); return q; };
+  const wind = (f, sw, q, g, dp, st, type) => { const s = c.createBufferSource(), l = c.createBiquadFilter(), e = c.createGain(); s.buffer = nb; s.loop = true; l.type = type||'bandpass'; l.Q.value = q; l.frequency.setValueAtTime(f, 0); e.gain.setValueAtTime(g*(1-dp*.5), 0); for(let t=st;t<D;t+=st*(.6+R()*.8)){ const k = R(); l.frequency.linearRampToValueAtTime(f*(1+sw*(k*2-1)), t); e.gain.linearRampToValueAtTime(g*(1-dp+dp*k), t); } s.connect(l); l.connect(e); e.connect(pan(R()*.8-.4)); s.start(0, R()*2); s.stop(D); };
+  const tn = (t, f0, f1, d, g, type='sine', p=0, at=.02) => { const o = c.createOscillator(), e = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t+d); e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(g, t+Math.min(at, d*.4)); e.gain.exponentialRampToValueAtTime(.0002, t+d); o.connect(e); e.connect(pan(p)); o.start(t); o.stop(t+d+.02); };
+  const nzz = (t, f, q, d, g, p=0, type='bandpass') => { const s = c.createBufferSource(), l = c.createBiquadFilter(), e = c.createGain(); s.buffer = nb; l.type = type; l.frequency.value = f; l.Q.value = q; e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(.0002, t+d); s.connect(l); l.connect(e); e.connect(pan(p)); s.start(t, R()*2); s.stop(t+d+.02); };
+  const each = (gap, fn) => { for(let t=gap*R();t<D-2;t+=gap*(.55+R()*.9)) fn(t, R()*1.4-.7); };
+  const bird = (t, p, f, n, g) => { for(let i=0;i<n;i++) tn(t+i*.13, f*(1+R()*.25), f*(.75+R()*.6), .09, g, 'sine', p, .015); };
+  const cricket = (gap, f, g) => each(gap, (t,p) => { for(let j=0;j<3;j++) for(let i=0;i<4;i++) tn(t+j*.3+i*.035, f, f*.98, .028, g, 'triangle', p, .006); });
+  const chime = (gap, g) => each(gap, (t,p) => { const f = [1568,1760,2093,2349,2637][R()*5|0]; for(const [h,a] of [[1,1],[2.76,.35]]) tn(t, f*h, f*h, 1.8, g*a, 'sine', p, .005); });
+  const drops = (gap, g, f0) => each(gap, (t,p) => tn(t, (f0||900)*(1+R()*.6), (f0||900)*2.2, .07, g, 'sine', p, .008));
+  const rain = (g, f) => { wind(f, .1, .5, g, .2, 2); wind(f*.35, .15, .5, g*.8, .25, 3); each(.05, (t,p) => nzz(t, 1400+R()*3500, 3, .03, g*(.3+R()*.8), p)); };
+  const howl = (f, g, gap) => each(gap, (t,p) => { const d = 2.4; const o = c.createOscillator(), e = c.createGain(); o.frequency.setValueAtTime(f*.8, t); o.frequency.linearRampToValueAtTime(f*1.25, t+d*.35); o.frequency.linearRampToValueAtTime(f*.85, t+d*.95); e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(g, t+d*.35); e.gain.linearRampToValueAtTime(.0001, t+d*.95); o.connect(e); e.connect(pan(p)); if(t+d<D){ o.start(t); o.stop(t+d); } });
+  if(m===1){ if(wx==='fog'){ wind(480, .5, 2.5, .8, .6, 1.4); wind(1100, .4, 7, .42, .9, 1.7); wind(180, .3, 1, .8, .4, 2); howl(520, .05, 4); } else { wind(360, .4, 2, .45, .7, 2.6); wind(900, .3, 9, .2, .95, 3); if(wx==='rain') wind(2600, .1, .6, .06, .4, 3); chime(wx==='night' ? 1.6 : 4, wx==='night' ? .05 : .028); } }
+  else if(m===2){ if(wx==='fog'){ wind(320, .4, 1, .9, .5, 1.5); wind(2800, .2, .8, .3, .6, 1); wind(130, .3, 1, .9, .4, 2); } else if(wx==='rain'){ wind(420, .7, 4, .7, .9, 1.1); wind(2400, .3, .8, .13, .8, 1.5); wind(200, .3, 1, .5, .5, 2); } else { wind(300, .4, 1.4, .36, .8, 3); wind(3200, .2, .8, .06, .9, 2); if(wx==='night'){ cricket(2.2, 3300, .03); howl(430, .06, 7); } else each(6, (t,p) => { tn(t, 2300, 1500, .75, .05, 'sawtooth', p, .05); }); } }
+  else if(m===3){ if(wx==='rain'){ rain(.36, 2600); drops(.35, .1); wind(260, .3, 1, .25, .6, 2.5); } else { wind(700, .4, .7, .13, .8, 2.4); wind(2600, .2, .7, .05, .9, 2);
+    if(wx==='night'){ cricket(.7, 4100, .035); cricket(1.1, 3700, .03); each(5.5, (t,p) => { for(const [d,l] of [[0,.22],[.42,.5]]) tn(t+d, 400, 370, l, .12, 'sine', p, .06); }); }
+    else if(wx==='fog'){ drops(.8, .09); each(1.7, (t,p) => { for(let i=0;i<5;i++) tn(t+i*.06, 190, 150, .045, .1, 'sawtooth', p, .01); }); each(5, (t,p) => bird(t, p, 2100, 2, .04)); }
+    else { each(.9, (t,p) => bird(t, p, 2200+R()*2200, 2+(R()*4|0), .05+R()*.05)); each(6, (t,p) => { tn(t, 700, 690, .25, .12, 'sine', p, .03); tn(t+.36, 560, 550, .4, .12, 'sine', p, .03); }); } } }
+  else if(m===4){ wind(55, .3, 1, 1.6, .5, 2.2, 'lowpass'); wind(110, .3, 2, .8, .6, 1.6); each(.45, (t,p) => tn(t, 70+R()*50, 170+R()*90, .13+R()*.1, .2, 'sine', p, .03)); each(wx==='rain' ? .07 : .22, (t,p) => nzz(t, 1800+R()*3000, 2, .02+R()*.03, .1+R()*.18, p)); if(wx==='fog'){ wind(420, .3, 1, .4, .6, 2); wind(1500, .2, .8, .08, .6, 2); } if(wx==='rain') wind(700, .4, 1, .3, .7, 1.4); else each(5, (t,p) => { nzz(t, 3200, .8, 1.4, .1, p); }); }
+  else if(wx==='rain'){ rain(.42, 3200); wind(300, .3, 1, .25, .6, 2.5); }
+  else { wind(420, .4, 1, .2, .8, 2.6); if(wx==='night'){ cricket(1.1, 3900, .04); cricket(1.9, 3500, .03); } else if(wx==='fog'){ wind(150, .3, 1, .5, .6, 3); each(6, (t,p) => { for(const h of [1,2.4]) tn(t, 392*h, 392*h, 2, .05/h, 'sine', p, .01); }); } else { for(let t=0;t<D-4;t+=5.2) for(const [a,b] of [[0,.12],[.7,.2],[1.5,.12]]) nzz(t+a, 700, .6, 2.6, b, 0); each(2.6, (t,p) => bird(t, p, 2600+R()*900, 3, .05)); } }
+}
+/* 음악: 맵마다 음계와 빠르기, 악기가 다르다 */
+const AMM = [{b:84, r:55, s:[0,2,4,7,9], ch:[0,3,1,4]}, {b:60, r:57, s:[0,2,4,6,7,11], ch:[0,2,0,4]}, {b:88, r:50, s:[0,1,4,5,7,8,10], ch:[0,0,1,0]}, {b:76, r:52, s:[0,2,3,5,7,9,10], ch:[0,3,2,4]}, {b:66, r:45, s:[0,1,3,5,7,8], ch:[0,1,0,3]}];
+const ambLen = m => 32*60/AMM[m].b;
+function ambMusic(c, m, D){ const M = AMM[m], B = 60/M.b, hz = (d, o) => { const n = M.s.length, i = ((d%n)+n)%n; return 440*2**((M.r+M.s[i]+12*(Math.floor(d/n)+(o||0))-69)/12); }, r = (a,b) => hsh(a+m*31, b+7);
+  const out = c.createGain(), dl = c.createDelay(2), fb = c.createGain(), wt = c.createGain(); out.connect(c.destination); dl.delayTime.value = B*.75; fb.gain.value = .42; wt.gain.value = [.3,.6,.32,.42,.4][m]; wt.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(out);
+  const V = (b, f, len, g, type, at, cut, wet) => { const t = b*B, d = len*B, o = c.createOscillator(), l = c.createBiquadFilter(), e = c.createGain(); o.type = type; o.frequency.value = f; l.type = 'lowpass'; l.frequency.value = cut; e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(g, t+at); e.gain.exponentialRampToValueAtTime(.0004, t+d); o.connect(l); l.connect(e); e.connect(out); if(wet) e.connect(wt); o.start(t); o.stop(t+d+.03); };
+  const dr = (b, f, g, d) => { const t = b*B, o = c.createOscillator(), e = c.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f*.5, t+d*.7); e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(.0005, t+d); o.connect(e); e.connect(out); o.start(t); o.stop(t+d+.02); };
+  for(let q=0;q<4;q++){ const b0 = q*8, k = M.ch[q]; for(const [i,d] of [k,k+2,k+4].entries()) for(const dt of [.997,1.003]) V(b0, hz(d, m===4 ? 0 : 0)*dt, 9.4, .05, m===1 ? 'sine' : m===4 ? 'sawtooth' : 'triangle', 2*B, [900,1600,700,800,340][m]); V(b0, hz(k, -1), 7.6, .11, 'sine', .3, 500);
+    let p = k+M.s.length; for(let s=0;s<16;s++){ const z = r(q*16+s, 1), b = b0+s/2; if(z>[.42,.3,.55,.45,.2][m] && s%8) continue; p += Math.round((r(q*16+s, 2)-.5)*4); p = Math.max(k+2, Math.min(k+M.s.length*2, p)); const f = hz(p);
+      if(m===0){ V(b, f, 1.5, .1, 'triangle', .008, 2200, 1); V(b, f*4, .3, .02, 'sine', .004, 6000); }
+      else if(m===1){ for(const [h,a] of [[1,.08],[2.76,.03],[5.4,.012]]) V(b, f*h, 3.2, a, 'sine', .006, 9000, 1); }
+      else if(m===2){ V(b, f*1.03, .12, .04, 'sawtooth', .004, 1800); V(b, f, 1.1, .11, 'sawtooth', .005, 1500, 1); if(s%8===6) V(b+.17, hz(p+1), .5, .07, 'sawtooth', .005, 1400, 1); }
+      else if(m===3){ if(q%2 && s%4===0) V(b, f, 2.6, .07, 'sine', .22, 2000, 1); else { V(b, f, 1.4, .1, 'sine', .005, 4000, 1); V(b, f*3, .35, .028, 'sine', .004, 7000); } }
+      else V(b, f*.5, 3.4, .1, 'sawtooth', .5, 620, 1); }
+    if(m===2) for(let s=0;s<8;s++){ dr(b0+s, 96, .16, .3); dr(b0+s+.75, 210, .05, .1); if(s%2) dr(b0+s+.5, 240, .07, .12); } if(m===4) for(const s of [0,.75,4,6.5]) dr(b0+s, 74, s===0 ? .3 : .17, .8); if(m===0) for(const s of [0,3,4,7]) dr(b0+s, 88, .08, .25); if(m===3) for(const s of [0,2.5,4]) dr(b0+s, 120, .07, .2); } }
+function ambMake(key, m, wx){ const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if(!O || AMBUF[key]) return; AMBUF[key] = 1; const D = wx ? 18 : ambLen(m), T = wx ? 2 : 5;
+  const go = sr => { const L = Math.round(D*sr), X = Math.round(T*sr), c = new O(2, L+X, sr); if(wx) ambScore(c, m, wx, D+T); else ambMusic(c, m, D);
+    c.oncomplete = async ev => { try{ const rest = () => new Promise(z => setTimeout(z, 8)), b = AC.createBuffer(2, L, sr); let e = 0; const S = [0,1].map(h => ev.renderedBuffer.getChannelData(h)); for(const h of [0,1]){ const x = S[h], d = b.getChannelData(h); for(let i=0;i<L;i++){ let v = x[i]; if(i<X){ if(wx){ const u = i/X; v = v*Math.sqrt(u)+x[L+i]*Math.sqrt(1-u); } else v += x[L+i]; } d[i] = v; e += v*v; if(i%60000===59999) await rest(); } }
+      const k = .2/Math.sqrt(e/L/2+1e-9); for(const h of [0,1]){ const d = b.getChannelData(h); for(let i=0;i<L;i++){ d[i] = Math.tanh(d[i]*k); if(i%60000===59999) await rest(); } } AMBUF[key] = b; }catch(er){ AMBUF[key] = 2; } }; const p = c.startRendering(); if(p && p.catch) p.catch(() => { AMBUF[key] = 2; }); };
+  try{ go(24000); }catch(e){ try{ go(44100); }catch(e2){ AMBUF[key] = 2; } } }
+function ambStep(){ const run = AC && AC.state==='running' && !document.hidden && !P.mute && state==='play' && G, m = G ? G.bi|0 : 0, wx = G && ['night','fog','rain'].includes(G.wx) ? G.wx : G && G.wx==='dusk' ? 'night' : 'day', K = {env:'e'+m+wx, mus:'m'+m}, ind = run && me && houseAt(me.x, me.y, 0) && !me.air ? 1 : 0;
+  if(run) for(const k of Object.keys(AMBUF)) if(k!==K.env && k!==K.mus && AMBUF[k]!==1) delete AMBUF[k];
+  for(const s of ['env','mus']){ let q = AMB[s]; const on = run && (s==='env' ? P.env!==0 : P.bgm!==0); if(q && (!on || q.ac!==AC || q.key!==K[s])){ AMB[s] = null; if(q.ac===AC) try{ q.g.gain.setTargetAtTime(0, AC.currentTime, document.hidden || P.mute ? .03 : .3); q.s.stop(AC.currentTime+(document.hidden || P.mute ? .2 : 1.6)); }catch(e){} q = null; } if(!on) continue;
+    if(!AMBUF[K[s]]) ambMake(K[s], m, s==='env' ? wx : 0); const b = AMBUF[K[s]]; if(!b || !b.getChannelData) continue; if(!q) try{ const n = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); n.buffer = b; n.loop = true; f.type = 'lowpass'; f.frequency.value = 11000; g.gain.value = 0; n.connect(f); f.connect(g); g.connect(OUT); n.start(0, s==='env' ? Math.random()*9 : 0); q = AMB[s] = {ac:AC, key:K[s], s:n, f, g}; }catch(e){ continue; }
+    const air = me && me.air, v = AMV[s]*(s==='env' ? (air ? .45 : ind ? .6 : 1) : (G.duck>G.t ? .3 : 1)); if(q.v!==v){ q.v = v; q.g.gain.setTargetAtTime(v, AC.currentTime, s==='mus' && G.duck>G.t ? .25 : .8); } if(s==='env' && q.i!==ind){ q.i = ind; q.f.frequency.setTargetAtTime(ind ? 750 : 11000, AC.currentTime, .25); } }
+  if(run && P.env!==0){ const b = boltAt(); if(b && b.age>b.far && b.age<b.far+1 && G.boltS!==b.id){ G.boltS = b.id; const t = AC.currentTime, v = (.11-b.far*.03)*(ind ? .6 : 1); noise(t, 2.6, 170, 1.1*v); noise(t+.25, 2, 95, 1.2*v); if(b.far<1) nz(t, .5, 1500, 200, .35*v, 'bandpass', .6); } } }
+setInterval(() => { try{ ambStep(); }catch(e){ if(!errN++) console.error('amb', e); } }, 250); document.addEventListener('visibilitychange', () => { try{ ambStep(); }catch(e){} });
 setInterval(bgStep, 250); document.addEventListener('visibilitychange', () => { bgStep(); if(document.hidden && G) engStep(0); });
-const bgBtn = () => `<div class="modes"><span>배경 음악</span><button type="button" id="bgmBtn" class="${P.bgm===0?'':'on'}">${P.bgm===0?'끔':'켬'}</button></div>`;
+const bgBtn = () => `<div class="modes"><span>배경 음악</span><button type="button" id="bgmBtn" class="${P.bgm===0?'':'on'}">${P.bgm===0?'끔':'켬'}</button><span>환경음</span><button type="button" id="envBtn" class="${P.env===0?'':'on'}">${P.env===0?'끔':'켬'}</button></div>`;
 /* ---------- 전설 무기 소리: 속성마다 한 번 만들어 두고 재생한다. s 발사(속성, 시대), h 명중, k 처치 ----------
    0 황금 사자  1 번개  2 불새  3 서리  4 달 */
 const lel = fx => fx>20 ? 5+(fx-21)%3 : fx>15 ? 4 : (fx-1)%5, isL = fx => fx>0 && fx<19 || fx>20 && fx<30, LGB = {};
@@ -500,6 +552,7 @@ function laser(t, W, c, vol){ const b = W.b, hv = W.ex || b==='sniper', f = {pis
   tone(t, 'sawtooth', f, f*.18, d, g*vol); tone(t, 'square', f*1.5, f*.3, d*.7, g*.35*vol); tone(t, 'sine', 210, 48, d*1.3, .5*g/.24*vol*(hv ? .6 : 1)); if(vol>.3){ nz(t, .06, 7000, 2200, .3*vol, 'bandpass', 1.2); tone(t+.015, 'sine', f*2.6, f*.7, d*1.8, .1*vol); } if(hv){ tone(t, 'sine', 130, 34, .5, .8*vol); noise(t, .3, 900, .5*vol); } }
 function snd(kind, vol){
   if(!AC || P.mute || vol<=.02) return;
+  if(G && vol>.12 && (kind.startsWith('shot') || kind.startsWith('leg:') || kind.startsWith('boom'))) G.duck = G.t+4;   /* 싸울 때는 음악을 줄인다 */
   try{
     const t = AC.currentTime;
     if(kind.startsWith('leg:')){ legPlay(kind.slice(4), vol); return; }
@@ -613,7 +666,7 @@ function newGame(seed, humans, ts, era, bi){
   G.loot.forEach((L,i) => L.id = i); G.lid = G.loot.length; G.ev = []; G.done = false; shots = []; mapOpen = false; G.bd = [.4,.6,.85][P.diff==null ? 1 : P.diff]; G.be = [1.7,1,.55][P.diff==null ? 1 : P.diff]; G.bl = [0,.4,.85][P.diff==null ? 1 : P.diff];
   Object.assign(G, {hot:new Set(), hotT:0, holes:[], lfx:[], lk:0, cas:[], dec:[], rlW:0, rings:[], pings:[], dn:[], hm:0, hk:0, ks:0, kT:-99, kb:0, nades:[], nv:[], smokes:[], mines:[], mid:0, drops:[], supL:[], supT:[75,150,215], reds:[], redL:[], redT:95});
   if(tr || zb){ G.supT = []; G.redT = 1e9; }
-  me = G.ents[NET.myEnt] || G.ents[0]; result = null; { const Y = []; if(G.bi) Y.push(MAPS[G.bi]+': '+BIO[G.bi].crown); if(era!==undefined && !cq && !tr && !zb && ts<9) Y.push(era===3 ? '시간 여행: 과거에서 미래까지' : ['현대: 익숙한 총과 차','과거: 구식 총과 말, 마차','미래: 레이저 총과 로봇, 호버 차량'][G.era]); if(!tr && G.wx==='fog' && G.bi) Y.push(BIO[G.bi].fogt); else if(WXN[G.wx]) Y.push(WXN[G.wx]); G.say = Y; G.sayT = 2.2; if(era!==undefined && Y.length) big(Y.shift()); } if(tr) trEra([1,2].includes(era) ? era : 0, 1);
+  me = G.ents[NET.myEnt] || G.ents[0]; result = null; { const Y = []; if(G.bi) Y.push(MAPS[G.bi]+': '+BIO[G.bi].crown); if(era!==undefined && !cq && !tr && !zb && ts<9) Y.push(era===3 ? '시간 여행: 과거에서 미래까지' : ['현대: 익숙한 총과 차','과거: 구식 총과 말, 마차','미래: 레이저 총과 로봇, 호버 차량'][G.era]); if(WXM[G.bi][G.wx]) Y.push(WXM[G.bi][G.wx]); G.say = Y; G.sayT = 2.2; if(era!==undefined && Y.length) big(Y.shift()); } if(tr) trEra([1,2].includes(era) ? era : 0, 1);
 }
 /* ---------- 거점 점령전: 두 편이 거점 다섯 곳을 두고 싸운다. 쓰러져도 5초 뒤 본진에서 다시 나온다 ---------- */
 function kit(e){
@@ -637,7 +690,7 @@ function setupTr(){
   let c = {x:WORLD/2, y:WORLD/2}, bd = -1; const hd = (x,y) => { let m = 1e9; for(const h of G.houses) m = Math.min(m, Math.hypot(Math.max(h.x-x, 0, x-h.x-h.w), Math.max(h.y-y, 0, y-h.y-h.h))); return m; };
   for(let q=0;q<600;q++){ const x = 1300+R()*(WORLD-2600), y = 1300+R()*(WORLD-2600), d = Math.min(hd(x,y), riverD(x,y)-120); if(d>bd){ bd = d; c = {x,y}; } }
   G.tc = c; const rad = Math.min(1050, bd-10), far = o => Math.hypot(o.x-c.x, o.y-c.y)>rad;
-  G.circ = G.circ.filter(far); G.trees = G.trees.filter(far); G.rect = G.rect.filter(r => r.wall || far(r)); G.wx = 'day'; if(G.ponds){ G.ponds = G.ponds.filter(far); for(const q of G.sand) if(!far(q)) q.pond = 0; }
+  G.circ = G.circ.filter(far); G.trees = G.trees.filter(far); G.rect = G.rect.filter(r => r.wall || far(r)); G.wx = ['day','night','fog','rain'][P.trX|0]||'day'; if(G.ponds){ G.ponds = G.ponds.filter(far); for(const q of G.sand) if(!far(q)) q.pond = 0; }
   const z = G.zone; z.x = z.nx = z.fx = c.x; z.y = z.ny = z.fy = c.y; z.r = z.nr = z.fr = 40000; z.tm = 1e9; G.heli.t = G.heli.T+9;
   G.trL = []; const put = (o, i, y) => G.trL.push(Object.assign({x:c.x-420+(i%9)*62, y:c.y+y+Math.floor(i/9)*58}, o));
   WK.filter(k=>k!=='fist' && !WPN[k].era).forEach((k,i) => put({t:'w', k, ammo:WPN[k].mag}, i, -366));
@@ -741,7 +794,7 @@ function genVeh(){
   for(const t of mil) for(let i=0;i<(t.kind==='m'?3:1);i++) put('mgun', t);
   for(const t of mil){ put('aa', t); if(t.kind==='m') put('heli', t); }
   for(const t of mil) put('gunp', t);   /* 고정 대포: 군사 기지와 창고 단지마다 하나 */
-  { const r = R(), w = G.bi ? BIO[G.bi].wx : [.5,.72,.86]; G.wx = r<w[0] ? 'day' : r<w[1] ? 'night' : r<w[2] ? 'fog' : 'rain'; }
+  { const r = R(), w = G.bi ? BIO[G.bi].wx : [.55,.75,.83]; G.wx = r<w[0] ? 'day' : r<w[1] ? 'night' : r<w[2] ? 'fog' : 'rain'; }
   if(G.bi!==4 && G.bi!==2) for(const fx of [.1,.3,.5,.7,.9]) for(let q=0;q<30;q++){ const x = WORLD*fx+(R()-.5)*500, y = G.riverY+(R()-.5)*400; if(riverD(x,y)<40 && inWater(x,y) && !blocked(x,y,40)){ G.veh.push({id:G.veh.length, k:'boat', x, y, a:0, ta:0, hp:VEH.boat.hp, drv:-1, gn:-1, cd:0, dead:0, sp:0, fuel:100}); break; } }
   for(const L of G.loot) if(L.t==='ar'){ const r = R(); L.lv = L.lv || (r<.68 ? 1 : r<.96 ? 2 : 3); }
   const inHouse = (n, mk) => { if(G.lean) n = Math.round(n*.55); for(let i=0;i<n;i++) for(let q=0;q<20;q++){ const h = G.houses[Math.floor(R()*G.houses.length)], x = h.x+h.w*(.2+R()*.6), y = h.y+h.h*(.2+R()*.6); if(blocked(x,y,14) || (h.poor && R()<.9)) continue; G.loot.push(Object.assign({x, y}, mk(h))); break; } };
@@ -1630,7 +1683,7 @@ function botStep(e, dt){
   const zd = Math.hypot(e.x-z.x, e.y-z.y), out = zd > z.r-50, nd = Math.hypot(e.x-z.nx, e.y-z.ny);
   if(b.t<=0){
     b.t = .2+R()*.15;
-    let tg = null, td = G.zb ? 420 : G.wx==='night' || G.wx==='fog' ? 240 : 330;
+    let tg = null, td = G.zb ? 420 : G.wx==='night' || G.wx==='fog' ? 290 : 330;
     if(b.aggro>0 && b.tg && b.tg.alive && Math.hypot(b.tg.x-e.x, b.tg.y-e.y)<700){ tg = b.tg; td = 0; }
     for(const o of G.ents){ if(!o.alive || o===e || o.team===e.team) continue; const d = Math.hypot(o.x-e.x, o.y-e.y); if(!o.air && d+(o.down ? 160 : 0)<td && (!o.bot || d<190 || G.cq || G.zb) && los(e.x,e.y,o.x,o.y) && !smoked(e.x,e.y,o.x,o.y)){ tg = o; td = d+(o.down ? 160 : 0); } }
     if(tg!==b.tg){ b.tg = tg; if(tg) b.react = .4+R()*.4; }
@@ -2157,12 +2210,42 @@ function bioRiver(g, vis, rv){ const m = G.bi, S = (c, w) => { g.strokeStyle = c
   if(m===3){ S('rgba(54,66,30,.55)', 206); S('#5d5230', 178); S('#463f26', 156); S(artReady ? PAT.water : '#3f7fa8', 144); S('rgba(24,74,50,.44)', 144); riverWild(g, vis); each(96, (x, y, c, q, k) => { const h = hsh(k,9), o = (h>.5 ? 1 : -1)*46, X = x-q*o, Y = y+c*o; if(h<.3 || h>.7){ dot(g, X, Y, 9, '#4f8f45'); dot(g, X+13, Y+6, 7, '#3f7d3a'); if(h>.86) dot(g, X, Y, 3.4, '#f4b8d2'); } }); return; }
   S('rgba(20,14,16,.7)', 200); S('#241c1f', 172); S('#7a1c06', 150); S('#d8400e', 138); S('#ff6a1c', 104); S('#ff9a34', 58); S('rgba(255,216,120,.75)', 20); each(46, (x, y, c, q, k) => { const h = hsh(k,3), o = h*124-62, X = x-q*o, Y = y+c*o; g.fillStyle = h<.5 ? 'rgba(44,22,18,.82)' : 'rgba(90,26,10,.6)'; lump(g, X, Y, 9+hsh(3,k)*15, k&63, .3); g.fill(); if(h>.6) dot(g, X+16, Y-10, 4, '#ffe9a0'); }); }
 /* 공기: 눈송이, 모래바람, 낙엽과 반딧불, 재와 불티 */
-function bioAir(camX, camY, hw, hh){ const m = G.bi, W = hw*2, H = hh*2, md = (a,b) => ((a%b)+b)%b, T = G.t, st = G.wx==='fog', N = Math.round([0,st ? 90 : 46,st ? 60 : 22,20,34][m]*(SCQ<.8 ? .6 : 1)), vx = [0,st ? 170 : 26,st ? 420 : 190,10,-18][m], vy = [0,st ? 110 : 62,st ? 40 : 14,24,-20][m];
+function bioAir(camX, camY, hw, hh){ const m = G.bi, W = hw*2, H = hh*2, md = (a,b) => ((a%b)+b)%b, T = G.t, st = G.wx==='fog', N = Math.round((1-.8*(G.ind||0))*[0,st ? 34 : 20,st ? 24 : 10,12,14][m]*(SCQ<.8 ? .6 : 1)), vx = [0,st ? 170 : 26,st ? 420 : 190,10,-18][m], vy = [0,st ? 110 : 62,st ? 40 : 14,24,-20][m];
   for(let i=0;i<N;i++){ const z = .6+hsh(i,3)*.8, x = camX-hw+md(hsh(i,1)*W*3+T*vx*z+Math.sin(T*.9+i)*(m===1 ? 14 : 8)-camX+hw, W), y = camY-hh+md(hsh(i,2)*H*3+T*vy*z-camY+hh, H);
     if(m===1){ cx.globalAlpha = .55+.4*hsh(i,5); dot(cx, x, y, 1.4+z*1.9, i%3 ? '#fff' : '#cfe0ee'); }
     else if(m===2){ cx.globalAlpha = .3; ln(cx, x, y, x-26*z*(st ? 2 : 1), y-3, '#fff0c8', 1.6); }
     else if(m===3){ if(i%2){ cx.globalAlpha = .85; cx.fillStyle = ['#7d9a3a','#b5852f','#5a8a34'][i%3]; cx.beginPath(); cx.ellipse(x, y, 5, Math.max(1, Math.abs(Math.sin(T*2+i))*3), T+i, 0, TAU); cx.fill(); } else { const a = .5+.5*Math.sin(T*2.4+i*1.7); cx.globalAlpha = .25*a; dot(cx, x, y, 7, '#e9ff8a'); cx.globalAlpha = .9*a; dot(cx, x, y, 1.9, '#faffd0'); } }
     else if(i%3){ cx.globalAlpha = .5; dot(cx, x, y+T*0, 1.6+z*1.6, i%2 ? '#8d8386' : '#b8aeb0'); } else { cx.globalAlpha = .3; dot(cx, x, y, 5, '#ff6a1c'); cx.globalAlpha = .95; dot(cx, x, y, 1.7, '#ffd27a'); } } cx.globalAlpha = 1; }
+/* ---------- 맵마다 다른 날씨 ---------- */
+const WXM = [WXN, {night:'오로라가 뜬 밤입니다', fog:'눈보라가 붑니다', rain:'함박눈이 내립니다'}, {night:'추운 사막의 밤입니다', fog:'모래바람이 붑니다', rain:'회오리바람이 붑니다'}, {night:'반딧불이 나는 밤입니다', fog:'숲에 안개가 끼었습니다', rain:'숲에 소나기가 내립니다'}, {night:'붉게 달아오른 밤입니다', fog:'화산재가 날립니다', rain:'하늘에서 불티가 떨어집니다'}];
+/* 번개: 시각만 보고 정하므로 모두가 비슷한 때에 본다 */
+function boltAt(){ const m = G.bi|0; if(!(G.wx==='rain' && (m===0 || m===3 || m===4) || G.wx==='fog' && m===4)) return null; const c = Math.floor(G.t/12), a = hsh(c, 71); if(a>.7) return null; return {id:c+1, age:G.t-c*12-hsh(c, 72)*8, far:.4+hsh(c, 73)*1.6}; }
+const PUFF = {}; function puffC(c){ if(PUFF[c]) return PUFF[c]; const q = document.createElement('canvas'); q.width = q.height = 128; const g = q.getContext('2d'); for(let i=0;i<9;i++){ const a = i*TAU/8, r = i ? 26 : 0, x = 64+Math.cos(a)*r, y = 64+Math.sin(a)*r*.8, w = 22+hsh(i,4)*15, z = g.createRadialGradient(x,y,0,x,y,w); z.addColorStop(0, `rgba(${c},.5)`); z.addColorStop(1, `rgba(${c},0)`); g.fillStyle = z; g.fillRect(0,0,128,128); } return PUFF[c] = q; }
+function wxFx(camX, camY, hw, hh){ const m = G.bi|0, wx = G.wx, T = G.t, md = (a,b) => ((a%b)+b)%b, W = hw*2, H = hh*2, x0 = camX-hw, y0 = camY-hh, q = SCQ<.8 ? .6 : 1; G.ind = (G.ind||0)+((houseAt(me.x, me.y, 0) && !me.air ? 1 : 0)-(G.ind||0))*.08; const out = 1-.8*G.ind;
+  const at = (i, vx, vy, pad=0) => [x0-pad+md(hsh(i,11)*(W+pad*2)*3+T*vx-x0, W+pad*2), y0-pad+md(hsh(i,12)*(H+pad*2)*3+T*vy-y0, H+pad*2)];
+  const puffs = (n, c, r, vx, vy, al) => { const p = puffC(c); for(let i=0;i<n;i++){ const s = r*(.7+hsh(i,13)*.8), [x,y] = at(i, vx*(.7+hsh(i,14)*.6), vy, s); cx.globalAlpha = al*.35*(.55+.45*hsh(i,15))*out; cx.drawImage(p, x-s, y-s*.75, s*2, s*1.5); } cx.globalAlpha = 1; };
+  const streak = (n, vx, vy, len, c, w, al) => { cx.strokeStyle = c; cx.lineWidth = w; cx.globalAlpha = al*.55*(.4+.6*out); const v = Math.hypot(vx, vy), a = vx/v*len, b = vy/v*len; cx.beginPath(); for(let i=0;i<n*.4*q*out;i++){ const k = .8+hsh(i,16)*.5, [x,y] = at(i+40, vx*k, vy*k); cx.moveTo(x, y); cx.lineTo(x-a*k, y-b*k); } cx.stroke(); cx.globalAlpha = 1; };
+  /* 땅에 닿은 빗방울: 자리는 땅에 붙어 있다 */
+  const splash = (n, c) => { cx.strokeStyle = c; cx.lineWidth = 2; for(let i=0;i<n*.45*q*out;i++){ const p = T*1.7+hsh(i,17), k = Math.floor(p), u = p-k, x = x0+md(hsh(i,k%97)*W*3-x0, W), y = y0+md(hsh(k%89,i)*H*3-y0, H); cx.globalAlpha = .45*(1-u); cx.beginPath(); cx.ellipse(x, y, 3+u*12, 2+u*8, 0, 0, TAU); cx.stroke(); } cx.globalAlpha = 1; };
+  if(wx==='rain' && (m===0 || m===3)){ streak(m ? 120 : 150, m ? 90 : 260, 1050, m ? 30 : 38, m ? '#d2efe2' : '#dcebff', 2, .62); splash(m ? 44 : 56, m ? '#d8f0e4' : '#dfeaf6'); if(m) for(let i=0;i<12*q;i++){ const [x,y] = at(i+200, 60, 90); cx.globalAlpha = .8*out; cx.fillStyle = i%2 ? '#5a8a34' : '#8aa040'; cx.beginPath(); cx.ellipse(x, y, 5, 2.4, T*3+i, 0, TAU); cx.fill(); } cx.globalAlpha = 1; return; }
+  if(m===0){ if(wx==='fog') puffs(9, '225,230,234', 250, 26, 5, .5); else if(wx==='day') puffs(3, '20,30,44', 420, 34, 12, .3); return; }
+  if(m===1){ if(wx==='fog'){ puffs(9, '255,255,255', 260, 330, 90, .5); streak(110, 1000, 300, 70, '#ffffff', 2.6, .85); streak(60, 760, 220, 40, '#8fb0cc', 1.8, .5); }
+    else if(wx==='rain'){ for(let i=0;i<26*q*out;i++){ const z = hsh(i,18), [x,y] = at(i+90, 18+z*14, 70+z*60), r = 2.6+z*3, a = T*.8+i; cx.globalAlpha = .9; if(z>.6){ cx.strokeStyle = '#7fa3c4'; cx.lineWidth = 2.2; cx.beginPath(); for(let j=0;j<3;j++){ const u = a+j*Math.PI/3; cx.moveTo(x-Math.cos(u)*r*1.4, y-Math.sin(u)*r*1.4); cx.lineTo(x+Math.cos(u)*r*1.4, y+Math.sin(u)*r*1.4); } cx.stroke(); } else { dot(cx, x+1.5, y+2, r*.8, 'rgba(110,140,170,.5)'); dot(cx, x, y, r*.8, '#fff'); } } cx.globalAlpha = 1; }
+    else if(wx==='day') for(let i=0;i<22*q;i++){ const x = x0+md(hsh(i,19)*W*3-x0, W), y = y0+md(hsh(i,20)*H*3-y0, H), a = Math.max(0, Math.sin(T*2+i*2.4))**6*out; if(a>.05){ cx.globalAlpha = a; ln(cx, x-6*a, y, x+6*a, y, '#fff', 1.4); ln(cx, x, y-6*a, x, y+6*a, '#fff', 1.4); } } cx.globalAlpha = 1; return; }
+  if(m===2){ if(wx==='fog'){ puffs(11, '214,160,88', 280, 420, 40, .6); streak(100, 1150, 60, 80, '#fff0c4', 2.4, .7); streak(60, 820, 40, 40, '#8a5d2a', 1.8, .5); }
+    else if(wx==='rain'){ streak(36, 420, 50, 34, '#fff0c8', 1.5, .4); const p = puffC('206,156,92'); for(let i=0;i<1;i++){ const S = W+320, Z = H+320, x = x0-160+md(hsh(i,21)*S*3+T*(46+i*17)+Math.sin(T*.35+i*2)*150-x0, S), y = y0-160+md(hsh(i,22)*Z*3+Math.cos(T*.27+i)*220+T*12-y0, Z); for(let j=0;j<11;j++){ const u = j/10, r = 14+u*66, a = T*(7-u*3.4)+j*.9; cx.globalAlpha = .13*(1-u*.45)*out; cx.drawImage(p, x+Math.cos(a)*r*.3-r, y-u*46+Math.sin(a)*r*.2-r*.7, r*2, r*1.4); cx.globalAlpha = .4*(1-u*.5)*out; cx.strokeStyle = j%2 ? '#fbe7b8' : '#8f6230'; cx.lineWidth = 3; cx.beginPath(); cx.ellipse(x+Math.cos(a)*r*.12, y-u*46, r, r*.62, 0, a, a+2.2); cx.stroke(); } for(let j=0;j<7;j++){ const a = -T*5+j*.9, r = 50+hsh(i,j)*46; cx.globalAlpha = .9*out; dot(cx, x+Math.cos(-a)*r, y-20+Math.sin(-a)*r*.6, 2.4, '#7d5a2e'); } } cx.globalAlpha = 1; }
+    else if(wx==='day'){ cx.strokeStyle = '#fff6d8'; cx.lineWidth = 9; for(let i=0;i<8*q;i++){ const x = x0+md(hsh(i,23)*W*3-x0, W), y = y0+md(hsh(i,24)*H*3-T*16-y0, H); cx.globalAlpha = .13*(.5+.5*Math.sin(T*1.1+i*1.9))*out; cx.beginPath(); for(let j=0;j<=12;j++){ const u = x-150+j*25, v = y+Math.sin(j*.9+T*3.2+i)*6; j ? cx.lineTo(u, v) : cx.moveTo(u, v); } cx.stroke(); } cx.globalAlpha = 1; } else puffs(4, '120,140,190', 240, 60, 6, .28); return; }
+  if(m===3){ if(wx==='fog') puffs(12, '214,228,214', 260, 20, 6, .55); 
+else if(wx==='day'){ for(let i=0;i<5;i++){ const S = W+500, x = x0-250+md(hsh(i,27)*S*3+T*5-x0, S), w = 50+hsh(i,28)*80, a = (.045+.025*Math.sin(T*.5+i*2))*out; for(const k of [1,.55]){ cx.globalAlpha = a*.8; poly(cx, [[x-w*k/2, y0],[x+w*k/2, y0],[x+w*k/2-H*.45, y0+H],[x-w*k/2-H*.45, y0+H]], '#fff2b0'); } } cx.globalAlpha = 1; } return; }
+  if(wx==='fog'){ puffs(10, '70,62,64', 270, 70, 40, .6); for(let i=0;i<26*q*out;i++){ const z = hsh(i,29), [x,y] = at(i+300, 30+z*30, 60+z*50); cx.globalAlpha = .5; dot(cx, x, y, 1.4+z*1.8, i%3 ? '#8d8587' : '#c4bcbc'); } cx.globalAlpha = 1; }
+  else if(wx==='rain'){ puffs(5, '60,40,40', 260, 50, 30, .45); for(let i=0;i<9*q*out;i++){ const p = T*.8+hsh(i,30)*9, k = Math.floor(p), u = p-k, gx = x0+md(hsh(i,k%97)*W*3-x0, W), gy = y0+md(hsh(k%89,i+3)*H*3-y0, H); if(u<.7){ const f = 1-u/.7, x = gx+f*170, y = gy-f*430; cx.globalAlpha = .25; ln(cx, x, y, x+17, y-43, '#ff6a1c', 4.5); cx.globalAlpha = .65; ln(cx, x, y, x+9, y-23, '#ffd27a', 2); dot(cx, x, y, 2.6, '#fff0c0'); } else { const v = (u-.7)/.3; cx.globalAlpha = .25*(1-v); dot(cx, gx, gy, 4+v*10, '#ff6a1c'); cx.globalAlpha = 1-v; for(let j=0;j<4;j++){ const a = j*1.6+i; dot(cx, gx+Math.cos(a)*v*18, gy+Math.sin(a)*v*13, 1.7, '#ffc25a'); } } } cx.globalAlpha = 1; }
+  else if(wx==='day') puffs(3, '16,10,12', 380, 40, -14, .4); }
+/* 화면 위에 덮는 빛: 오로라, 붉은 하늘빛, 번개 */
+function wxSky(){ const m = G.bi|0, T = G.t, out = 1-.8*(G.ind||0); if(G.wx==='night' && m===1){ cx.globalCompositeOperation = 'lighter'; const n = 90, w = cw/n; for(let b=0;b<3;b++){ const p = auroraC(b); for(let i=0;i<=n;i++){ const u = i/n, y = ch*[.08,.24,.9][b]+Math.sin(u*5+T*.35+b*2)*ch*.09+Math.sin(u*11-T*.5)*ch*.03, h = ch*(.26+.07*Math.sin(u*7+T*.6+b)); cx.globalAlpha = (.1+.06*Math.sin(u*9+T*.8+b*3))*out; { const xa = Math.round(i*w*dpr)/dpr, xb = Math.round((i+1)*w*dpr)/dpr; cx.drawImage(p, 1, 0, 2, 128, xa, y-h/2, xb-xa, h); } } } cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1; }
+  if(G.wx==='night' && (m===3 || m===4)){ const md = (a,b) => ((a%b)+b)%b, sx = me.x*zoom, sy = me.y*zoom; for(let i=0;i<(m===3 ? 16 : 12)*(SCQ<.8 ? .6 : 1);i++){ const W = cw+60, H = ch+60, x = -30+md(hsh(i,25)*W*3+Math.sin(T*.7+i*1.3)*40-sx, W), y = -30+md(hsh(i,26)*H*3+Math.cos(T*.55+i)*34-(m===4 ? T*(26+hsh(i,31)*30) : 0)-sy, H), a = Math.max(0, Math.sin(T*1.8+i*2.1)*.6+.4)*out; cx.globalAlpha = .2*a; dot(cx, x, y, m===3 ? 10 : 7, m===3 ? '#d8ff6a' : '#ff6a1c'); cx.globalAlpha = a; dot(cx, x, y, m===3 ? 2 : 1.6, m===3 ? '#f6ffc0' : '#ffc46a'); } cx.globalAlpha = 1; }
+  if(G.wx==='night' && m===4){ cx.globalAlpha = (.04+.02*Math.sin(T*.9))*out; cx.fillStyle = '#ff4a12'; cx.fillRect(0, 0, cw, ch); cx.globalAlpha = 1; }
+  const b = boltAt(); if(b && b.age>=0 && b.age<.7){ cx.globalAlpha = .07*(1-b.age/.7)*(b.age<.06 ? b.age/.06 : 1)*(1-.6*(G.ind||0)); cx.fillStyle = m===4 ? '#ff7a4a' : '#e6f0ff'; cx.fillRect(0, 0, cw, ch); cx.globalAlpha = 1; } }
+const AUR = []; function auroraC(b){ if(AUR[b]) return AUR[b]; const q = document.createElement('canvas'); q.width = 4; q.height = 128; const g = q.getContext('2d'), z = g.createLinearGradient(0,0,0,128), c = ['70,255,170','80,210,255','190,120,255'][b]; z.addColorStop(0, `rgba(${c},0)`); z.addColorStop(.7, `rgba(${c},.8)`); z.addColorStop(1, `rgba(${c},0)`); g.fillStyle = z; g.fillRect(0,0,4,128); return AUR[b] = q; }
 /* 맵 무기 */
 function mapSpr(k){ const W = WPN[k], e = W.era|0, t = W.mb; return spr('map_'+k, 96, 40, g => { g.translate(-20, 0); g.lineJoin = 'round'; const o = '#14171a', wd = '#7a4f2a', wd2 = '#a5743f', st = '#4a5258', st2 = '#9aa4ab', br = '#d0a240', fm = '#e2e9f5', fq = '#3f4d7a', N = {snowr:'#7fe6ff', icepick:'#7fe6ff', desc:'#ffb43c', scim:'#ff8a2a', xbow:'#8dff7a', axe:'#8dff7a', slag:'#ff6a2a', hammer:'#ff6a2a'}[t];
   const stock = c => poly(g, [[4,-4],[-9,-4],[-20,-6.5],[-20,6],[-9,4],[4,4]], c, o, 1.4), neon = (x, y, w, h, r) => { g.globalAlpha = .4; boxy(g, x-2, y-2, w+4, h+4, r+2, N); g.globalAlpha = 1; boxy(g, x, y, w, h, r, N); };
@@ -2797,7 +2880,7 @@ function draw0(){
     if(Math.abs(c.p)<1 && c.p!==0){ cx.strokeStyle = (c.p>0 ? 0 : 1)===me.team ? '#5096ff' : '#f05050'; cx.lineWidth = 9; cx.beginPath(); cx.arc(c.x, c.y, 226, -Math.PI/2, -Math.PI/2+TAU*Math.abs(c.p)); cx.stroke(); }
     cx.font = "400 54px var(--font-display), sans-serif"; cx.textAlign = 'center'; cx.fillStyle = `rgba(${col},.95)`; cx.fillText(c.n, c.x, c.y+18); }
   if(G.wv && G.wv.r+G.wv.b>1){ const w = G.wv, c = G.era===2 ? '130,238,250' : '255,228,150', r = Math.max(0, w.r), g = cx.createRadialGradient(w.x, w.y, r, w.x, w.y, Math.max(r+1, w.r+w.b)); g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(.5, `rgba(${c},.17)`); g.addColorStop(1, `rgba(${c},0)`); cx.fillStyle = g; cx.fillRect(camX-hw, camY-hh, hw*2, hh*2); }
-  if(SCQ>.5){ const u = fadeAt(camX, camY), E = G.era; if(G.wv && u<.5) G.era = G.wv.from; if(G.bi) bioAir(camX, camY, hw, hh); else if(G.era) eraAir(camX, camY, hw-60, hh-60, G.wv ? Math.abs(2*u-1) : 1); G.era = E; }
+  if(SCQ>.5){ const u = fadeAt(camX, camY), E = G.era; if(G.wv && u<.5) G.era = G.wv.from; if(G.bi) bioAir(camX, camY, hw, hh); else if(G.era) eraAir(camX, camY, hw-60, hh-60, G.wv ? Math.abs(2*u-1) : 1); G.era = E; wxFx(camX, camY, hw, hh); }
   /* 낙하산과 비행기 */
   for(const e of G.ents) if(e.alive && e.air===1 && vis(e.x,e.y,80)){ const r = 30+e.pt*5; cx.globalAlpha = .88; cx.fillStyle = CHUTE[e.ch||0][1]; cx.beginPath(); cx.arc(e.x, e.y, r, 0, TAU); cx.fill(); if(e===me){ cx.strokeStyle = '#ff7a1a'; cx.lineWidth = 4; cx.stroke(); }
     cx.strokeStyle = 'rgba(0,0,0,.28)'; cx.lineWidth = 2; cx.beginPath(); for(let i=0;i<6;i++){ cx.moveTo(e.x, e.y); cx.lineTo(e.x+Math.cos(i*TAU/6)*r, e.y+Math.sin(i*TAU/6)*r); } cx.stroke(); cx.fillStyle = '#23292e'; cx.beginPath(); cx.arc(e.x, e.y, 6, 0, TAU); cx.fill(); cx.globalAlpha = 1; }
@@ -2839,11 +2922,11 @@ function draw0(){
   if(G.zb){ cx.fillStyle = '#ff4b3a'; for(let i=G.nh;i<G.ents.length;i++){ const o = G.ents[i]; if(o.alive) cx.fillRect(mx0+o.x*f-1.5, my0+o.y*f-1.5, 3, 3); } }
   for(const d of G.drops){ cx.fillStyle = '#ff7a1a'; cx.fillRect(mx0+d.x*f-3, my0+d.y*f-3, 6, 6); }
   for(const d of G.reds){ cx.fillStyle = 'rgba(230,40,40,.5)'; cx.beginPath(); cx.arc(mx0+d.x*f, my0+d.y*f, 420*f, 0, TAU); cx.fill(); }
-  if(G.wx && G.wx!=='day'){ const key = G.wx+G.bi+cw+'x'+ch+zm.toFixed(2), c = G.wx==='night' ? '6,10,24' : G.wx==='fog' ? (G.bi ? BIO[G.bi].fogc : '196,202,208') : G.wx==='dusk' ? '14,10,30' : '30,40,60';
-    if(WXC.key!==key){ WXC.key = key; const w = WXC.c.width = Math.ceil(cw/6), h = WXC.c.height = Math.ceil(ch/6), q = WXC.c.getContext('2d'), g = q.createRadialGradient(w/2,h/2, (G.wx==='night' ? 110 : G.wx==='fog' ? 170 : 260)*zm/6, w/2,h/2, (G.wx==='night' ? 400 : G.wx==='fog' ? 560 : G.wx==='dusk' ? 720 : 900)*zm/6);
-      g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(1, `rgba(${c},${G.wx==='night' ? .9 : G.wx==='fog' ? .86 : G.wx==='dusk' ? .74 : .32})`); q.fillStyle = g; q.fillRect(0, 0, w, h); q.clearRect((mx0-6)/6, 0, w, (my0+ms+6)/6); }
-    cx.drawImage(WXC.c, 0, 0, cw, ch);
-    if(G.wx==='rain'){ cx.strokeStyle = 'rgba(190,210,235,.35)'; cx.lineWidth = 1.2; cx.beginPath(); for(let i=0;i<70;i++){ const x = (i*137.5+G.t*260)%cw, y = (i*89.3+G.t*900)%ch; cx.moveTo(x, y); cx.lineTo(x-5, y+16); } cx.stroke(); } }
+  if(G.wx && G.wx!=='day'){ const key = G.wx+G.bi+cw+'x'+ch+zm.toFixed(2), c = G.wx==='night' ? '6,10,24' : G.wx==='fog' ? (G.bi ? BIO[G.bi].fogc : '196,202,208') : G.wx==='dusk' ? '14,10,30' : ['30,40,60','190,204,220','176,128,70','18,40,34','70,22,12'][G.bi|0];
+    if(WXC.key!==key){ WXC.key = key; const w = WXC.c.width = Math.ceil(cw/6), h = WXC.c.height = Math.ceil(ch/6), q = WXC.c.getContext('2d'), g = q.createRadialGradient(w/2,h/2, (G.wx==='night' ? 230 : G.wx==='fog' ? 300 : 260)*zm/6, w/2,h/2, (G.wx==='night' ? 700 : G.wx==='fog' ? 860 : G.wx==='dusk' ? 720 : 900)*zm/6);
+      g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(1, `rgba(${c},${G.wx==='night' ? .66 : G.wx==='fog' ? .5 : G.wx==='dusk' ? .74 : .14})`); q.fillStyle = g; q.fillRect(0, 0, w, h); q.clearRect((mx0-6)/6, 0, w, (my0+ms+6)/6); }
+    cx.drawImage(WXC.c, 0, 0, cw, ch); }
+  if(SCQ>.5){ cx.save(); cx.beginPath(); cx.rect(0, 0, cw, ch); cx.rect(mx0-6, my0-6, ms+12, ms+12); cx.clip('evenodd'); wxSky(); cx.restore(); }
   if((me.alive && me.air===2) || mapOpen){
     const S = Math.min(cw-28, ch-150), bx = (cw-S)/2, by = 66, g = S/WORLD, H = G.heli;
     cx.fillStyle = 'rgba(16,24,22,.9)'; cx.fillRect(bx-6, by-6, S+12, S+12); cx.fillStyle = G.bi ? BIO[G.bi].bg : ['#84898a','#5f7f3e','#2a7467'][G.era|0]; cx.fillRect(bx, by, S, S);
@@ -2970,7 +3053,7 @@ function veil(){
     v.innerHTML = `<h2>라스트 <em>서클</em></h2>
       <div class="tabs">${[['play','플레이'],['mis','임무'],['shop','꾸미기'],['help','도움말']].map(([t,n]) => `<button type="button" data-tab="${t}" class="${tab===t?'on':''}">${n}</button>`).join('')}</div>` + (tab==='play' ? `
       ${cards(ts)}
-      ${k==='br' ? size(ts)+eraBtns()+mapBtns() : k==='cq' || k==='zb' ? mapBtns() : mapBtns(1)+btns('시대', [['과거',1],['현대',0],['미래',2]], 'tre', P.trE|0)+'<p class="note">전설 무기까지 모든 무기와 탈것이 놓인 공터에서 표적을 쏘며 연습합니다. 시대는 훈련 중에도 왼쪽 위 버튼으로 바꿀 수 있습니다. 쓴 것은 다시 채워지고, 점수에는 영향이 없습니다.</p>'}
+      ${k==='br' ? size(ts)+eraBtns()+mapBtns() : k==='cq' || k==='zb' ? mapBtns() : mapBtns(1)+btns('날씨', [['맑음',0],['밤',1],[['안개','눈보라','모래바람','안개','화산재'][P.trM|0]||'안개',2],[['비','함박눈','회오리바람','비','불티'][P.trM|0]||'비',3]], 'trx', P.trX|0)+btns('시대', [['과거',1],['현대',0],['미래',2]], 'tre', P.trE|0)+'<p class="note">전설 무기까지 모든 무기와 탈것이 놓인 공터에서 표적을 쏘며 연습합니다. 시대는 훈련 중에도 왼쪽 위 버튼으로 바꿀 수 있습니다. 쓴 것은 다시 채워지고, 점수에는 영향이 없습니다.</p>'}
       ${k==='tr' ? '' : btns('봇 난이도', [['쉬움',0],['보통',1],['어려움',2]], 'diff', P.diff==null ? 1 : P.diff)}
       <div class="row2"><button type="button" data-go="start">${k==='tr' ? '훈련 시작' : '혼자 하기'}</button>${k==='tr' ? '' : `<button type="button" class="sub" id="mkRoom" ${NET.ok?'':'disabled'}>방 만들기</button>`}</div>
       ${bgBtn()}
@@ -2985,7 +3068,7 @@ function veil(){
       <div class="shop">${CHUTE.map(([n,col,c],i) => { const own = !c || (P.own||[]).includes('c'+i); return `<button type="button" data-chute="${i}" class="${(P.chute|0)===i?'on':own?'':'lock'}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${col};margin-right:5px"></span>낙하산 ${n}${own?'':' '+c}</button>`; }).join('')}</div>
 ` : `
       <p><b>기본</b>: 비행기에서 맨손으로 뛰어내려 건물에서 총과 방탄복을 찾고, 좁혀 오는 자기장 안에서 마지막까지 살아남습니다. 지도에 마름모로 표시된 무기고에는 좋은 무기가 모여 있지만 그만큼 사람이 몰립니다. 금빛으로 빛나는 검을 휘두르면 검기가 날아갑니다. 전설 무기에 맞으면 속성 효과를 받습니다(불: 화상, 서리: 느려지다 얼어붙음, 번개: 감전과 연쇄, 달: 출혈, 바람: 밀려남, 대지: 발 묶임, 독: 중독, 사자: 눈부심과 위치 노출). 차와 건물도 불타거나 부식되어 내구도가 깎입니다. 전설 폭탄은 적을 빨아들인 뒤 크게 터집니다. 전설 무기는 보급 상자와 무기고, 그리고 섬 어딘가의 집에서 한 판에 4~5개쯤 나옵니다. 판마다 과거, 현대, 미래 가운데 하나로 열려 총과 탈것이 바뀝니다. 시대를 시간 여행으로 고르면 한 판 안에서 과거, 현대, 미래로 넘어가고, 가진 총과 타고 있는 탈것도 그 시대 것으로 바뀝니다.</p>
-      <p><b>맵</b>: 설원, 사막, 숲, 화산과 기본 섬이 있고 시대와 따로 고를 수 있습니다. 맵마다 땅과 나무, 강, 날씨가 다르고 그 맵에서만 나오는 총과 근접 무기, 탈것이 있습니다. 설원의 언 강과 사막의 마른 강은 걸어서 건널 수 있고, 화산의 용암 강에 들어가면 체력이 줄어듭니다.</p>
+      <p><b>맵</b>: 설원, 사막, 숲, 화산과 기본 섬이 있고 시대와 따로 고를 수 있습니다. 맵마다 땅과 나무, 강, 날씨, 배경 음악과 환경음이 다르고 그 맵에서만 나오는 총과 근접 무기, 탈것이 있습니다. 설원의 언 강과 사막의 마른 강은 걸어서 건널 수 있고, 화산의 용암 강에 들어가면 체력이 줄어듭니다.</p>
       <p><b>거점 점령전</b>: 거점 A~E에 서 있으면 우리 편 것이 됩니다. 가진 거점만큼 점수가 오르고 ${CQWIN}점을 먼저 얻으면 이깁니다.</p>
       <p><b>좀비 생존</b>: 모두 한편이 되어 ${ZWAVES}번의 습격을 버팁니다. 쓰러진 동료 바로 옆에 4초 서 있으면 일어나고, 습격을 막을 때마다 보급이 떨어집니다.</p>
       <p class="note">벽은 총알을 막고 창문(하늘색)으로만 쏠 수 있습니다. 포와 로켓은 벽과 바위, 나무, 상자를 부수고(큰 바위는 두 발), 여러 발 맞은 건물은 무너집니다. 탱크는 로켓포나 다른 포로 잡습니다. 군사 기지와 창고 단지에는 고정 대포가 있어 누구나 올라가 쏠 수 있습니다.</p>
@@ -3094,6 +3177,7 @@ document.addEventListener('click', ev=>{
   else if(b.id==='callBtn') act('call');
   else if(b.id==='hornBtn') act('horn');
   else if(b.id==='voiceBtn'){ VC.open = VC.open ? 0 : 1; VC.openT = performance.now(); }
+  else if(b.id==='envBtn'){ P.env = P.env===0 ? 1 : 0; saveP(); veilKeep(); }
   else if(b.id==='bgmBtn'){ P.bgm = P.bgm===0 ? 1 : 0; saveP(); bgStep(); veilKeep(); }
   else if(b.id==='voHear'){ voiceHear(); if(state==='room') veilKeep(); } else if(b.id==='voMic') voiceMic();
   else if(b.id==='pingBtn') pingArm();
@@ -3102,6 +3186,7 @@ document.addEventListener('click', ev=>{
   else if(b.id==='trEnd') leaveRoom(); else if(b.dataset.tre){ const n = +b.dataset.tre; if(state==='play' && G.tr){ if(n!==G.era) trEra(n); } else { P.trE = n; saveP(); veilKeep(); } }
   else if(b.dataset.tab){ homeTab = b.dataset.tab; veil(); }
   else if(b.dataset.tm){ NET.tm = +b.dataset.tm; if(state==='room'){ if(NET.mode==='client') netSend('set', {tm:NET.tm|0}, NET.hostPeer); else NET.sendRoster(); } veilKeep(); }
+  else if(b.dataset.trx){ P.trX = +b.dataset.trx; saveP(); veilKeep(); }
   else if(b.dataset.map || b.dataset.trm){ if(b.dataset.trm) P.trM = +b.dataset.trm; else P.map = +b.dataset.map; saveP(); if(state==='room' && NET.mode==='host') NET.sendRoster(); veilKeep(); }
   else if(b.dataset.era){ P.era = +b.dataset.era; saveP(); if(state==='room' && NET.mode==='host') NET.sendRoster(); veilKeep(); }
   else if(b.dataset.diff){ P.diff = +b.dataset.diff; saveP(); veil(); }
