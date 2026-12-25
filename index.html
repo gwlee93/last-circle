@@ -132,6 +132,7 @@ button.slot:focus-visible,.bag button:focus-visible{outline:3px solid var(--text
 .game.rep .hud,.game.rep .mm,.game.rep .bag{opacity:0} .game.rep .hud *,.game.rep .mm,.game.rep .bag *{pointer-events:none!important}
 .tut{position:absolute;z-index:4;left:50%;top:56px;transform:translateX(-50%);width:min(420px,calc(100% - 24px));background:rgba(16,22,28,.94);border:2px solid var(--mine);border-radius:12px;padding:10px 14px;text-align:center;pointer-events:none} .tut[hidden]{display:none} .tut b{display:block;font-size:16px;line-height:1.4} .tut .dots{display:flex;gap:6px;justify-content:center;margin-bottom:6px} .tut .dots i{width:26px;height:5px;border-radius:3px;background:var(--line)} .tut .dots .on{background:var(--mine)} .tut .dots .ok{background:#7dff8a} .tut .row2{display:flex;gap:10px;justify-content:center;margin-top:8px} .tut button{pointer-events:auto;font:inherit;font-weight:700;color:#16202a;background:var(--mine);border:0;border-radius:7px;padding:8px 16px;cursor:pointer} .tut button.sub{background:transparent;color:var(--text);border:1px solid var(--line)} @media (max-height:480px){ .tut:not([hidden]){top:42px;padding:7px 12px;display:grid;grid-template-columns:1fr auto;gap:5px 12px;align-items:center;text-align:left} .tut .dots{grid-column:1/-1;justify-content:flex-start;margin:0} .tut b{font-size:14px} .tut .row2{margin:0} .tut button{padding:6px 11px} }
 #card img{display:block;width:min(300px,100%);border-radius:10px;border:1px solid var(--line);-webkit-touch-callout:default} #card .row2{margin-top:8px} #card a.sub{display:inline-block;font-weight:700;text-decoration:none;color:var(--text);border:1.5px solid var(--line);border-radius:8px;padding:9px 16px} #card input{width:100%;font-size:14px}
+.resume{display:flex;gap:8px 10px;flex-wrap:wrap;align-items:center;border:2px solid var(--mine);border-radius:10px;padding:10px 13px;background:rgba(255,122,26,.12)} .resume>div{flex:1 1 100%} .resume b{display:block} .resume small{color:var(--dim);font-size:13px} .veil .resume button{align-self:center;font-size:18px;padding:8px 18px} .veil .resume button.sub{font-size:14px;padding:8px 12px} .veil p.warn{color:#ffb27a}
 .new{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4b3a;margin-left:4px;vertical-align:8px}
 .att{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;max-width:440px} .att span{border:1px solid var(--line);border-radius:7px;padding:4px 0 6px;text-align:center;font-weight:700;font-size:15px;color:#ffcf5a;font-variant-numeric:tabular-nums} .att small{display:block;font-weight:400;font-size:11px;color:var(--dim)} .att .ok{color:#7dff8a;opacity:.75} .att .on{border:2px solid var(--mine)} .veil #attBtn{font-size:17px;padding:9px 18px}
 .fr{border-collapse:collapse;width:100%;max-width:440px;font-size:14px;font-variant-numeric:tabular-nums} .fr th{white-space:nowrap;font-weight:400;font-size:12px;color:var(--dim)} .fr th,.fr td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)} .fr th:nth-child(2),.fr td:nth-child(2){text-align:left} .fr td:nth-child(2){font-weight:700} .fr .me td{color:var(--mine)}
@@ -156,10 +157,11 @@ button.slot:focus-visible,.bag button:focus-visible{outline:3px solid var(--text
   </div>
   <div class="hud acts" id="trBar" style="left:12px;top:92px" hidden><button type="button" data-tre="1">과거</button><button type="button" data-tre="0">현대</button><button type="button" data-tre="2">미래</button></div>
   <button type="button" class="mm" id="mapBtn" aria-label="큰 지도 열고 닫기"></button>
-  <div class="hud util acts"><button type="button" id="bagBtn"></button><button type="button" id="voiceBtn" hidden></button><button type="button" id="pingBtn"></button><button type="button" id="muteBtn"></button></div>
+  <div class="hud util acts"><button type="button" id="bagBtn"></button><button type="button" id="voiceBtn" hidden></button><button type="button" id="pingBtn"></button><button type="button" id="muteBtn"></button><button type="button" id="exitBtn">나가기</button></div>
   <div class="vpop acts" id="voicePop" hidden></div>
   <div class="bag" id="bag" hidden></div>
   <div class="tut" id="tut" hidden></div>
+  <div class="veil" id="pause" hidden></div>
   <div class="veil" id="veil"></div>
 </main>
 
@@ -602,7 +604,7 @@ function engBuf(k){ if(ENB[k]) return ENB[k]; const c = ENG[k], sr = 22050, n = 
     if(c.cl){ const p = t*c.cl%1; x += Math.exp(-p*26)*(Math.sin(TAU*t*930)+Math.sin(TAU*t*1410))*.13; } if(c.ck){ const p = t*c.ck%1; x += Math.exp(-p*60)*(Math.random()*2-1)*1.1; } d[i] = x; mx = Math.max(mx, Math.abs(x)); }
   for(let i=0;i<n;i++) d[i] /= mx; return ENB[k] = b; }
 function engStep(dt){
-  const on = AC && AC.state==='running' && !P.mute && G && state==='play' && !document.hidden, want = new Map();
+  const on = AC && AC.state==='running' && !P.mute && G && state==='play' && !paused && !document.hidden, want = new Map();
   if(on && dt>0){ const L = []; for(const v of G.veh){ const c = ENG[engK(v.k)]; if(!c) continue; const mv = v.ox===undefined ? 0 : Math.hypot(v.x-v.ox, v.y-v.oy); v.ox = v.x; v.oy = v.y; v.vsp = (v.vsp||0)+((mv>120 ? 0 : mv/dt)-(v.vsp||0))*Math.min(1, dt*6);
       if(v.dead || v.drv<0) continue; const d = me.veh===v.id+1 ? 0 : Math.hypot(v.x-me.x, v.y-me.y), R0 = v.k==='heli' || v.k==='tank' ? 1500 : c.quiet ? 380 : 1050; if(d<R0) L.push([d, v, c, (1-d/R0)**1.7]); }
     L.sort((a,b)=>a[0]-b[0]); for(const [d,v,c,q] of L.slice(0,4)){ const s = Math.min(1, v.vsp/VEH[v.k].spd), vol = (c.quiet ? s : .35+.65*s)*c.v*q*(d ? .2 : .13); want.set(v.id, [v, c.lo+(c.hi-c.lo)*s, vol]); } planeWant(want, dt); }
@@ -1522,6 +1524,7 @@ function lootDel(i){ const L = G.loot[i]; G.loot.splice(i,1); if(NET.mode==='hos
 function masUp(i){ const f = MAS[i]; if(!f) return; P.mas = P.mas || {}; const was = masLv(P.mas[f]); P.mas[f] = (P.mas[f]|0)+1; saveP(); const n = masLv(P.mas[f]); if(n===was) return; me.ms = myMs(); G.masG = (G.masG||[]).concat('숙련도 달성: '+famName(i)+' '+MLN[n]+(n===4 ? ', 칭호 "'+famName(i)+' 달인"' : '')); setTimeout(() => { big(famName(i)+' 숙련도 달성: '+MLN[n]+' 무기'+(n===4 ? '와 달인 칭호!' : '!')); snd('mas:'+n, 1); }, 900); }
 function finish(rank){
   if(result) return;
+  if(!G.tr) dropRun(); pauseSet(false);
   const zk = G.zb ? me.kills : 0, KL = G.zb ? Math.round(me.kills/8) : G.gg ? Math.round(me.kills/3) : G.bc ? 0 : me.kills, bd3 = G.bc ? bcDead() : 0, rk = G.fast && rank>1 ? rank*2 : rank, spc = G.gg || G.bc, zw = G.zb ? G.zw.n-(rank===1 ? 0 : 1) : 0;   /* 좀비는 수가 많아 처치 여덟을 하나로 친다 */
   const place = G.gg ? (rank===1 ? 25 : rank<=3 ? 14 : rank<=5 ? 6 : 0) : G.bc ? bd3*8+(rank===1 ? 14 : 0) : G.zb ? zw*4+(rank===1 ? 15 : 0) : G.cq ? (rank===1 ? 40 : 5) : rk===1?(G.fast?40:60):rk<=3?35:rk<=5?20:rk<=10?8:-10, gain = place + KL*8, before = P.rp;
   P.rp = Math.max(0, P.rp+gain); P.games++; if(rank===1) P.wins++; P.best = Math.max(P.best, KL); saveP();
@@ -1667,20 +1670,21 @@ function roomView(){
 function chatView(){ const el = $('chat'); if(el){ el.innerHTML = (NET.chat||[]).slice(-8).map(c => `<div><span><b>${esc(c.n)}</b> ${esc(c.t)}</span></div>`).join(''); } }
 function chatAdd(d){ if(!d || !d.t) return; (NET.chat = NET.chat || []).push({n:String(d.n).slice(0,10), t:String(d.t).slice(0,60)}); if(NET.chat.length>30) NET.chat.shift(); chatView(); }
 function chatSend(){ const el = $('chatIn'); if(!el) return; const t = el.value.trim(); if(!t) return; el.value = ''; const d = {n:P.name, t}; netSend('ch', d); chatAdd(d); }
-function roomReset(){ frRec(); NET.chat = []; voiceEnd(); if(NET.room){ NET.room.leave(); NET.room = null; } NET.mode = 'solo'; NET.myEnt = 0; NET.roster = []; NET.tm = 0; NET.htm = 0; NET.peers = {}; NET.hostPeer = null; NET.roomId = ''; }
-function hostRoom(){
+function roomReset(){ frRec(); NET.chat = []; voiceEnd(); if(NET.room){ NET.room.leave(); NET.room = null; } NET.mode = 'solo'; NET.myEnt = 0; NET.roster = []; NET.tm = 0; NET.htm = 0; NET.peers = {}; NET.hostPeer = null; NET.roomId = ''; NET.tok = ''; NET.bk = ''; NET.bq = null; pauseSet(false); holdT = 0; }
+function hostRoom(back){
   if(!NET.ok) return; roomReset();
-  NET.mode = 'host'; NET.roomId = Math.random().toString(36).slice(2,7); NET.hostName = P.name;
+  NET.mode = 'host'; NET.roomId = back ? String(back.room) : Math.random().toString(36).slice(2,7); NET.hostName = P.name; NET.link = {}; NET.acc = NET.acc||0; NET.annT = 0; NET.sq = 0; NET.slots = back && back.slots || [];
   const rm = NET.room = openRoom('r'+NET.roomId);
-  NET.ts = P.ts===98 ? P.sz||1 : P.ts||1;
+  NET.ts = back ? back.ts : P.ts===98 ? P.sz||1 : P.ts||1;
   const roster = NET.sendRoster = () => netSend('ro', {host:P.name, tr:tierOf(P.rp).st, ms:myMs(), list:NET.roster.map(r=>({n:r.name, tm:r.tm|0, tr:r.tr|0, ms:r.ms})), htm:NET.tm|0, st:state==='room'?'open':'play', ts:NET.ts, er:eraSel(), mp:P.map==null ? 9 : P.map});
-  rm.on('hi', (d, peer) => { if(!d) return; if(state!=='room' || NET.roster.find(r=>r.peer===peer)) { roster(); return; } if(NET.roster.length+1>=MAXH){ netSend('no', {why:'방이 가득 찼습니다'}, peer); return; }
+  rm.on('bkok', (d, peer) => backOk(peer));
+  rm.on('hi', (d, peer) => { if(!d) return; if(typeof d.bk==='string'){ backHost(d, peer); return; } if(state!=='room' || NET.roster.find(r=>r.peer===peer)) { roster(); return; } if(NET.roster.length+1>=MAXH){ netSend('no', {why:'방이 가득 찼습니다'}, peer); return; }
     NET.roster.push({peer, name:String(d && d.name || '손님').slice(0,10), sp:Math.max(0, Math.min(8, d.sp|0)), ch:Math.max(0, Math.min(CHUTE.length-1, d.ch|0)), ms:cleanMs(d.ms), tr:stTier(d.tr).st, tm:0}); roster(); roomView(); announce(); });
   rm.on('set', (d, peer) => { const r = NET.roster.find(r=>r.peer===peer); if(!r || !d || state!=='room') return; r.tm = d.tm ? 1 : 0; roster(); roomView(); });
   rm.onJoin(() => roster());
   voiceHook(rm);
   rm.onLeave(peer => { VC.sent.delete(peer); voiceDrop(peer); if(NET.vc) NET.vc = NET.vc.filter(q=>q[0]!==peer); NET.roster = NET.roster.filter(r=>r.peer!==peer); const id = NET.peers[peer];
-    if(id!==undefined && G){ const e = G.ents[id]; delete NET.peers[peer]; if(e && e.alive){ if(e.veh) exitVeh(e); e.bot = {t:0, tg:null, goal:null, react:0, err:0, sd:1, st:1, side:0, sideT:0, px:e.x, py:e.y, chk:.5, jumpT:0, dropTo:{x:e.x, y:e.y}}; feed(e.name+' 나감 (봇이 이어받음)', e); } }
+    if(id!==undefined && G){ const e = G.ents[id]; delete NET.peers[peer]; if(e && !e.bot && (e.alive || !brOnly())){ if(e.veh) exitVeh(e); e.bot = botOf(e); feed(e.name+' 나감 (봇이 이어받음)', e); } }
     roster(); roomView(); announce(); });
   netOn(rm, 'in', (d, peer) => { const id = NET.peers[peer]; if(id===undefined || !G || !d) return; const L = NET.link[peer] || (NET.link[peer] = {ack:0, v:{}, n:0}), I = G.ents[id].I; if(d.j) I.jump = true; if((d.q|0)<=L.ack) return; L.ack = d.q|0; L.at = performance.now(); I.mx = Math.max(-1, Math.min(1, +d.mx||0)); I.my = Math.max(-1, Math.min(1, +d.my||0)); I.a = +d.a||0; I.fire = !!d.f; });
   rm.on('ch', d => chatAdd(d));
@@ -1694,23 +1698,24 @@ function joinRoomId(id){
   rm.onJoin(() => { if(state==='room') hi(); });
   rm.on('ro', (d, peer) => { NET.hostPeer = peer; NET.hostName = String(d.host).slice(0,10); NET.roster = (d.list||[]).map(q=>({name:String(q && q.n || '손님').slice(0,10), tm:q && q.tm ? 1 : 0, tr:stTier(q && q.tr).st, ms:cleanMs(q && q.ms)})); NET.htr = stTier(d.tr).st; NET.hms = cleanMs(d.ms); NET.htm = d.htm ? 1 : 0; const was = NET.ts; NET.ts = d.ts||1; NET.er = d.er; NET.mp = d.mp; if(state==='room'){ if(was!==NET.ts) veil(); else roomView(); } });
   rm.on('ch', d => chatAdd(d));
-  rm.on('no', d => { NET.note = d.why; leaveRoom(); });
-  rm.on('go', (d, peer) => { NET.hostPeer = peer; NET.sq = 0; NET.iq = 0; NET.off = null; NET.hist = []; NET.myEnt = d.you|0; audioOn(); newGame(d.seed, (d.hs||[]).map(h=>({name:String(h.name).slice(0,10), sp:Math.max(0, Math.min(8, h.sp|0)), ch:Math.max(0, Math.min(CHUTE.length-1, h.ch|0)), ms:cleanMs(h.ms), tm:h.tm ? 1 : 0, tr:stTier(h.tr).st})), [1,2,4,11,12,14,95,96,97,99].includes(d.ts) ? d.ts : 1, [1,2,3,4].includes(d.era) ? d.era : 0, BIO[d.bi|0] ? d.bi|0 : 0); state = 'play'; last = 0; endAt = 0; inp.fire = false; inp.hold = null; inp.arm = 0; inp.png = 0; hudKey = ''; bagOpen = false; veil(); });
+  rm.on('no', d => { NET.note = d.why; if(d.x && NET.bk){ dropRun(); runNote = String(d.why).slice(0, 60); } leaveRoom(); });
+  rm.on('bk', (d, peer) => { backLoad(d, peer, rm); });
+  rm.on('go', (d, peer) => { NET.hostPeer = peer; NET.sq = 0; NET.iq = 0; NET.off = null; NET.hist = []; NET.myEnt = d.you|0; NET.tok = String(d.tok||''); NET.bk = ''; NET.bq = null; audioOn(); newGame(d.seed, (d.hs||[]).map(h=>({name:String(h.name).slice(0,10), sp:Math.max(0, Math.min(8, h.sp|0)), ch:Math.max(0, Math.min(CHUTE.length-1, h.ch|0)), ms:cleanMs(h.ms), tm:h.tm ? 1 : 0, tr:stTier(h.tr).st})), [1,2,4,11,12,14,95,96,97,99].includes(d.ts) ? d.ts : 1, [1,2,3,4].includes(d.era) ? d.era : 0, BIO[d.bi|0] ? d.bi|0 : 0); state = 'play'; last = 0; endAt = 0; inp.fire = false; inp.hold = null; inp.arm = 0; inp.png = 0; hudKey = ''; bagOpen = false; veil(); dropRun(); saveRun(); });
   netOn(rm, 'sn', d => { if((state==='play' || state==='over') && d && d.q>NET.sq && d.sd===G.seed){ NET.sq = d.q; applySnap(d); } });
   voiceHook(rm);
   rm.on('vc', (L, peer) => { if(peer!==NET.hostPeer || !Array.isArray(L)) return; NET.vc = L.slice(0, MAXH).map(q=>[q[0]===null ? NET.hostPeer : String(q[0]), q[1]|0]); voiceSync(); });
-  rm.on('ev', d => { if((state==='play' || state==='over') && G) applyEv(d); });
-  rm.on('iv', d => { if(G && me) applyInv(d); });
-  rm.onLeave(peer => { VC.sent.delete(peer); voiceDrop(peer); if(NET.vc) NET.vc = NET.vc.filter(q=>q[0]!==peer); if(peer===NET.hostPeer){ NET.note = '방장이 나가서 방이 닫혔습니다'; if(state==='play' && !result && me && me.alive){ leaveRoom(); } else if(state==='room') leaveRoom(); else { roomReset(); } } });
+  rm.on('ev', d => { if(NET.bq){ NET.bq.push(['ev', d]); return; } if((state==='play' || state==='over') && G) applyEv(d); });
+  rm.on('iv', d => { if(NET.bq){ NET.bq.push(['iv', d]); return; } if(G && me) applyInv(d); });
+  rm.onLeave(peer => { VC.sent.delete(peer); voiceDrop(peer); if(NET.vc) NET.vc = NET.vc.filter(q=>q[0]!==peer); if(peer===NET.hostPeer){ NET.note = '방장이 나가서 방이 닫혔습니다'; if(state==='play' && !result && me && (me.alive || !brOnly())){ if(saveRun()) runNote = '방장이 나갔습니다. 방장이 돌아오면 이어하기로 다시 들어갈 수 있습니다.'; leaveRoom(); } else if(state==='room') leaveRoom(); else { roomReset(); } } });
   state = 'room'; veil(); hi(); setTimeout(()=>{ if(state==='room' && NET.mode==='client') hi(); }, 1500);
 }
 function leaveRoom(){ if(NET.mode==='host') announce('gone'); roomReset(); state = 'home'; result = null; NET.myEnt = 0; newGame(); lobbyJoin(); veil(); }
 function hostStart(){
   if(NET.mode!=='host' || state!=='room') return;
   const humans = [{name:P.name, sp:P.skin|0, ch:P.chute|0, tm:NET.tm|0, tr:tierOf(P.rp).st, ms:myMs()}].concat(NET.roster.map(r=>({name:r.name, sp:r.sp, ch:r.ch, ms:r.ms, tm:r.tm|0, tr:r.tr|0}))), seed = (Math.random()*2**31)|0;
-  NET.link = {}; NET.sq = 0; NET.peers = {}; NET.roster.forEach((r,i) => { NET.peers[r.peer] = i+1; });
+  NET.link = {}; NET.sq = 0; NET.peers = {}; NET.slots = []; NET.roster.forEach((r,i) => { NET.peers[r.peer] = i+1; NET.slots.push({id:i+1, tok:Math.random().toString(36).slice(2,12)}); }); dropRun();
   NET.myEnt = 0; audioOn(); const era = pickEra(NET.ts||1); const bi = pickMap(NET.ts||1); newGame(seed, humans, NET.ts, era, bi); state = 'play'; last = 0; endAt = 0; inp.fire = false; inp.hold = null; inp.arm = 0; inp.png = 0; hudKey = ''; bagOpen = false;
-  NET.roster.forEach((r,i) => netSend('go', {seed, hs:humans, you:i+1, ts:NET.ts, era, bi}, r.peer));
+  NET.roster.forEach((r,i) => netSend('go', {seed, hs:humans, you:i+1, ts:NET.ts, era, bi, tok:NET.slots[i].tok}, r.peer));
   announce('play'); veil(); voiceTeams();
 }
 /* 방장 → 참가자: 1초에 15번 전체 상태, 각자에게 자기 소지품 */
@@ -1732,7 +1737,7 @@ function netTick(dt){
       v:V.filter((q, i) => { const near = nr(G.veh[i]) && G.veh[i].drv>=0, due = (i+L.n)%20===0; if(near || due || (L.v[i]!==VK[i] && (i+L.n)%4===0)){ L.v[i] = VK[i]; return true; } return false; }),
       b:G.bul.filter(nr).slice(0, 60).map(b => [b.x|0, b.y|0, b.vx|0, b.vy|0, b.o, (b.big|0)+(b.fx|0)*4, Math.round(b.life*100)])});
     netFast('sn', sn, peer);
-    const mine = evs.filter(ev => ev.p ? ev.e===e.id : !(ev.k==='step' || ev.k==='sp0' || ev.k==='sp1' || ev.k==='sp4' || ev.k==='thud' || ev.k.startsWith('lh') || ev.k==='punch' || ev.k.startsWith('shot:')) || Math.abs(ev.x-eye.x)<1500 && Math.abs(ev.y-eye.y)<1500);
+    const sk = L.sk; L.sk = null; const mine = evs.filter(ev => sk && sk.includes(ev) ? false : ev.p ? ev.e===e.id : !(ev.k==='step' || ev.k==='sp0' || ev.k==='sp1' || ev.k==='sp4' || ev.k==='thud' || ev.k.startsWith('lh') || ev.k==='punch' || ev.k.startsWith('shot:')) || Math.abs(ev.x-eye.x)<1500 && Math.abs(ev.y-eye.y)<1500);
     if(mine.length || L.fk!==fk){ L.fk = fk; netSend('ev', {ev:mine, f:fd}, peer); }
     const iv = {w:e.w.slice(0,3).map(w => w ? [WK.indexOf(w.k), w.ammo, w.at||0, w.rs===undefined ? -1 : w.rs] : 0), c:e.cur, m:e.med, cl:e.calls, u:[e.gr, e.sm, e.mn, e.helm, e.arLv, e.vk||0, e.rk, e.fl, e.lb, e.bd||0, Math.max(0, HK.indexOf(e.hk)), e.drk||0, e.pil||0, Math.ceil(e.drkT||0), Math.ceil(e.pilT||0)], h:Math.round(e.heal*10)*10, r:Math.round(e.rl*10)*10, p:e.pick ? e.pick.id : -1, k:e.rank, t:e.dt||0, g:[e.pg==null ? 1 : e.pg]}, ik = JSON.stringify(iv);
     if(L.ik!==ik){ L.ik = ik; netSend('iv', iv, peer); } }
@@ -3383,7 +3388,7 @@ function hud(){
   voiceUi();
   { const T = tierOf(result ? result.from : P.rp), im = $('tkIcon'); if(im.dataset.st!==String(T.st)){ im.dataset.st = T.st; im.src = tierIcon(T.i, T.d); im.title = im.alt = T.name; } }
   const key = [hear(), VC.on, VC.ask, vcMates().length, inp.hold, inp.png, th, kv ? Math.ceil(kv.hp/10)+'/'+Math.ceil(kv.fuel/5) : '', me.pg, alive, me.kills, Math.ceil(me.hp), Math.ceil(me.ar), me.cur, me.w.map(w=>w?w.k+w.ammo+'/'+w.rs:'-').join(), me.med, me.bd, me.drk, me.pil, Math.ceil(me.drkT||0), Math.ceil(me.pilT||0), me.hk, me.bag, me.heal>0, bagOpen, me.rl>0, zt, me.pick&&me.pick.k, me.down, G.ts, me.calls.join(), me.gr, me.sm, me.mn, me.rk, me.fl, me.lb, me.veh ? Math.ceil(G.veh[me.veh-1].fuel/5) : 0, me.helm, me.arLv, me.w.map(w=>w&&w.at).join(), me.veh, me.veh ? Math.ceil(G.veh[me.veh-1].hp/10) : 0, me.nearV&&me.nearV.id, G.feed.map(f=>f.t).join()].join('|');
-  if(key===hudKey) return; hudKey = key; $('trEnd').hidden = !G.tr || !!G.tut; $('trBar').hidden = !G.tr || !!G.tut; if(G.tr) for(const b of $('trBar').children) b.className = +b.dataset.tre===G.era ? 'hot' : ''; $('voiceBtn').hidden = !vcMates().length; $('voiceBtn').className = VC.on ? 'hot' : ''; $('voiceBtn').textContent = VC.on ? '음성 🎙' : hear() ? '음성' : '음성 끔'; $('pingBtn').className = inp.png ? 'hot' : ''; $('pingBtn').innerHTML = '<i class="key">V</i>'+(inp.png ? '찍을 곳 누르기' : me.pg===0 ? '핑 …' : '핑');
+  if(key===hudKey) return; hudKey = key; $('trEnd').hidden = !G.tr || !!G.tut; $('trBar').hidden = !G.tr || !!G.tut; $('exitBtn').hidden = !!G.tr; if(G.tr) for(const b of $('trBar').children) b.className = +b.dataset.tre===G.era ? 'hot' : ''; $('voiceBtn').hidden = !vcMates().length; $('voiceBtn').className = VC.on ? 'hot' : ''; $('voiceBtn').textContent = VC.on ? '음성 🎙' : hear() ? '음성' : '음성 끔'; $('pingBtn').className = inp.png ? 'hot' : ''; $('pingBtn').innerHTML = '<i class="key">V</i>'+(inp.png ? '찍을 곳 누르기' : me.pg===0 ? '핑 …' : '핑');
   $('alive').textContent = alive; $('kills').textContent = me.kills;
   $('zoneText').textContent = zt; $('zoneText').className = 'pill'+(z.mode==='shrink'||!ph||(G.zb&&G.zw.st)?' warn':'');
   { const b = $('hpBar'), h = Math.max(0, me.hp); b.style.width = h+'%'; b.style.background = me.down ? '#e0402f' : hpCol(h); b.parentNode.classList.toggle('low', me.alive && (h<=25 || !!me.down)); } $('arBar').style.width = Math.min(100, me.ar/.9)+'%';
@@ -3619,6 +3624,56 @@ function bcStep(dt){ const W = G.bw, S = G.ents, up = S.filter(e => e.alive && !
 function bcEnd(win){ G.bw.won = win; for(const e of G.ents){ e.rank = win ? 1 : 2; e.dt = G.t; } G.done = true; }
 function endRank(){ return G.gg ? ggRank(me) : G.bc ? (G.bw.won ? 1 : 2) : G.zb ? (G.zw.won ? 1 : 2) : G.cq ? (G.score[me.team]>=G.score[1-me.team] ? 1 : 2) : Math.max(1, teamsLeft()); }
 function modeText(){ if(G.gg){ const o = G.ents.reduce((a, b) => b.kills>a.kills ? b : a), s = Math.max(0, Math.ceil(GGT-G.t)); return (o.kills ? '1위 '+o.name+' '+o.kills+' / '+GGWIN : '먼저 '+GGWIN+'명 처치')+' · '+Math.floor(s/60)+':'+String(s%60).padStart(2, '0'); } if(G.bc){ const W = G.bw; return W.st ? '보스 '+W.n+' / 3 · '+BSN[BCK[Math.min(2, Math.max(0, W.n-1))]] : '다음 보스까지 '+Math.max(0, Math.ceil(W.tm))+'초'; } return ''; }
+/* ---------- 나가기와 이어하기 ---------- */
+/* 판 전체(서로 가리키는 물체들)를 글자로 바꾸고 되살린다. 그림판, 격자처럼 다시 만들 수 있는 것은 뺀다 */
+const SKIPG = new Set(['grid','ch','cn','chA','mm','bm','parts','lfx','rings','cas','ev']), RUNK = 'lastcircle_run', RUND = 'lastcircle_rund';
+const GVER = (() => { let h = 7; try{ for(const s of document.querySelectorAll('script:not([src])')){ const t = s.textContent; h = (h*31+t.length)|0; for(let i=0;i<t.length;i+=17) h = (h*31+t.charCodeAt(i))|0; } }catch(e){} return (h>>>0).toString(36); })();
+function packG(root){ const id = new Map([[root, 0]]), L = [root], out = [], SH = new Map(), shapes = [];
+  const num = v => Number.isInteger(v) ? v : v!==v ? '!n' : v===Infinity ? '!i' : v===-Infinity ? '!j' : Math.abs(v)>1 ? Math.round(v*1e3)/1e3 : +v.toPrecision(6);
+  const plain = v => { const c = v.constructor; return c===Object || c===Array || c===Map || c===Set || c===undefined; };
+  const val = v => { switch(typeof v){ case 'number': return num(v); case 'string': return v && '#!~'.includes(v[0]) ? '~'+v : v; case 'boolean': return v; case 'object': if(v===null) return null; if(!plain(v)) return '!u'; { let n = id.get(v); if(n===undefined){ n = L.length; id.set(v, n); L.push(v); } return '#'+n; } default: return '!u'; } };
+  for(let i=0;i<L.length;i++){ const o = L[i]; if(Array.isArray(o)){ const a = [-1]; for(let k=0;k<o.length;k++) a.push(val(o[k])); out.push(a); } else if(o instanceof Map){ const a = [-2]; for(const [k, v] of o) a.push(val(k), val(v)); out.push(a); } else if(o instanceof Set){ const a = [-3]; for(const v of o) a.push(val(v)); out.push(a); }
+    else { let K = Object.keys(o); if(!i) K = K.filter(k => !SKIPG.has(k)); const s = JSON.stringify(K); let n = SH.get(s); if(n===undefined){ n = shapes.length; SH.set(s, n); shapes.push(K); } const a = [n]; for(const k of K) a.push(val(o[k])); out.push(a); } }
+  return {s:shapes, o:out}; }
+function unpackG(D){ const S = D.s, O = D.o.map(a => a[0]===-1 ? [] : a[0]===-2 ? new Map() : a[0]===-3 ? new Set() : {}), val = v => typeof v!=='string' ? v : v[0]==='#' ? O[+v.slice(1)] : v[0]==='~' ? v.slice(1) : v[0]==='!' ? (v==='!i' ? Infinity : v==='!j' ? -Infinity : v==='!n' ? NaN : undefined) : v;
+  D.o.forEach((a, i) => { const o = O[i]; if(a[0]===-1) for(let k=1;k<a.length;k++) o.push(val(a[k])); else if(a[0]===-2) for(let k=1;k<a.length;k+=2) o.set(val(a[k]), val(a[k+1])); else if(a[0]===-3) for(let k=1;k<a.length;k++) o.add(val(a[k])); else S[a[0]].forEach((k, j) => { if(k!=='__proto__') o[k] = val(a[j+1]); }); }); return O[0]; }
+/* 되살린 판을 지금 판으로 삼는다 */
+function useG(g, my){ if(!g || !Array.isArray(g.ents) || !g.ents[my] || !g.zone || !Array.isArray(g.veh)) throw new Error('판 정보가 맞지 않습니다'); g.parts = []; g.lfx = []; g.rings = []; g.cas = []; g.ev = []; G = g; PHASES = G.fast ? PHF : PH0; TVT = G.fast ? [36, 68] : [95, 175]; buildGrid(); NET.myEnt = my; me = G.ents[my]; result = null; shots = []; spec = -1; specOn = false; mapOpen = false; bagOpen = false; REC.length = 0; RP = null;
+  for(const e of G.ents) if(e.I) Object.assign(e.I, {mx:0, my:0, fire:false, jump:false}); stickOff(); Object.assign(inp, {fire:false, hold:null, arm:0, png:0}); state = 'play'; last = 0; endAt = 0; hudKey = ''; bigT = 0; $('big').classList.remove('show'); pauseSet(false); veil(); }
+const botOf = e => ({t:0, tg:null, goal:null, react:0, err:0, sd:1, st:1, side:0, sideT:0, px:e.x, py:e.y, chk:.5, jumpT:0, dropTo:{x:e.x, y:e.y}});
+let RUNM = null;   /* 저장 공간이 모자라면 창이 열려 있는 동안만 기억한다 */
+const runGet = k => { try{ return localStorage.getItem(k) || (RUNM && RUNM[k]) || null; }catch(e){ return RUNM && RUNM[k] || null; } };
+function dropRun(){ RUNM = null; try{ localStorage.removeItem(RUNK); localStorage.removeItem(RUND); }catch(e){} }
+const canRun = () => !!(G && me && state==='play' && !result && !G.done && !G.tut && !G.tr);
+function runPut(m, d){ RUNM = null; try{ localStorage.removeItem(RUND); if(d) localStorage.setItem(RUND, d); localStorage.setItem(RUNK, m); }catch(e){ try{ localStorage.removeItem(RUND); localStorage.removeItem(RUNK); }catch(_){} RUNM = {[RUNK]:m, [RUND]:d}; } }
+function saveRun(){ if(!canRun()) return false; const m = {v:GVER, at:Date.now(), n:modeName(), t:Math.floor(G.t), hp:Math.ceil(me.hp), k:me.kills|0};
+  if(NET.mode==='client'){ if(!NET.tok) return false; Object.assign(m, {kd:'net', room:NET.roomId, tok:NET.tok, host:NET.hostName}); runPut(JSON.stringify(m), ''); return true; }
+  try{ m.kd = NET.mode==='host' ? 'host' : 'solo'; if(m.kd==='host') Object.assign(m, {room:NET.roomId, ts:NET.ts, slots:NET.slots||[]}); m.my = G.ents.indexOf(me); runPut(JSON.stringify(m), JSON.stringify(packG(G))); return true; }catch(e){ console.error('save', e); return false; } }
+let runNote = '';
+function runInfo(){ const s = runGet(RUNK); if(!s) return null; let m = null; try{ m = JSON.parse(s); }catch(e){} if(!m || typeof m!=='object' || !['solo','host','net'].includes(m.kd) || !(Date.now()-m.at<(m.kd==='solo' ? 7*864e5 : 36e5)) || (m.kd!=='net' && !runGet(RUND))){ dropRun(); return null; } if(m.v!==GVER){ dropRun(); runNote = '게임이 업데이트되어 하던 판은 이어할 수 없습니다. 새로 시작해 주세요.'; return null; } return m; }
+function runCard(){ const m = runInfo(), note = runNote ? `<p class="note warn">${esc(runNote)}</p>` : ''; if(!m) return note; const s = Math.max(0, Math.floor((Date.now()-m.at)/60000)), t = m.t|0;
+  return note+`<div class="resume"><div><b>하던 판이 있습니다</b><small>${esc(m.n)} · ${Math.floor(t/60)}:${String(t%60).padStart(2, '0')} · ${m.kd==='net' ? esc(m.host)+'의 방' : '체력 '+(m.hp|0)+' · 처치 '+(m.k|0)}${m.kd==='host' ? ' · 내가 연 방' : ''} · ${s<1 ? '방금' : s<60 ? s+'분 전' : s<1440 ? Math.floor(s/60)+'시간 전' : Math.floor(s/1440)+'일 전'}</small></div><button type="button" id="runGo">이어하기</button><button type="button" class="sub" id="runDel">버리기</button></div>`; }
+function resumeRun(){ const m = runInfo(); if(!m){ veil(); return; } runNote = '';
+  if(m.kd!=='solo' && !NET.ok && !(m.kd==='host' && NET.note)){ runNote = '연결을 준비하는 중입니다. 잠시 뒤 다시 눌러 주세요.'; veil(); return; }
+  if(m.kd==='net'){ backJoin(m); return; }
+  try{ const g = unpackG(JSON.parse(runGet(RUND))), my = m.my|0, S = m.kd==='host' && Array.isArray(m.slots) ? m.slots : []; audioOn(); if(m.kd==='host' && NET.ok) hostRoom(m); else { roomReset(); lobbyLeave(); } useG(g, my); for(const q of S){ const e = G.ents[q.id]; if(e && !e.bot) e.bot = botOf(e); } if(NET.mode==='host') announce('play'); holdT = 3; }
+  catch(e){ console.error('resume', e); dropRun(); runNote = '저장된 판을 읽지 못했습니다. 새로 시작해 주세요.'; leaveRoom(); } }
+/* 손님: 끊긴 자리로 돌아간다. 방장이 지금 판 전체를 보내 준다 */
+function backJoin(m){ joinRoomId(m.room); NET.bk = m.tok; NET.bq = []; NET.hostName = String(m.host||'?').slice(0, 10); veil(); const room = NET.room, hi = () => { if(NET.room===room && NET.bk) netSend('hi', {name:P.name, bk:m.tok, ms:myMs(), tr:tierOf(P.rp).st}); }; hi(); room.onJoin(hi); setTimeout(hi, 2500); setTimeout(hi, 7000); setTimeout(() => { if(NET.room===room && NET.bk){ runNote = '방장을 찾지 못했습니다. 방장이 돌아온 뒤 다시 눌러 주세요.'; leaveRoom(); } }, 18000); }
+async function backLoad(d, peer, room){ if(!NET.bk || NET.room!==room) return; try{ if(typeof d!=='string'){ const b = d instanceof ArrayBuffer ? d : d.buffer ? d.slice() : new Uint8Array(Object.values(d)); d = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); } if(NET.room!==room) return; const q = JSON.parse(d), g = unpackG(q.g); for(const e of g.ents) e.name = String(e.name).slice(0, 10);
+    const Q = NET.bq||[]; NET.tok = NET.bk; NET.bk = ''; NET.bq = null; NET.hostPeer = peer; NET.sq = 0; NET.iq = 0; NET.off = null; NET.hist = []; if(g.ents[q.id|0]) g.ents[q.id|0].bot = null; useG(g, q.id|0); audioOn(); for(const [t, v] of Q) t==='ev' ? applyEv(v) : applyInv(v); netSend('bkok', {tok:NET.tok}, peer); saveRun(); big('다시 돌아왔습니다!'); }
+  catch(e){ console.error('back', e); if(NET.room===room){ runNote = '판을 이어받지 못했습니다. 다시 눌러 주세요.'; leaveRoom(); } } }
+/* 방장: 나갔던 손님에게 자리를 돌려준다. 준비될 때까지는 봇이 계속 움직인다 */
+async function backHost(d, peer){ const q = (NET.slots||[]).find(o => o.tok===d.bk), e = q && G ? G.ents[q.id] : null, no = why => netSend('no', {why, x:1}, peer); if(NET.peers[peer]!==undefined) return; if(!e || G.done || state==='room' || state==='home'){ no('이미 끝난 판입니다'); return; } if(!e.alive && (brOnly() || e.gone)){ no('캐릭터가 쓰러져서 이어할 수 없습니다'); return; }
+  for(const p in NET.peers) if(NET.peers[p]===q.id){ delete NET.peers[p]; NET.roster = NET.roster.filter(r => r.peer!==p); if(!e.bot) e.bot = botOf(e); }
+  NET.roster.push({peer, name:e.name, sp:e.sp|0, ch:e.ch|0, ms:cleanMs(d.ms), tr:stTier(d.tr).st, tm:0}); NET.peers[peer] = q.id; NET.link[peer] = {ack:0, v:{}, n:0, sk:G.ev.slice(), bk:1}; const room = NET.room, s = JSON.stringify({id:q.id, g:packG(G)}); let out = s; try{ if(window.CompressionStream) out = new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); }catch(x){ out = s; } if(NET.room===room && NET.peers[peer]===q.id) netSend('bk', out, peer); NET.sendRoster(); }
+function backOk(peer){ const id = NET.peers[peer], L = NET.link[peer]; if(id===undefined || !G || !L || !L.bk) return; L.bk = 0; const e = G.ents[id]; e.bot = null; Object.assign(e.I, {mx:0, my:0, fire:false, jump:false}); e.heal = 0; feed(e.name+' 돌아옴', e); voiceTeams(); announce(); }
+/* 잠시 멈춤 */
+let paused = false, holdT = 0;
+function pauseSet(on){ on = !!(on && state==='play' && G && !result); paused = on; const el = $('pause'); el.hidden = !on; if(!on) return; stickOff(); inp.fire = false; const n = NET.mode, L = canRun();
+  el.innerHTML = `<h2>${n==='solo' ? '잠시 멈춤' : '나가시겠습니까?'}</h2><p>${!L ? '나가면 처음 화면으로 돌아갑니다.' : n==='solo' ? '나가도 지금 상태가 저장됩니다. 처음 화면의 <b>이어하기</b>로 돌아올 수 있습니다.' : n==='host' ? '내가 연 방이라 나가면 손님도 함께 나가집니다. <b>이어하기</b>로 방을 다시 열면 손님도 이어하기로 돌아올 수 있습니다.' : '나간 동안 봇이 대신 움직입니다. 판이 끝나거나 쓰러지기 전에 <b>이어하기</b>로 돌아오면 됩니다.'}</p><div class="row2"><button type="button" id="pzGo">계속하기</button><button type="button" class="sub" id="pzOut">나가기</button></div>${n==='solo' ? '' : '<p class="note">이 창이 떠 있어도 게임은 계속됩니다.</p>'}`; }
+function exitRun(){ saveRun(); pauseSet(false); homeTab = 'play'; leaveRoom(); $('veil').scrollTop = 0; }
+document.addEventListener('visibilitychange', () => { if(document.hidden && canRun()){ saveRun(); if(NET.mode==='solo') pauseSet(true); } });
 /* ---------- 첫 판 안내: 움직이기, 줍기, 쏘기, 치료, 자기장을 직접 해 본다 ---------- */
 const TUTN = ['움직이기','총 줍기','쏘기','치료하기','자기장'];
 function startTut(){ stickOff(); roomReset(); lobbyLeave(); audioOn(); newGame(7, null, 98, 0, 0); const c = G.tc; me.x = c.x; me.y = c.y; me.w = [null, null, null, {k:'fist', ammo:1}]; me.cur = 3; me.med = 0; me.bag = 0; G.veh = []; G.trL = []; G.loot = []; for(const e of G.ents) if(e.bot){ e.gone = 1; e.alive = false; } G.tut = {s:0, x:c.x, y:c.y, d:0, lx:me.x, ly:me.y, t:0}; state = 'play'; last = 0; endAt = 0; inp.fire = false; inp.hold = null; inp.arm = 0; inp.png = 0; hudKey = ''; bagOpen = false; mapOpen = false; veil(); $('big').classList.remove('show'); G.say = []; tutShow(); }
@@ -3707,6 +3762,7 @@ function veil(){
     const ts = P.ts||1, k = kind(ts), tab = homeTab;
     v.innerHTML = `<div class="hd"><h2>라스트 <em>서클</em></h2><button type="button" class="rankchip" data-tab="mis" aria-label="내 티어 ${T.name}"><img alt="" src="${tierIcon(T.i, T.d)}"><span>${T.name}<small>${P.rp}점</small></span></button></div>
       <div class="tabs">${[['play','플레이'],['mis','임무'],['fr','친구'],['shop','꾸미기'],['help','도움말']].map(([t,n]) => `<button type="button" data-tab="${t}" class="${tab===t?'on':''}">${n}${t==='mis' && attInfo().can ? '<i class="new" title="받을 출석 보상이 있습니다"></i>' : ''}</button>`).join('')}</div>` + (tab==='play' ? `
+      ${runCard()}
       ${cards(ts)}
       ${k==='br' || k==='fs' ? size(ts)+eraBtns()+mapBtns() : k!=='tr' ? mapBtns() : mapBtns(1)+btns('날씨', [['맑음',0],['밤',1],[['안개','눈보라','모래바람','안개','화산재'][P.trM|0]||'안개',2],[['비','함박눈','회오리바람','비','불티'][P.trM|0]||'비',3]], 'trx', P.trX|0)+btns('시대', [['과거',1],['현대',0],['미래',2]], 'tre', P.trE|0)+'<p class="note">전설 무기까지 모든 무기와 탈것이 놓인 공터에서 표적을 쏘며 연습합니다. 시대는 훈련 중에도 왼쪽 위 버튼으로 바꿀 수 있습니다. 쓴 것은 다시 채워지고, 점수에는 영향이 없습니다.</p>'}
       ${k==='tr' ? '' : btns('봇 난이도', [['쉬움',0],['보통',1],['어려움',2]], 'diff', P.diff==null ? 1 : P.diff)}
@@ -3727,6 +3783,7 @@ function veil(){
       <div class="shop">${CHUTE.map(([n,col,c,q],i) => { const own = q ? (P.tmax|0)>=q : !c || (P.own||[]).includes('c'+i); return `<button type="button" data-chute="${i}" class="${(P.chute|0)===i?'on':own?'':'lock'}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${col};margin-right:5px"></span>낙하산 ${n}${own?'':q ? ' (티어 달성)' : ' '+c}</button>`; }).join('')}</div>
 ` : `
       <p><b>기본</b>: 비행기에서 맨손으로 뛰어내려 건물에서 총과 방탄복을 찾고, 좁혀 오는 자기장 안에서 마지막까지 살아남습니다. 지도에 마름모로 표시된 무기고에는 좋은 무기가 모여 있지만 그만큼 사람이 몰립니다. 금빛으로 빛나는 검을 휘두르면 검기가 날아갑니다. 전설 무기에 맞으면 속성 효과를 받습니다(불: 화상, 서리: 느려지다 얼어붙음, 번개: 감전과 연쇄, 달: 출혈, 바람: 밀려남, 대지: 발 묶임, 독: 중독, 빛: 눈부심과 위치 노출, 어둠: 체력을 빼앗기고 주는 피해가 줄어듦). 차와 건물도 불타거나 부식되어 내구도가 깎입니다. 전설 폭탄은 적을 빨아들인 뒤 크게 터집니다. 전설 무기는 보급 상자와 무기고, 그리고 섬 어딘가의 집에서 한 판에 4~5개쯤 나옵니다. 전설 총은 쏠 수 있는 발수가 정해져 있고, 다 쏘면 사라집니다. 나머지 총은 무한입니다. 처음에는 시간 여행으로 맞춰져 있어 한 판 안에서 과거, 현대, 미래로 넘어가고, 가진 총과 타고 있는 탈것도 그 시대 것으로 바뀝니다. 시간 역행은 거꾸로 미래에서 현대, 과거로 거슬러 갑니다. 과거, 현대, 미래 가운데 하나만 고르거나 랜덤으로 할 수도 있습니다.</p>
+      <p><b>나가기와 이어하기</b>: 판에서 나가기를 누르거나 게임을 닫아도, 처음 화면의 이어하기로 하던 판을 이어서 할 수 있습니다. 친구 방에서는 나간 동안 봇이 대신 움직입니다. 새 판을 시작하면 하던 판은 사라집니다.</p>
       <button type="button" class="sub" id="tutBtn">처음 안내 해 보기</button>
       <p><b>빠른 판</b>: 20명이 권총을 들고 좁은 곳에 내려 2분 안에 끝납니다. <b>무기 랜덤전</b>: 10명이 싸우며 처치할 때마다 무기가 바뀌고 체력 30을 회복합니다. 먼저 ${GGWIN}명을 처치하거나 4분 뒤 처치가 가장 많은 사람이 이깁니다. <b>보스 협동전</b>: 한 팀이 되어 화염룡, 흑철 헬기, 거신 로봇을 차례로 잡습니다. 쓰러져도 동료가 보스를 잡으면 다시 일어납니다.</p>
       <p><b>깜짝 이벤트</b>: 한 판에 두 번 일어납니다. 황금 보급은 전설 무기 두 자루가 든 상자이고, 유성우는 주황 원을 피하거나 지붕 아래로 들어가면 맞지 않습니다. 전설총 시간에는 30초 동안 모두가 전설총을 들고, 끝나면 원래 무기로 돌아옵니다.</p>
@@ -3742,6 +3799,7 @@ function veil(){
     roomList();
   } else if(state==='room'){
     const host = NET.mode==='host';
+    if(NET.bk){ v.innerHTML = `<h2>돌아가는 중</h2><p>${esc(NET.hostName)}의 방에서 하던 판을 불러오고 있습니다…</p><div class="row2"><button type="button" class="sub" id="leaveRoom">그만두기</button></div>`; return; }
     v.innerHTML = `<h2><em>${esc(NET.hostName)}</em>의 방</h2><p id="roomCount"></p>${host ? cards(NET.ts||1, 1)+(NET.ts>20 ? '' : size(NET.ts||1)+eraBtns())+mapBtns() : ''}
       ${NET.ts===99 ? btns('내 팀', [['1팀',0],['2팀',1]], 'tm', NET.tm|0) : ''}${NET.ts===1 || NET.ts===11 || NET.ts===96 || !NET.ts ? '' : `<div class="modes"><span>같은 편 음성 듣기</span><button type="button" id="voHear" class="${hear()?'on':''}">${hear()?'켬':'끔'}</button></div>`}
       ${bgBtn()}
@@ -3773,7 +3831,8 @@ addEventListener('keydown', ev=>{
   if(ev.ctrlKey||ev.metaKey||ev.altKey) return;
   const k = ev.key.length===1 ? ev.key.toLowerCase() : ev.key;
   if(ev.target && ev.target.tagName==='INPUT') return;
-  if(state!=='play'){ if((k==='Enter'||k===' ') && NET.mode==='solo' && state!=='room'){ ev.preventDefault(); go(); } return; }
+  if(state!=='play'){ if((k==='Enter'||k===' ') && NET.mode==='solo' && state!=='room'){ ev.preventDefault(); if(state==='home' && runInfo()) resumeRun(); else go(); } return; }
+  if(paused){ if(k==='Escape'){ ev.preventDefault(); pauseSet(false); } return; }
   if(RP && RP.t>.3 && (k===' ' || k==='Enter' || k==='Escape')){ ev.preventDefault(); repEnd(); return; }
   if('wasd'.includes(k)||k.startsWith('Arrow')){ keys[k] = 1; keyVec(); ev.preventDefault(); }
   else if(k==='1'||k==='2'||k==='3') selectSlot(+k-1);
@@ -3783,7 +3842,7 @@ addEventListener('keydown', ev=>{
   else if(k==='8') act('repair'); else if(k==='9') act('fuel'); else if(k==='m'){ mapOpen = !mapOpen; } else if(k==='z') act('emo', 0); else if(k==='x') act('emo', 1); else if(k==='c') act('emo', 2);
   else if(k==='5'||k==='6'||k==='7'||k==='0'){ const t = THR[k==='0' ? 3 : +k-5]; if(inp.hold===t) dropHold(); else holdThrow(t); }
   else if(k==='Tab'||k==='i'){ ev.preventDefault(); bagOpen = !bagOpen; hudKey = ''; }
-  else if(k==='Escape'){ bagOpen = false; hudKey = ''; }
+  else if(k==='Escape'){ if(bagOpen || mapOpen){ bagOpen = false; mapOpen = false; hudKey = ''; } else pauseSet(true); }
   else if(k==='e') useKey();
   else if(k==='r') act('rl');
   else if(k==='h') act('horn');
@@ -3825,7 +3884,7 @@ cv.addEventListener('contextmenu', ev=>ev.preventDefault());
 cv.addEventListener('wheel', ev=>{ if(state==='play') swapWeapon(); }, {passive:true});
 function muteLabel(){ const b = $('muteBtn'), off = audioOff(), t = P.mute ? '소리 꺼짐' : off ? '눌러서 소리 켜기' : '소리'; if(b.textContent!==t){ b.textContent = t; b.style.background = P.mute || off ? '#b5332a' : ''; b.style.color = P.mute || off ? '#fff' : ''; } }
 setInterval(muteLabel, 700);
-function go(){ if(P.ts!==98 && !P.games && !P.tut && !TESTNET){ startTut(); return; } stickOff(); roomReset(); lobbyLeave(); audioOn(); newGame(0, null, P.ts||1, pickEra(P.ts||1), pickMap(P.ts||1)); state = 'play'; last = 0; endAt = 0; inp.fire = false; inp.hold = null; inp.arm = 0; inp.png = 0; hudKey = ''; veil(); }
+function go(){ if(P.ts!==98 && !P.games && !P.tut && !TESTNET){ startTut(); return; } runNote = ''; if(P.ts!==98) dropRun(); stickOff(); roomReset(); lobbyLeave(); audioOn(); newGame(0, null, P.ts||1, pickEra(P.ts||1), pickMap(P.ts||1)); state = 'play'; last = 0; endAt = 0; inp.fire = false; inp.hold = null; inp.arm = 0; inp.png = 0; hudKey = ''; veil(); }
 /* 폰은 한 손가락이 화면에 닿아 있으면 둘째 손가락의 click을 보내지 않는다. 그래서 판에서는 손을 떼는 순간 직접 누른 것으로 친다 */
 const BT = new Map(); let tapAt = -9e9, tapKey = '';
 const btKey = b => b.id+'|'+JSON.stringify(b.dataset), slotOff = q => { clearTimeout(q.tm); if(q.sl) q.sl.classList.remove('hold'), delete q.sl.dataset.h; };
@@ -3852,6 +3911,7 @@ document.addEventListener('click', ev=>{
   else if(b.id==='mapBtn') mapOpen = !mapOpen;
   else if(b.id==='chatSend') chatSend();
   else if(b.id==='trEnd') leaveRoom(); else if(b.dataset.tre){ const n = +b.dataset.tre; if(state==='play' && G.tr){ if(n!==G.era) trEra(n); } else { P.trE = n; saveP(); veilKeep(); } }
+  else if(b.id==='exitBtn') pauseSet(true); else if(b.id==='pzGo') pauseSet(false); else if(b.id==='pzOut') exitRun(); else if(b.id==='runGo') resumeRun(); else if(b.id==='runDel'){ dropRun(); veil(); }
   else if(b.id==='cardBtn') cardShow(); else if(b.id==='cardSend') cardSend(); else if(b.id==='cardLink') cardLink(b);
   else if(b.id==='tutBtn') startTut(); else if(b.dataset.tut){ const g = b.dataset.tut==='go'; P.tut = 1; saveP(); if(g){ G.tut = null; if(P.ts===98) P.ts = P.sz||1; go(); } else leaveRoom(); }
   else if(b.id==='attBtn'){ audioOn(); attTake(); veil(); }
@@ -3875,11 +3935,13 @@ document.addEventListener('click', ev=>{
 
 document.addEventListener('keydown', ev => { if(ev.target.id==='chatIn' && ev.key==='Enter'){ ev.preventDefault(); chatSend(); } });
 document.addEventListener('input', ev => { if(ev.target.id==='nick'){ P.name = ev.target.value.replace(/\s+/g,' ').trim().slice(0,10) || '용사'; saveP(); } });
-addEventListener('pagehide', () => { if(NET.mode==='host') announce('gone'); if(NET.room) NET.room.leave(); });
+addEventListener('pagehide', () => { if(canRun()) saveRun(); if(NET.mode==='host') announce('gone'); if(NET.room) NET.room.leave(); });
 
 /* ---------- 시작 ---------- */
 let last = 0;
 function advance(real){
+  if(state==='play' && paused && NET.mode==='solo') return;
+  if(state==='play' && holdT>0 && real>0 && G){ const a = Math.ceil(holdT); holdT -= Math.min(real, .1); if(a!==Math.ceil(holdT) || a===3 && bigT<=0){ const n = Math.ceil(holdT); big(n>0 ? '이어하기! '+n : '시작!'); bigT = n>0 ? 1.4 : .7; } if(NET.mode==='host') netTick(real); return; }
   const running = state==='play' || (state==='over' && NET.mode==='host' && G && !G.done) || (state==='over' && NET.mode==='client');
   if(running && real>0){
     /* 느린 기기에서도 판이 느려지지 않게, 밀린 시간은 잘게 나눠 따라잡는다 */
