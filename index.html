@@ -129,7 +129,7 @@ button.slot:focus-visible,.bag button:focus-visible{outline:3px solid var(--text
 .stats b{display:block;font-family:var(--font-display);font-weight:400;font-size:24px;color:var(--text);font-variant-numeric:tabular-nums}
 .veil button{font:inherit;font-family:var(--font-display);font-size:22px;color:#fff;background:var(--mine);border:none;border-radius:8px;padding:11px 28px;cursor:pointer;align-self:flex-start}
 .veil button:focus-visible,.acts button:focus-visible{outline:3px solid var(--text);outline-offset:2px}
-@media (max-width:420px){ .veil h2{font-size:42px} }
+@media (max-width:420px){ .veil h2{font-size:min(42px,9.6vw);white-space:nowrap} .ladder{flex-wrap:nowrap;gap:2px} .ladder span{flex:1 1 0;min-width:0;font-size:10.5px} .ladder img{width:32px;height:32px} }
 @media (max-width:760px){ .br{left:10px;right:10px;bottom:10px} .eq{width:100%} .eq .slot{flex:1 1 0;min-width:0;padding:4px 6px;overflow:hidden} button.slot{font-size:12px} button.slot span{font-size:14px} #thrBtn{margin-left:0} .bl{left:12px;bottom:70px;width:40vw} .br .acts{flex-wrap:wrap;justify-content:flex-end;max-width:52vw} }
 @media (max-width:600px){ .tc{left:12px;top:50px;transform:none} .tl .feed{margin-top:36px} .big{font-size:24px;width:94vw;white-space:normal;text-align:center} }
 .slot.hl{min-width:46px;padding:3px 6px;text-align:center;position:relative} .slot.hl img{display:block;width:28px;height:28px;margin:0 auto -1px} .slot.hl .key{position:absolute;left:5px;top:2px;margin:0} .slot.hl.run{border-color:#7dff9a}
@@ -348,6 +348,7 @@ const TIERS = [['아이언',0],['브론즈',100],['실버',220],['골드',360],[
 /* ---------- 전적 (이 브라우저에 남는다) ---------- */
 let P = {rp:0, games:0, wins:0, best:0, name:''};
 try{ const v = JSON.parse(localStorage.getItem('lastcircle')); if(v && typeof v.rp==='number') P = v; }catch(e){}
+if(P.tmax!==undefined) P.tmax = Math.max(0, Math.min(6, P.tmax|0));
 if(!P.name) P.name = '용사'+Math.floor(100+Math.random()*900);
 const SKIN = [['군인',0],['요원',150],['파랑',150],['갈색',300],['노장',300],['로봇',500],['생존자',500],['초록',800],['마스터',0,6]];
 const CHUTE = [['흰색','#f3efe2',0],['주황','#ff7a1a',100],['파랑','#5b8def',150],['초록','#63c66a',150],['보라','#b06ad6',250],['검정','#2a2f35',400],['골드','#f0b429',0,3],['플래티넘','#35c2aa',0,4],['다이아','#4f9bff',0,5],['마스터','#b445ff',0,6]];
@@ -1441,7 +1442,7 @@ function damage(e, d, by){
   if(by && by!==e && by.sf && sfOn(by, 10)) d *= .75;
   if(e.helm) d *= 1-HELM[e.helm];
   dmgNum(by, e, e.id, d, e.ar>0 ? 1 : 0);
-  if(by && by!==e && G.kw){ e.kw = G.kw; e.kwb = by.id; }   /* 어떤 총에 맞았는지 적어 두었다가 숙련도에 쓴다 */
+  if(by && by!==e){ if(G.kw){ e.kw = G.kw; e.kwb = by.id; } else if(by.veh && !by.seat) e.kw = 0; }   /* 어떤 총에 맞았는지 적어 두었다가 숙련도에 쓴다 */
   if(e.ar>0){ const a = Math.min(e.ar, d*.6); e.ar -= a; d -= a; }
   e.hp -= d; e.hurt = .12;
   if(G.lk && lel(G.lk)===8 && by && by!==e && by.alive && !by.down){ by.hp = Math.min(100, by.hp+18); const ev = {k:'drn', x:Math.round(e.x), y:Math.round(e.y), e:by.id, i:G.lk}; if(NET.mode==='host') G.ev.push(ev); playEv(ev); }   /* 어둠: 맞힐 때마다 체력을 빼앗는다 */
@@ -1542,7 +1543,7 @@ function doAct(e, k, i){
   if(!e || !e.alive || e.bot) return;
   if(k==='ping'){ if(e.pg==null) e.pg = 1; if(e.pg<=0){ tell(e, 'big:핑은 '+Math.ceil(Math.max(1, e.pgT-G.t))+'초 뒤에 다시 쓸 수 있습니다'); return; } if(!(i>0)) return; const x = Math.min(WORLD, Math.floor(i/16384)), y = Math.min(WORLD, i%16384); e.pg--; if(e.pg===0) e.pgT = G.t+3; sfx('ping', x, y, e); return; }   /* 고른 자리를 찍는다. 한 번 쓰면 3초 쉰다 */
   if(k==='horn'){ const v = e.veh ? G.veh[e.veh-1] : null; if(!v || v.drv!==e.id || VEH[v.k].fixed || VEH[v.k].fly || G.t-(v.hnT||-9)<.45) return; v.hnT = G.t; sfx('horn:'+v.k, v.x, v.y, e); return; }
-  if(k==='emo'){ const ev = {k:'emo', x:0, y:0, e:e.id, i:i|0}; if(NET.mode==='host') G.ev.push(ev); playEv(ev); return; }
+  if(k==='emo'){ if(!EMO[i]) return; const ev = {k:'emo', x:0, y:0, e:e.id, i:i|0}; if(NET.mode==='host') G.ev.push(ev); playEv(ev); return; }
   if(e.down) return;
   if(e.veh && k!=='veh' && k!=='horn' && !(e.seat===2 && (k==='sel' || k==='swap' || k==='rl' || HEAL[k])) && !(USE[k] && USE[k].kit)) return;
   if(k==='sel'){ if(!e.w[i] || i===e.cur || i>2) return; e.cur = i; e.rl = 0; e.heal = 0; e.cd = Math.max(e.cd, .1); tell(e, 'sw'); }
@@ -1647,7 +1648,7 @@ function hostRoom(){
   const rm = NET.room = openRoom('r'+NET.roomId);
   NET.ts = P.ts===98 ? P.sz||1 : P.ts||1;
   const roster = NET.sendRoster = () => netSend('ro', {host:P.name, tr:tierOf(P.rp).st, ms:myMs(), list:NET.roster.map(r=>({n:r.name, tm:r.tm|0, tr:r.tr|0, ms:r.ms})), htm:NET.tm|0, st:state==='room'?'open':'play', ts:NET.ts, er:eraSel(), mp:P.map==null ? 9 : P.map});
-  rm.on('hi', (d, peer) => { if(state!=='room' || NET.roster.find(r=>r.peer===peer)) { roster(); return; } if(NET.roster.length+1>=MAXH){ netSend('no', {why:'방이 가득 찼습니다'}, peer); return; }
+  rm.on('hi', (d, peer) => { if(!d) return; if(state!=='room' || NET.roster.find(r=>r.peer===peer)) { roster(); return; } if(NET.roster.length+1>=MAXH){ netSend('no', {why:'방이 가득 찼습니다'}, peer); return; }
     NET.roster.push({peer, name:String(d && d.name || '손님').slice(0,10), sp:Math.max(0, Math.min(8, d.sp|0)), ch:Math.max(0, Math.min(CHUTE.length-1, d.ch|0)), ms:cleanMs(d.ms), tr:stTier(d.tr).st, tm:0}); roster(); roomView(); announce(); });
   rm.on('set', (d, peer) => { const r = NET.roster.find(r=>r.peer===peer); if(!r || !d || state!=='room') return; r.tm = d.tm ? 1 : 0; roster(); roomView(); });
   rm.onJoin(() => roster());
@@ -1657,7 +1658,7 @@ function hostRoom(){
     roster(); roomView(); announce(); });
   netOn(rm, 'in', (d, peer) => { const id = NET.peers[peer]; if(id===undefined || !G || !d) return; const L = NET.link[peer] || (NET.link[peer] = {ack:0, v:{}, n:0}), I = G.ents[id].I; if(d.j) I.jump = true; if((d.q|0)<=L.ack) return; L.ack = d.q|0; L.at = performance.now(); I.mx = Math.max(-1, Math.min(1, +d.mx||0)); I.my = Math.max(-1, Math.min(1, +d.my||0)); I.a = +d.a||0; I.fire = !!d.f; });
   rm.on('ch', d => chatAdd(d));
-  rm.on('act', (d, peer) => { const id = NET.peers[peer]; if(id===undefined || !G || !d) return; doAct(G.ents[id], String(d.k), d.i|0); });
+  rm.on('act', (d, peer) => { const id = NET.peers[peer]; if(id===undefined || !G || !d || !/^[a-z]{1,9}$/.test(d.k)) return; doAct(G.ents[id], d.k, d.i|0); });
   state = 'room'; veil(); announce();
 }
 function joinRoomId(id){
@@ -1837,6 +1838,7 @@ function botRescue(e){ const b = e.bot; let q = null, bd = 1e9, near = 0; for(co
   else b.res = null; return q; }
 /* 쓰러진 봇은 가까운 동료 쪽으로 기어간다 */
 function botCrawl(e, dt){ let m = null, bd = 900; for(const o of G.ents) if(upMate(o, e) && !o.veh){ const d = Math.hypot(o.x-e.x, o.y-e.y); if(d<bd){ bd = d; m = o; } } if(!m || bd<44) return; const w = via(e, m), d = Math.hypot(w.x-e.x, w.y-e.y)||1; e.a += angDiff(e.a, Math.atan2(w.y-e.y, w.x-e.x))*Math.min(1, dt*4); moveEnt(e, (w.x-e.x)/d*42*dt, (w.y-e.y)/d*42*dt); }
+function escDir(e, b){ let best = -1, ba = 0; const o = R()*TAU; for(let i=0;i<14;i++){ const a = o+i*TAU/14, c = Math.cos(a), n = Math.sin(a); let l = 0; while(l<240 && !blocked(e.x+c*(l+14), e.y+n*(l+14), ER-1)) l += 14; const v = l*(.55+R()*.45); if(v>best){ best = v; ba = a; } } b.escX = Math.cos(ba); b.escY = Math.sin(ba); b.escT = G.t+.7+R()*.9; }
 function botStep(e, dt){
   const b = e.bot, z = G.zone;
   if(G.zb && e.team){ zbBot(e, dt); return; }
@@ -1869,7 +1871,7 @@ function botStep(e, dt){
       let best = null, bd = 1500;
       for(const L of G.loot){
         const want = L.t==='med' ? e.hp<70 : L.t==='band' ? e.hp<60 : L.t==='drink' ? e.hp<65 && !(e.drkT>0) : L.t==='pill' ? e.hp<65 && !(e.pilT>0) : L.t==='ar' ? e.ar<ARCAP[L.lv||1] : L.t==='helm' ? e.helm<L.lv : L.t==='gren' || L.t==='smoke' ? e.cur!==3 && e[USE[L.t].f]<1 : L.t!=='w' ? false : (!e.w[0] || !e.w[1] || WPN[L.k].rank > Math.min(WPN[e.w[0].k].rank, WPN[e.w[1].k].rank));
-        if(!want || Math.hypot(L.x-z.nx, L.y-z.ny) > Math.max(z.nr, 120)) continue;
+        if(!want || b.bad && G.t<b.bad.t && Math.hypot(L.x-b.bad.x, L.y-b.bad.y)<50 || Math.hypot(L.x-z.nx, L.y-z.ny) > Math.max(z.nr, 120)) continue;
         const d = Math.hypot(L.x-e.x, L.y-e.y); if(d<bd){ bd = d; best = L; }
       }
       if(best) b.goal = {x:best.x, y:best.y};
@@ -1890,7 +1892,7 @@ function botStep(e, dt){
     b.err = Math.max(-.27, Math.min(.27, b.err*.97 + (R()-.5)*dt*3.4));
     const la = W.melee ? ang : leadAng(e, t, W.spd); e.a += angDiff(e.a, la+b.err*G.be)*Math.min(1, dt*9);
     if(b.st<=0){ b.st = .7+R()*1.2; b.sd = -b.sd; }
-    const ideal = W.melee ? 24 : W.range<300 ? 130 : W.range>850 ? 430 : 250, rad = d>ideal+40 ? 1 : d<ideal-40 ? -1 : 0;
+    const ideal = W.melee ? 24 : W.range<300 ? 130 : W.range>850 ? 430 : 250, rad = d>(W.melee && e.cur!==3 ? W.range*.68 : ideal+40) ? 1 : d<ideal-40 ? -1 : 0;
     mx = Math.cos(ang)*rad + Math.cos(ang+Math.PI/2)*b.sd*.8; my = Math.sin(ang)*rad + Math.sin(ang+Math.PI/2)*b.sd*.8;
     if(out && b.goal){ mx = gdx/gd; my = gdy/gd; }
     if(b.react<=0 && d<(W.wave ? W.wave[2]*.7 : W.range*.85) && Math.abs(angDiff(e.a, la))<.3) fire(e);
@@ -1900,6 +1902,9 @@ function botStep(e, dt){
   }
   if(b.res){ const q = b.res; if(!q.down || !q.alive){ b.res = null; b.goal = null; } else { b.cov = null; if(Math.hypot(q.x-e.x, q.y-e.y)>30){ const w = via(e, q), d = Math.hypot(w.x-e.x, w.y-e.y)||1; mx = (w.x-e.x)/d; my = (w.y-e.y)/d; } else mx = my = 0; } }
   if(b.cov && G.t<b.covE && !out){ const dx = b.cov.x-e.x, dy = b.cov.y-e.y, d = Math.hypot(dx,dy); if(d>10){ mx = dx/d; my = dy/d; } else mx = my = 0; } else b.cov = null;   /* 장전 중이거나 다쳤으면 엄폐물 뒤로 */
+  /* 바위 틈이나 가구 사이에서 헤매면: 트인 쪽으로 잠시 빠져나오고, 되풀이되면 그 목적지를 버린다 */
+  if(!tgt && !b.cov && b.goal && mx*mx+my*my>1e-4){ if(b.pgX===undefined){ b.pgX = e.x; b.pgY = e.y; b.pgT = G.t; } else if(G.t-b.pgT>2.6){ if(Math.hypot(e.x-b.pgX, e.y-b.pgY)<46){ b.stk = (b.stk||0)+1; escDir(e, b); if(b.stk>2 && !b.res){ b.bad = {x:b.goal.x, y:b.goal.y, t:G.t+25}; b.goal = null; b.stk = 0; } } else b.stk = 0; b.pgX = e.x; b.pgY = e.y; b.pgT = G.t; } } else b.pgX = undefined;
+  if(b.escT>G.t){ mx = b.escX; my = b.escY; b.sideT = 0; }
   const m = Math.hypot(mx,my);
   if(m>.01){
     mx /= m; my /= m;
@@ -3013,9 +3018,11 @@ function novaArt(x, y, z){ const n = G.era|0, C = FXC[NFX[n]]; cx.save(); cx.tra
   cx.restore(); }
 function novaBoom(x, y){ const fx = NFX[G.era|0], C = FXC[fx], n = far(x, y), Q = legCut(); snd('leg:b1', n); if(n>.1) G.shake = Math.max(G.shake, 28*n); if(!legNear(x, y)) return; lfxAdd({k:'orb', x, y, r:300, fx, d:.55}); lfxAdd({k:'star', x, y, r:260, fx, d:.5}); if(G.era===1){ lfxAdd({k:'fire', x, y, r:150, fx, d:1.3}); lfxAdd({k:'rock', x, y, r:210, fx, d:1}); } else { lfxAdd({k:'pillar', x, y, r:120, fx, d:.95}); lfxAdd({k:'arcs', x, y, r:260, fx, d:.6}); } if(G.era===1) lfxAdd({k:'twist', x, y, r:120, fx, d:1.4}); if(G.era===1) lfxAdd({k:'burn', x, y, r:130, fx, d:2.4, g:1}); for(const [r,t] of [[330,0],[250,-.08],[170,-.16]]) G.rings.push({x, y, t, r}); for(let i=0;i<80*Q;i++){ const st = i%2; legP(x, y, Math.random()*TAU, 120+Math.random()*(st ? 1000 : 420), .3+Math.random()*.7, C[i%3], st ? 3.6 : 5+Math.random()*9, st ? {st:1} : null); } }
 /* 시간이 지나며 사라지는 이펙트. g=1은 바닥에 깔린다 */
+/* 흑색 화약 연기 덩이는 네 가지를 한 번만 그려 두고 크기와 방향만 바꿔 쓴다 */
+const SMKS = []; function smokeSpr(v){ if(SMKS[v]) return SMKS[v]; const c = SMKS[v] = document.createElement('canvas'); c.width = c.height = 160; const g = c.getContext('2d'), m = cx; cx = g; try{ for(let i=0;i<15;i++){ const h = hsh(i, v*7+3), k = hsh(v*5+1, i); let x, y, r; if(v===3){ const a = i*2.4, d = 52*Math.sqrt(h); x = 80+Math.cos(a)*d; y = 80+Math.sin(a)*d; r = 20+k*13; } else { const u = i/14; x = 24+u*98; y = 80+(k-.5)*(24+u*62); r = 11+u*17+h*6; } puffAt(x, y, r, i%3===2 ? '#b9b2a4' : i%3 ? '#efeae0' : '#d9d3c6', .72, i*2); } }finally{ cx = m; } return c; }
 function legFx(g){ if(!G.lfx.length) return; cx.save(); cx.lineCap = 'round'; for(const q of G.lfx){ if((q.g|0)!==g || q.t<0) continue; const C = FXC[q.fx], f = Math.max(0, Math.min(1, q.t/q.d)), o = 1-f, eo = 1-o*o*o; cx.save(); const k = q.k;
     if(k==='futs' || k==='futh') futDraw(q, C, f, o, eo);
-    else if(k==='bsmk'){ const n = SCQ>.5 ? 9 : 5; for(let i=0;i<n;i++){ const h = hsh(i, q.s), d = q.r*(.35+1.5*h)*eo, a = q.a+(hsh(q.s, i)-.5)*(q.w||.9)*(1.2-h*.5); puffAt(q.x+Math.cos(a)*d+f*9, q.y+Math.sin(a)*d-f*13, q.r*(.2+.3*eo)*(.7+.6*hsh(i+3, q.s)), i%3===2 ? '#b9b2a4' : i%3 ? '#efeae0' : '#d9d3c6', o*(f<.08 ? f/.08 : 1)*.62, i*2+f*1.4); } }
+    else if(k==='bsmk'){ const z = q.r*(.75+1.75*eo), wide = (q.w||.9)>3; cx.translate(q.x+f*9, q.y-f*13); cx.rotate(q.a+(wide ? q.s+f*.5 : 0)); cx.globalAlpha = o*(f<.08 ? f/.08 : 1)*.95; const im = smokeSpr(wide ? 3 : (q.s|0)%3); if(wide) cx.drawImage(im, -z, -z, z*2, z*2); else cx.drawImage(im, -z*.28, -z*.62, z*1.5, z*1.24); }
     else if(k==='rcoil'){ cx.translate(q.x, q.y); cx.rotate(q.a); for(let i=0;i<5;i++){ const u = f*1.5-i*.11; if(u<=0 || u>=1) continue; cx.globalAlpha = (1-u)*.95; cx.strokeStyle = i%2 ? '#fff' : q.c; cx.lineWidth = 3*(1-u)+.6; cx.beginPath(); cx.ellipse(14+i*24, 0, 4+u*4, 9+u*20, 0, 0, TAU); cx.stroke(); } }
     else if(k==='jet') jet(q, fip(q.fx)); else if(k==='flare') flare(q, fip(q.fx), f); else if(k==='fburst') fburst(q, fip(q.fx), f);
     else if(k==='orb'){ lglow(q.x, q.y, q.r*(.6+.8*eo), C[2], .9*o); lglow(q.x, q.y, q.r*(.35+.5*eo), C[1], o); }
@@ -3085,7 +3092,7 @@ const MUZ = {pistol:.75, deagle:1.15, uzi:.75, smg:.85, shotgun:1.5, auto:1.35, 
 /* 과거는 흑색 화약의 긴 불길, 현대는 짧고 날카로운 섬광, 미래는 총마다 다른 에너지 방출이다 */
 function muzzle(x, y, W, k){ const b = W.b||k, z = (MUZ[b]||1)*(.85+Math.random()*.3), wide = b==='shotgun' || b==='auto'; cx.save(); cx.translate(x, y); if(W.era===1) flamePuff(z, wide, k, W.leg ? FXC[W.fx] : null); else if(W.era===2 && W.leg){ const C = FXC[W.fx]; lglow(8*z, 0, 28*z, C[0], .8); cx.globalAlpha = .95; ngon(9*z, 0, 14*z, 6, G.t*20, C[0], 2.6); ngon(9*z, 0, 7*z, 6, -G.t*20, C[1], 0, C[1]); } else if(W.era===2) energyVent(z, W, k, b); else gasFlash(z, wide, W, b, k); cx.restore(); }
 function flamePuff(z, wide, k, F){ const P = F ? [F[1],F[0],F[0],F[2]] : ['#fff2c0','#ffc04a','#f0791f','#a8431a']; lglow(16*z, 0, 44*z, F ? F[0] : '#ff9a2e', .55);
-  for(let L=0;L<2;L++) for(let i=0;i<8;i++){ const u = i/7, w = (wide ? 15 : 8)*u*z; puffAt((5+u*42)*z, (Math.random()-.5)*w*2, (L ? 5 : 9.5)*(1.15-u*.55)*z, P[L ? (u<.6 ? 0 : 1) : u<.35 ? 1 : u<.75 ? 2 : 3], L ? .95 : .85, Math.random()*6); }
+  for(let L=0;L<2;L++) for(let i=0;i<8;i+=SCQ>.5 ? 1 : 2){ const u = i/7, w = (wide ? 15 : 8)*u*z; puffAt((5+u*42)*z, (Math.random()-.5)*w*2, (L ? 5 : 9.5)*(1.15-u*.55)*z, P[L ? (u<.6 ? 0 : 1) : u<.35 ? 1 : u<.75 ? 2 : 3], L ? .95 : .85, Math.random()*6); }
   cx.globalAlpha = 1; for(let i=0;i<(wide ? 7 : 4);i++){ const a = (Math.random()-.5)*(wide ? 1.1 : .7), d = (24+Math.random()*34)*z; dot(cx, Math.cos(a)*d, Math.sin(a)*d, 1.6+Math.random()*1.4, F ? F[i%2] : i%2 ? '#ffe9a0' : '#ff9a2e'); }
   if(k==='flint' || k==='musket'){ const q = k==='musket' ? -40 : -21; lglow(q, -4, 22, '#ffb24a', .9); for(let i=0;i<4;i++) puffAt(q+(Math.random()-.5)*8, -7-i*3.4, 6-i, P[i<2 ? 0 : 1], .95, i); } }   /* 부싯돌이 불접시에 불을 붙이는 섬광 */
 function gasFlash(z, wide, W, b, k){ const C = W.fx ? FXC[W.fx] : ['#ffdf8a','#ffffff','#ff9a3a']; cx.globalAlpha = .26; dot(cx, 8*z, 0, 22*z, C[2]); cx.globalAlpha = .95;
