@@ -743,7 +743,7 @@ function worldStep(dt){
   for(const m of G.mines.slice()){ if(G.t < m.arm) continue; for(const v of G.veh){ if(v.dead || v.drv<0 || ally(G.ents[v.drv], G.ents[m.o]) || VEH[v.k].water || VEH[v.k].fly) continue; if(Math.hypot(v.x-m.x, v.y-m.y) < VEH[v.k].r+6){ G.ev.push({k:'mine-', id:m.id}); if(NET.mode!=='host') G.ev.length = 0; G.mines.splice(G.mines.indexOf(m),1); explode(m.x, m.y, G.ents[m.o], 160); break; } } }
   /* 보급 상자 */
   if(G.supT.length && G.t>=G.supT[0]){ G.supT.shift(); const z = G.zone; for(let q=0;q<40;q++){ const a = R()*TAU, r = R()*z.nr*.6, x = z.nx+Math.cos(a)*r, y = z.ny+Math.sin(a)*r; if(x<200||y<200||x>WORLD-200||y>WORLD-200||blocked(x,y,50)||houseAt(x,y,40)||inWater(x,y)) continue; G.supL.push({x, y, t:9}); sfx('sup', x, y); break; } }
-  for(const d of G.supL){ d.t -= dt; if(d.t<=0){ const o = (q) => ({x:d.x+Math.cos(q)*38, y:d.y+Math.sin(q)*38}); let q = 0; const leg = R()<.35; if(leg) sfx('legsup', d.x, d.y);
+  for(const d of G.supL){ d.t -= dt; if(d.t<=0){ const o = (q) => ({x:d.x+Math.cos(q)*38, y:d.y+Math.sin(q)*38}); let q = 0; const leg = R()<.5; if(leg) sfx('legsup', d.x, d.y);
     for(const it of [{t:'w', k:'rpg', ammo:1}, leg ? {t:'w', k:LEGS[Math.floor(R()*LEGS.length)]} : {t:'w', k:['ak','lmg','sniper'][Math.floor(R()*3)], at:7}, {t:'call', v:R()<.35?'tank':'apc'}, {t:'ar', lv:R()<.5?3:2}, {t:'helm', lv:R()<.4?3:2}, {t:'med'}, {t:'bag', lv:R()<.5?3:2}, {t:'med'}, {t:'gren'}, R()<.35 ? {t:'nova'} : {t:'mine'}]){ if(it.k && it.k!=='rpg') it.ammo = WPN[it.k].melee ? 1 : Math.round(WPN[it.k].mag*(WPN[it.k].leg ? 1 : 1.5)); lootAdd(Object.assign(o(q), it)); q += TAU/10; } } }
   G.supL = G.supL.filter(d=>d.t>0);
   /* 포격 구역 */
@@ -950,14 +950,14 @@ function genWorld(humans, lean){
   /* 무기고: 이름난 지역 몇 곳에 판마다 다르게 선다. 좋은 무기가 모여 있지만 지도에 보여서 사람이 몰린다 */
   const legAt = p => { const k = LEGS[Math.floor(R()*LEGS.length)]; G.loot.push({x:p.x, y:p.y, t:'w', k, ammo:WPN[k].mag}); };
   if(lean && R()<.5) for(let q=0;q<60;q++){ const h = G.houses[Math.floor(R()*G.houses.length)], x = h.x+h.w*(.25+R()*.5), y = h.y+h.h*(.25+R()*.5); if(h.poor || blocked(x,y,18)) continue; G.loot.push({x, y, t:'nova'}); break; }
-  if(lean){ let m = R()<.35 ? 1 : 0; for(let q=0;q<60 && m;q++){ const h = G.houses[Math.floor(R()*G.houses.length)], x = h.x+h.w*(.25+R()*.5), y = h.y+h.h*(.25+R()*.5); if(h.poor || blocked(x,y,18)) continue; legAt({x, y}); m--; } }   /* 섬 어딘가의 집에 전설 무기: 세 판에 한 번쯤 */
-  let legLeft = R()<.6 ? 1 : 0;   /* 무기고 전설 무기는 한 판에 많아야 한 자루 */
+  if(lean){ let m = 1; for(let q=0;q<200 && m;q++){ const h = G.houses[Math.floor(R()*G.houses.length)], x = h.x+h.w*(.25+R()*.5), y = h.y+h.h*(.25+R()*.5); if(h.poor || blocked(x,y,18)) continue; legAt({x, y}); m--; } }   /* 섬 어딘가의 집에 전설 무기 한 자루 */
+  let legLeft = 2;   /* 무기고 전설 무기는 한 판에 두 자루, 어느 무기고인지는 판마다 다르다 */
   if(lean){ const B = G.bio.filter(b=>b.name).map(b=>({b, q:R()})).sort((a,b)=>a.q-b.q), n = 4+Math.floor(R()*3);
     for(let ps=0;ps<2;ps++) for(const {b} of B){ if(G.caches.length>=n) break; let p = null; for(let k=0;k<90 && !p;k++){ const a = R()*TAU, r = Math.sqrt(R())*b.r*.85, x = b.x+Math.cos(a)*r, y = b.y+Math.sin(a)*r; if(x<300 || y<300 || x>WORLD-300 || y>WORLD-300 || riverD(x,y)<300 || houseAt(x,y,150) || G.roads.some(([u,z])=>dseg(x,y,u,z)<155) || G.fields.some(q=>x>q.x-120 && x<q.x+q.w+120 && y>q.y-120 && y<q.y+q.h+120) || G.caches.some(c=>Math.hypot(c.x-x, c.y-y)<900)) continue; p = {x, y}; }
       if(!p) continue; const out = o => Math.hypot(o.x-p.x, o.y-p.y)>185; G.circ = G.circ.filter(out); G.trees = G.trees.filter(out); G.rect = G.rect.filter(r => r.wall || r.x>p.x+130 || r.x+r.w<p.x-130 || r.y>p.y+130 || r.y+r.h<p.y-130);
       G.caches.push({x:p.x, y:p.y}); const at = (x, y) => ({x:p.x+x, y:p.y+y});
       G.rect.push({x:p.x-92, y:p.y-88, w:62, h:48}, {x:p.x+34, y:p.y+42, w:60, h:46});
-      gunOf(at(-34, 0), POOL.high); gunOf(at(8, 0), POOL.high); gun(at(50, 0)); if(legLeft && R()<.35){ legAt(at(8, -48)); legLeft = 0; } else if(R()<.4) gunOf(at(8, -48), POOL.high);
+      gunOf(at(-34, 0), POOL.high); gunOf(at(8, 0), POOL.high); gun(at(50, 0)); if(legLeft && (R()<.45 || n-G.caches.length<legLeft)){ legAt(at(8, -48)); legLeft--; } else if(R()<.4) gunOf(at(8, -48), POOL.high);
       G.loot.push(Object.assign(at(-58, 44), {t:'ar', lv:R()<.35 ? 3 : 2}), Object.assign(at(-14, 46), {t:'helm', lv:R()<.35 ? 3 : 2}), Object.assign(at(56, -48), {t:R()<.5 ? 'gren' : 'med'})); } }
   /* 비행기: 섬을 가로지른다. 모두 맨손으로 타고 있다가 원하는 곳에서 뛰어내린다 */
   const ha = R()*TAU, hc = {x:WORLD/2+(R()-.5)*1800, y:WORLD/2+(R()-.5)*1800}, hl = WORLD*.62, hsp = 560;
@@ -2736,7 +2736,7 @@ function veil(){
       <div class="shop">${SKIN.map(([n,c],i) => { const own = !c || (P.own||[]).includes('s'+i); return `<button type="button" data-skin="${i}" class="${(P.skin|0)===i?'on':own?'':'lock'}">${n}${own?'':' '+c}</button>`; }).join('')}</div>
       <div class="shop">${CHUTE.map(([n,col,c],i) => { const own = !c || (P.own||[]).includes('c'+i); return `<button type="button" data-chute="${i}" class="${(P.chute|0)===i?'on':own?'':'lock'}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${col};margin-right:5px"></span>낙하산 ${n}${own?'':' '+c}</button>`; }).join('')}</div>
 ` : `
-      <p><b>기본</b>: 비행기에서 맨손으로 뛰어내려 건물에서 총과 방탄복을 찾고, 좁혀 오는 자기장 안에서 마지막까지 살아남습니다. 지도에 마름모로 표시된 무기고에는 좋은 무기가 모여 있지만 그만큼 사람이 몰립니다. 금빛으로 빛나는 검을 휘두르면 검기가 날아갑니다. 전설 무기에 맞으면 속성 효과를 받습니다(불: 화상, 서리: 느려지다 얼어붙음, 번개: 감전과 연쇄, 달: 출혈, 바람: 밀려남, 대지: 발 묶임, 독: 중독, 사자: 위치 노출). 전설 폭탄은 적을 빨아들인 뒤 크게 터집니다. 전설 무기는 보급 상자와 무기고, 그리고 섬 어딘가의 집에서 드물게 나옵니다. 판마다 과거, 현대, 미래 가운데 하나로 열려 총과 탈것이 바뀝니다. 시대를 시간 여행으로 고르면 한 판 안에서 과거, 현대, 미래로 넘어가고, 가진 총과 타고 있는 탈것도 그 시대 것으로 바뀝니다.</p>
+      <p><b>기본</b>: 비행기에서 맨손으로 뛰어내려 건물에서 총과 방탄복을 찾고, 좁혀 오는 자기장 안에서 마지막까지 살아남습니다. 지도에 마름모로 표시된 무기고에는 좋은 무기가 모여 있지만 그만큼 사람이 몰립니다. 금빛으로 빛나는 검을 휘두르면 검기가 날아갑니다. 전설 무기에 맞으면 속성 효과를 받습니다(불: 화상, 서리: 느려지다 얼어붙음, 번개: 감전과 연쇄, 달: 출혈, 바람: 밀려남, 대지: 발 묶임, 독: 중독, 사자: 위치 노출). 전설 폭탄은 적을 빨아들인 뒤 크게 터집니다. 전설 무기는 보급 상자와 무기고, 그리고 섬 어딘가의 집에서 한 판에 4~5개쯤 나옵니다. 판마다 과거, 현대, 미래 가운데 하나로 열려 총과 탈것이 바뀝니다. 시대를 시간 여행으로 고르면 한 판 안에서 과거, 현대, 미래로 넘어가고, 가진 총과 타고 있는 탈것도 그 시대 것으로 바뀝니다.</p>
       <p><b>거점 점령전</b>: 거점 A~E에 서 있으면 우리 편 것이 됩니다. 가진 거점만큼 점수가 오르고 ${CQWIN}점을 먼저 얻으면 이깁니다.</p>
       <p><b>좀비 생존</b>: 모두 한편이 되어 ${ZWAVES}번의 습격을 버팁니다. 쓰러진 동료 바로 옆에 4초 서 있으면 일어나고, 습격을 막을 때마다 보급이 떨어집니다.</p>
       <p class="note">벽은 총알을 막고 창문(하늘색)으로만 쏠 수 있습니다. 포와 로켓은 벽과 바위, 나무, 상자를 부수고(큰 바위는 두 발), 여러 발 맞은 건물은 무너집니다. 탱크는 로켓포나 다른 포로 잡습니다. 군사 기지와 창고 단지에는 고정 대포가 있어 누구나 올라가 쏠 수 있습니다.</p>
