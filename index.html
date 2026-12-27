@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>ERAFALL</title>
-<meta name="claude:search" content="ERAFALL(이라폴)은 브라우저에서 바로 하는 한국어 탑다운 배틀로얄 슈팅 게임입니다. 쉰 명이 섬에 뛰어내려 총과 방탄복, 구급상자를 줍고, 과거와 현대와 미래로 시대가 바뀌는 자기장 안에서 마지막 한 명이 되면 이깁니다. 모험, 무한의 탑, 보스 협동전, 좀비 생존, 거점 점령전도 있습니다. 순위와 처치 수에 따라 티어가 바뀝니다. 키보드와 마우스, 또는 터치 조이스틱 두 개로 조작합니다. 배틀로얄, 탑뷰 슈터, 서바이벌, io 게임. 예전 이름은 Clash of Eras, 라스트 서클입니다.">
+<title>CENTURYFALL</title>
+<meta name="claude:search" content="CENTURYFALL(센추리폴)은 브라우저에서 바로 하는 한국어 탑다운 배틀로얄 슈팅 게임입니다. 쉰 명이 섬에 뛰어내려 총과 방탄복, 구급상자를 줍고, 과거와 현대와 미래로 시대가 바뀌는 자기장 안에서 마지막 한 명이 되면 이깁니다. 모험, 무한의 탑, 보스 협동전, 좀비 생존, 거점 점령전도 있습니다. 순위와 처치 수에 따라 티어가 바뀝니다. 키보드와 마우스, 또는 터치 조이스틱 두 개로 조작합니다. 배틀로얄, 탑뷰 슈터, 서바이벌, io 게임. 예전 이름은 ERAFALL, Clash of Eras, 라스트 서클입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -189,9 +189,9 @@ button.slot:focus-visible,.bag button:focus-visible{outline:3px solid var(--text
 @media (max-width:760px){ .eq .slot.hl{flex:.5 1 0;min-width:34px;padding:2px 3px} .slot.hl img{width:25px;height:25px} button.slot.hl span{font-size:12.5px} }
 @media (max-height:430px){ .bag{top:60px;max-height:calc(100% - 130px)} }
 .veil .lks{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px} .veil .lks button{align-self:stretch;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 4px 9px;border-radius:14px;border:2px solid color-mix(in srgb,var(--g) 45%,transparent);background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--g) 26%,#141a30),#0b1020 78%);color:#fff;font-family:var(--font-body);font-size:13px} .veil .lks button.on{border-color:var(--g);box-shadow:0 0 20px -3px var(--g)} .lks img{width:100%;max-width:130px;aspect-ratio:1} .lks b{font-family:var(--font-display);font-weight:400;font-size:17px} .lks small{font-size:12px;color:#d5dde8} .lks .lock img{filter:saturate(.75) brightness(.72)} .lks .on small{color:#ffe39a}
-.veil h2.logo{white-space:nowrap;letter-spacing:.02em;font-size:46px;min-width:0}
-@media (max-width:900px){ .veil h2.logo{font-size:36px!important} }
-@media (max-width:480px){ .veil h2.logo{font-size:clamp(28px,9.4vw,38px)!important} }
+.veil h2.logo{white-space:nowrap;letter-spacing:.01em;font-size:38px;min-width:0}
+@media (max-width:900px){ .veil h2.logo{font-size:28px!important} }
+@media (max-width:480px){ .veil h2.logo{font-size:clamp(20px,6.3vw,29px)!important} }
 /* 판 화면: 체력바는 무기 칸과 겹치면 늘 그 위로 올라간다(--blb, --tpb는 hudFit이 잰다) */
 @media (orientation:portrait){ .tch .tip{bottom:auto!important;top:166px} } @media (orientation:landscape) and (max-height:520px){ .tch .tip{bottom:auto!important;top:56px} } .hud.bl{bottom:var(--blb,14px)} .tip{bottom:var(--tpb,74px)!important} .hud.bl small{line-height:1.25}
 @media (max-width:760px),(max-height:430px){ .hud.bl .bar.hp{height:14px} .hud .slot{min-height:44px} }
@@ -952,7 +952,7 @@ function setupCq(humans){
   G.score = [0, 0]; G.supT = [60,150,240,330]; G.heli.t = G.heli.T+9;
   const n = [0, 0]; G.ents.forEach((e,i) => { const hu = humans[i]; if(!e.bot){ e.team = hu && hu.tm ? 1 : 0; n[e.team]++; e.cls = 'std'; } });
   for(const e of G.ents){ if(e.bot){ e.team = n[0]<25 ? 0 : 1; n[e.team]++; e.cls = CLK[Math.floor(R()*CLK.length)]; } e.air = 0; e.pt = 0; const p = baseSpot(e.team); e.x = p.x; e.y = p.y; e.a = p.x>cx0 ? Math.PI : 0; e.I.a = e.a; kit(e); }
-  for(const t of [0,1]) for(const k of ['tank','ifv','apc','jeep','jeep','heli','moto','moto','gunp']){ const p = baseSpot(t); if(!G.veh.some(v=>Math.hypot(v.x-p.x, v.y-p.y)<120)) G.veh.push({id:G.veh.length, k, x:p.x, y:p.y, a:t ? Math.PI : 0, ta:t ? Math.PI : 0, hp:VEH[k].hp, drv:-1, gn:-1, cd:0, dead:0, sp:0, fuel:100}); }
+  for(const t of [0,1]) for(const k of ['tank','ifv','apc','jeep','jeep','heli','moto','moto','gunp']){ const p = VEH[k].fixed && gunSpot(G.base[t].x, G.base[t].y) || baseSpot(t); if(!G.veh.some(v=>Math.hypot(v.x-p.x, v.y-p.y)<120)) G.veh.push({id:G.veh.length, k, x:p.x, y:p.y, a:t ? Math.PI : 0, ta:t ? Math.PI : 0, hp:VEH[k].hp, drv:-1, gn:-1, cd:0, dead:0, sp:0, fuel:100}); }
 }
 /* ---------- 훈련장: 넓은 공터에 모든 무기·탈것·표적을 늘어놓는다. 쓰거나 부순 것은 다시 채워진다 ---------- */
 function setupTr(){
@@ -1055,9 +1055,12 @@ function cqStep(dt){
   G.cqT = (G.cqT||0)+dt; if(G.cqT>=1){ G.cqT -= 1; for(const c of G.cp) if(c.own>=0) G.score[c.own]++; }
   if(!G.done && (G.score[0]>=CQWIN || G.score[1]>=CQWIN || G.t>540)){ const w = G.score[0]>=G.score[1] ? 0 : 1; for(const e of G.ents){ e.rank = e.team===w ? 1 : 2; e.dt = G.t; } G.done = true; }
 }
+function gunSpot(cx0, cy0){ for(let q=0;q<320;q++){ const w = 1100+Math.min(900, q*6), m = q<200 ? 200 : q<270 ? 160 : 120, x = cx0+(R()-.5)*w, y = cy0+(R()-.5)*w; if(x<200 || y<200 || x>WORLD-200 || y>WORLD-200) continue;
+  if(blocked(x,y,60) || houseAt(x,y,m) || inWater(x,y) || G.veh.some(v => Math.hypot(v.x-x, v.y-y)<140) || G.houses.some(h => h.doors.some(d => Math.hypot(d.x+d.w/2-x, d.y+d.h/2-y)<m+80))) continue; return {x, y}; } return null; }
 function genVeh(){
   G.veh = [];
-  const put = (k, t) => { for(let q=0;q<60;q++){ const x = t.x+(R()-.5)*1100, y = t.y+(R()-.5)*1100; if(x<200||y<200||x>WORLD-200||y>WORLD-200) continue;
+  const put = (k, t) => { if(VEH[k].fixed){ const p = gunSpot(t.x, t.y); if(p) G.veh.push({id:G.veh.length, k, x:p.x, y:p.y, a:R()*TAU, ta:0, hp:VEH[k].hp, drv:-1, gn:-1, cd:0, dead:0, sp:0, fuel:100}); return; }
+    for(let q=0;q<60;q++){ const x = t.x+(R()-.5)*1100, y = t.y+(R()-.5)*1100; if(x<200||y<200||x>WORLD-200||y>WORLD-200) continue;
     if(!blocked(x,y,60) && !houseAt(x,y,60) && !inWater(x,y) && !G.veh.some(v=>Math.hypot(v.x-x,v.y-y)<140)){ G.veh.push({id:G.veh.length, k, x, y, a:R()*TAU, ta:0, hp:VEH[k].hp, drv:-1, gn:-1, cd:0, dead:0, sp:0, fuel:100}); return; } } };
   G.towns.forEach((t,i) => { if(t.kind==='m'){ put('tank', t); put('ifv', t); put('apc', t); } else if(t.kind==='w'){ put(i===8 || i===21 ? 'ifv' : 'apc', t); if(R()<.6) put('truck', t); } else if(t.kind==='f'){ if(R()<.7) put('truck', t); if(R()<.4) put('jeep', t); } else if(R()<.65) put(['sedan','jeep','buggy','sedan'][Math.floor(R()*4)], t);
     if(t.kind!=='m' && R()<.36) put('moto', t); if(t.kind!=='m' && R()<.42) put('bike', t); });
@@ -4863,14 +4866,14 @@ async function makeCard(){ const r = result, T = tierOf(P.rp), W = 1080, H = 108
   const bg = g.createLinearGradient(0, 0, W, H), hot = r.rank===1; bg.addColorStop(0, hot ? '#4a2410' : '#17222c'); bg.addColorStop(1, '#0d1318'); g.fillStyle = bg; g.fillRect(0, 0, W, H); const sh = shots.length ? await load1(shots[shots.length-1]) : null, ic = await load1(tierIcon(T.i, T.d));
   if(sh){ const k = Math.max(W/sh.width, 620/sh.height), w = sh.width*k, h = sh.height*k; g.save(); g.beginPath(); g.rect(0, 0, W, 620); g.clip(); g.drawImage(sh, (W-w)/2, (620-h)/2, w, h); g.restore(); const s = g.createLinearGradient(0, 120, 0, 620); s.addColorStop(0, 'rgba(13,19,24,.15)'); s.addColorStop(1, 'rgba(13,19,24,1)'); g.fillStyle = s; g.fillRect(0, 0, W, 622); }
   else { g.strokeStyle = 'rgba(255,122,26,.35)'; g.lineWidth = 5; for(const q of [180, 290, 410]){ g.beginPath(); g.arc(W/2, 330, q, 0, TAU); g.stroke(); } }
-  g.textAlign = 'left'; g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 16; F(54); g.fillStyle = '#fff'; g.fillText('ERA', 60, 104); const w0 = g.measureText('ERA').width; g.fillStyle = '#ff7a1a'; g.fillText('FALL', 60+w0, 104); F(30, 1); g.textAlign = 'right'; g.fillStyle = '#dfe6ea'; g.fillText(modeName()+' · '+MAPS[G.bi|0], W-60, 98);
+  g.textAlign = 'left'; g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 16; F(54); g.fillStyle = '#fff'; g.fillText('CENTURY', 60, 104); const w0 = g.measureText('CENTURY').width; g.fillStyle = '#ff7a1a'; g.fillText('FALL', 60+w0, 104); F(30, 1); g.textAlign = 'right'; g.fillStyle = '#dfe6ea'; g.fillText(modeName()+' · '+MAPS[G.bi|0], W-60, 98);
   g.textAlign = 'center'; const t = resTitle(); let fs = 230; F(fs); while(g.measureText(t).width>W-120){ fs -= 10; F(fs); } g.fillStyle = hot ? '#ffd35a' : '#fff'; g.fillText(t, W/2, 600); F(46, 1); g.fillStyle = '#ffb27a'; g.fillText(P.name, W/2, 372); g.shadowBlur = 0;
   const B = [[r.kills+'', G.zb ? '좀비 처치' : '처치'], [Math.floor(r.t/60)+':'+String(Math.floor(r.t%60)).padStart(2, '0'), '시간'], [T.name, '티어']]; B.forEach(([a, b], i) => { const x = 60+i*325; boxy(g, x, 665, 310, 210, 20, 'rgba(255,255,255,.07)', 'rgba(255,255,255,.16)', 2); g.textAlign = 'center'; if(i===2 && ic){ g.drawImage(ic, x+105, 676, 100, 100); let q = 44; F(q); while(g.measureText(a).width>280){ q -= 3; F(q); } g.fillStyle = '#fff'; g.fillText(a, x+155, 818); } else { F(88); g.fillStyle = '#fff'; g.fillText(a, x+155, 785); } F(28, 1); g.fillStyle = '#9fb0ba'; g.fillText(b, x+155, 855); });
   g.textAlign = 'center'; F(36, 1); g.fillStyle = '#fff'; g.fillText('같이 한 판 하실래요?', W/2, 958); F(30, 1); g.fillStyle = '#ff9a4a'; g.fillText(LINK.replace('https://', '').replace(/\/$/, ''), W/2, 1012); return c; }
 const modeName = () => G.wr ? '주간 특별전 · '+wkOf().n : G.gg ? '무기 랜덤전' : G.av ? '모험' : G.tw ? '무한의 탑' : G.bc ? '보스 협동전 '+bcLv()+'단계' : G.zb ? '좀비 생존' : G.cq ? '거점 점령전' : G.fast ? '빠른 판' : '서바이벌';
-async function cardShow(){ const box = $('card'), r = result; if(!box || box.dataset.on) return; box.dataset.on = 1; box.innerHTML = '<p class="note">카드를 만드는 중입니다…</p>'; const c = await makeCard(), blob = await new Promise(k => c.toBlob(k, 'image/png')); if(result!==r || !$('card')) return; const file = new File([blob], 'erafall.png', {type:'image/png'}), can = !!(navigator.canShare && navigator.canShare({files:[file]})); if(CARD) URL.revokeObjectURL(CARD.url); CARD = {file, url:URL.createObjectURL(blob)};
-  $('card').innerHTML = `<img src="${CARD.url}" alt="결과 카드: ${esc(resTitle())}, ${r.kills}처치"><div class="row2">${can ? '<button type="button" id="cardSend">보내기</button>' : ''}<a class="sub" id="cardSave" href="${CARD.url}" download="erafall.png">그림 저장</a><button type="button" class="sub" id="cardLink">링크 복사</button></div><p class="note">${can ? '보내기를 누르면 카카오톡 같은 앱을 고를 수 있습니다.' : '그림을 저장한 뒤 메신저에 붙이면 됩니다.'} 저장이 안 되면 그림을 길게 누르세요.</p>`; }
-function cardSend(){ if(CARD) navigator.share({files:[CARD.file], text:'ERAFALL '+resTitle()+' '+result.kills+'처치! 같이 해요 '+LINK}).catch(()=>{}); }
+async function cardShow(){ const box = $('card'), r = result; if(!box || box.dataset.on) return; box.dataset.on = 1; box.innerHTML = '<p class="note">카드를 만드는 중입니다…</p>'; const c = await makeCard(), blob = await new Promise(k => c.toBlob(k, 'image/png')); if(result!==r || !$('card')) return; const file = new File([blob], 'centuryfall.png', {type:'image/png'}), can = !!(navigator.canShare && navigator.canShare({files:[file]})); if(CARD) URL.revokeObjectURL(CARD.url); CARD = {file, url:URL.createObjectURL(blob)};
+  $('card').innerHTML = `<img src="${CARD.url}" alt="결과 카드: ${esc(resTitle())}, ${r.kills}처치"><div class="row2">${can ? '<button type="button" id="cardSend">보내기</button>' : ''}<a class="sub" id="cardSave" href="${CARD.url}" download="centuryfall.png">그림 저장</a><button type="button" class="sub" id="cardLink">링크 복사</button></div><p class="note">${can ? '보내기를 누르면 카카오톡 같은 앱을 고를 수 있습니다.' : '그림을 저장한 뒤 메신저에 붙이면 됩니다.'} 저장이 안 되면 그림을 길게 누르세요.</p>`; }
+function cardSend(){ if(CARD) navigator.share({files:[CARD.file], text:'CENTURYFALL '+resTitle()+' '+result.kills+'처치! 같이 해요 '+LINK}).catch(()=>{}); }
 function cardLink(b){ const ok = () => b.textContent = '복사했습니다', no = () => { b.outerHTML = '<input readonly value="'+LINK+'" onfocus="this.select()">'; }; try{ navigator.clipboard.writeText(LINK).then(ok, no); }catch(e){ no(); } }
 let homeTab = 'play';
 /* 대기실에서 항목을 바꿔도 쓰던 채팅은 남긴다 */
@@ -4955,7 +4958,7 @@ const mic = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${MIC[k]}
 const SKIMG = {}; function skImg(i){ if(!artReady) return ''; if(SKIMG[i]) return SKIMG[i]; const q = ATLAS.C[SPR[i]].stand, c = document.createElement('canvas'); c.width = 96; c.height = 96; const g = c.getContext('2d'); g.translate(48, 48); g.rotate(-Math.PI/2); g.drawImage(IMG.chars, q[0], q[1], q[2], q[3], -q[2], -q[3], q[2]*2, q[3]*2); if(SKIN[i][3]) g.drawImage(skinTop(SKIN[i][3]-1), -64, -64, 128, 128); else if(SKIN[i][2]>6) g.drawImage(tierTop(SKIN[i][2]-7), -64, -64, 128, 128); try{ return SKIMG[i] = c.toDataURL(); }catch(e){ return ''; } }
 /* 처음 온 사람은 아이디부터 정한다. 정한 아이디는 바꾸기 전까지 이 기기에 남는다 */
 const nmNeed = () => !P.nmOk && state==='home' && (!TESTNET || /[?&]nm=1/.test(location.search));
-function nmView(v){ if($('nmIn')) return; v.className = 'veil lob'; v.innerHTML = `<h2 class="logo">ERA<em>FALL</em></h2><p style="font-size:19px;font-weight:700;margin:22px 0 4px"><label for="nmIn">게임에서 쓸 아이디를 정해 주세요</label></p><div class="row2"><input id="nmIn" maxlength="10" placeholder="10글자까지" autocomplete="off" spellcheck="false" enterkeyhint="done" style="font-size:20px;padding:11px 14px;width:min(260px,100%)"></div><p class="note" id="nmMsg" role="status">다른 사람 화면에서 이 아이디로 보입니다. 다음부터는 묻지 않고, 바꾸고 싶으면 <b>장비</b> 탭 맨 위에서 바꾸면 됩니다.</p><div class="row2 go"><button type="button" id="nmGo">이 아이디로 시작</button></div>`; v.scrollTop = 0; }
+function nmView(v){ if($('nmIn')) return; v.className = 'veil lob'; v.innerHTML = `<h2 class="logo">CENTURY<em>FALL</em></h2><p style="font-size:19px;font-weight:700;margin:22px 0 4px"><label for="nmIn">게임에서 쓸 아이디를 정해 주세요</label></p><div class="row2"><input id="nmIn" maxlength="10" placeholder="10글자까지" autocomplete="off" spellcheck="false" enterkeyhint="done" style="font-size:20px;padding:11px 14px;width:min(260px,100%)"></div><p class="note" id="nmMsg" role="status">다른 사람 화면에서 이 아이디로 보입니다. 다음부터는 묻지 않고, 바꾸고 싶으면 <b>장비</b> 탭 맨 위에서 바꾸면 됩니다.</p><div class="row2 go"><button type="button" id="nmGo">이 아이디로 시작</button></div>`; v.scrollTop = 0; }
 function nmSet(){ const el = $('nmIn'); if(!el) return; const t = nmClean(el.value); if(!t){ $('nmMsg').textContent = '아이디를 한 글자 이상 입력해 주세요.'; el.focus(); return; } P.name = t; P.nmOk = 1; saveP(); el.remove(); newGame(); veil(); }
 function veil(){ tipHide();  lobShow();
   const v = $('veil'), T = tierOf(P.rp);
@@ -4973,7 +4976,7 @@ function veil(){ tipHide();  lobShow();
   if(nmNeed()){ nmView(v); return; }
   if(state==='home'){
     if(isWk(P.ts)) P.ts = wkNow(); const ts = P.ts||1, k = kind(ts), tab = homeTab;
-    v.innerHTML = `<div class="hd"><h2 class="logo">ERA<em>FALL</em></h2><button type="button" class="rankchip" data-tab="mis" aria-label="내 티어 ${T.name}"><img alt="" src="${tierIcon(T.i, T.d)}"><span>${T.name}<small>${P.rp}점</small></span></button></div>
+    v.innerHTML = `<div class="hd"><h2 class="logo">CENTURY<em>FALL</em></h2><button type="button" class="rankchip" data-tab="mis" aria-label="내 티어 ${T.name}"><img alt="" src="${tierIcon(T.i, T.d)}"><span>${T.name}<small>${P.rp}점</small></span></button></div>
       <div class="tabs">${[['play','플레이'],['mis','임무'],['fr','친구'],['shop','장비'],['help','도움말']].map(([t,n]) => `<button type="button" data-tab="${t}" class="${tab===t || tab==='dex' && t==='mis' ?'on':''}">${n}${t==='fr' && SOC.req.some(q=>q.k==='fq') ? '<i class="new" title="받은 친구 신청이 있습니다"></i>' : ''}${t==='mis' && attInfo().can ? '<i class="new" title="받을 출석 보상이 있습니다"></i>' : ''}</button>`).join('')}</div>` + (tab==='play' ? `
       ${runCard()}
       ${cards(ts)}
