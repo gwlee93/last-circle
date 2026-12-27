@@ -193,7 +193,7 @@ button.slot:focus-visible,.bag button:focus-visible{outline:3px solid var(--text
 @media (max-width:900px){ .veil h2.logo{font-size:24px!important} }
 @media (max-width:480px){ .veil h2.logo{font-size:clamp(20px,6.6vw,27px)!important} }
 /* 판 화면: 체력바는 무기 칸과 겹치면 늘 그 위로 올라간다(--blb, --tpb는 hudFit이 잰다) */
-.hud.bl{bottom:var(--blb,14px)} .tip{bottom:var(--tpb,74px)!important} .hud.bl small{line-height:1.25}
+@media (orientation:portrait){ .tch .tip{bottom:auto!important;top:166px} } @media (orientation:landscape) and (max-height:520px){ .tch .tip{bottom:auto!important;top:56px} } .hud.bl{bottom:var(--blb,14px)} .tip{bottom:var(--tpb,74px)!important} .hud.bl small{line-height:1.25}
 @media (max-width:760px),(max-height:430px){ .hud.bl .bar.hp{height:14px} .hud .slot{min-height:44px} }
 @media (max-width:600px){ .hud .eq{flex-wrap:wrap} .hud .eq::after{content:'';order:-1;flex:0 0 100%;height:0;margin-top:-5px} .hud .eq .slot{flex:1 1 calc(25% - 5px)} .hud .eq .slot.hl{order:-1;flex:0 0 50px;min-height:40px} .hud.bl{width:44vw} }
 .game::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 75% at 50% 48%,rgba(255,232,190,.07) 0%,rgba(255,232,190,0) 50%,rgba(10,12,36,.12) 80%,rgba(10,12,36,.32) 100%)}
@@ -2283,26 +2283,54 @@ function fxStep(dt){ tipStep(dt); xtraFx(dt); for(const e of G.ents) if(e.bg>0 &
   G.feed = G.feed.filter(f=>f.life>0);
   G.shake = Math.max(0, G.shake-dt*30); G.flash = Math.max(0, G.flash-dt);
 }
+/* ---------- 쉬운 조작: 늘 보이는 스틱과 발사 버튼, 자동 발사, 스페이스 간편 사격 ---------- */
+const kOf = ev => { const c = ev.code||''; if(!/^[\x20-\x7e]$/.test(ev.key||'')){ let m = /^Key([A-Z])$/.exec(c); if(m) return m[1].toLowerCase(); m = /^Digit(\d)$/.exec(c); if(m) return m[1]; } return ev.key && ev.key.length===1 ? ev.key.toLowerCase() : ev.key; };   /* 한글 입력 상태에서도 자판 위치로 알아듣는다 */
+const mAim = () => inp.mouse && (inp.fire || performance.now()-(inp.mAt||0)<6000);   /* 마우스를 한동안 안 쓰면 키보드만으로 하는 것으로 본다 */
+if(P.af==null) P.af = (P.games||0)<15 ? 1 : 0;   /* 새로 시작한 사람은 켜 두고, 익숙한 사람은 하던 대로 */
+const KE = matchMedia('(pointer:coarse)').matches ? '' : 'E · '; let TCHON = matchMedia('(pointer:coarse)').matches;
+/* 버튼 자리: [왼쪽 스틱 x,y, 발사 x,y] */
+function ctlPos(){ const up = ch>cw; return up ? [82, ch-238, cw-76, ch-240] : [104, ch-138, cw-150, ch-152]; }
+function onFireBtn(x, y){ const q = ctlPos(); return TCHON && Math.hypot(x-q[2], y-q[3])<56; }
+/* 눈에 보이는 적인가: 나무 아래와 연막 속은 버튼이 대신 찾아 주지 않는다 */
+function eyeOk(x, y){ if(smoked(me.x, me.y, x, y)) return false; const d2 = (x-me.x)**2+(y-me.y)**2; if(d2>110*110) for(const t of G.trees) if(Math.abs(t.x-x)<t.r && Math.abs(t.y-y)<t.r && (t.x-x)**2+(t.y-y)**2<(t.r*.8)**2 && (me.x-t.x)**2+(me.y-t.y)**2>t.r*t.r) return false; return true; }
+/* 자동 발사: 쏠 수 있는 거리에 적이 보이고 조금 지나면 스스로 쏜다. 전설 무기는 아껴야 하므로 뺀다 */
+function autoFire(){ const w = me.w[me.cur], W = w && WPN[w.k], now = performance.now(); if(!P.af || !TCHON || !W || W.leg || W.ex || me.veh || me.down || me.air || !me.alive || me.heal>0 || me.rl>0 || sticks.R || (G.tut && G.tut.s!==5) || !(w.ammo>0 || W.melee)){ inp.afT = 0; return null; }
+  if(now-(inp.afC||0)>90 || !inp.afT){ inp.afC = now; const q = {}; const a = tapAim(q, W.melee ? W.range+16 : W.range*.82); if(!q.hit){ inp.afT = 0; return null; } inp.afA = a; if(!inp.afT) inp.afT = now; } return now-inp.afT>260 ? inp.afA : null; }
+function drawCtl(){ if(state!=='play' || !me.alive || mapOpen || RP || result) return;
+  const q = ctlPos(), on = me.air!==2, tx = (t, x, y, s) => { cx.font = "700 "+s+"px 'Noto Sans KR',sans-serif"; cx.textAlign = 'center'; cx.lineWidth = 3; cx.strokeStyle = 'rgba(0,0,0,.6)'; cx.fillStyle = '#fff'; cx.strokeText(t, x, y); cx.fillText(t, x, y); };
+  cx.save(); const al = cx.textAlign;
+  if(TCHON && on){ const nw = P.games<5 || G.tut, k = performance.now()/1000, gl = s => G.tut && G.tut.s===s ? .5+.5*Math.sin(k*6) : 0;
+    if(!sticks.L){ const [x, y] = q, g = gl(0); cx.globalAlpha = nw ? .85 : .5; cx.fillStyle = 'rgba(12,18,26,.34)'; cx.strokeStyle = g ? `rgba(255,207,90,${.5+g*.5})` : 'rgba(255,255,255,.55)'; cx.lineWidth = g ? 4 : 2; cx.beginPath(); cx.arc(x, y, 46, 0, TAU); cx.fill(); cx.stroke();
+      cx.fillStyle = 'rgba(255,255,255,.75)'; for(let i=0;i<4;i++){ const a = i*TAU/4, c = Math.cos(a), s = Math.sin(a); cx.beginPath(); cx.moveTo(x+c*38, y+s*38); cx.lineTo(x+c*29-s*7, y+s*29+c*7); cx.lineTo(x+c*29+s*7, y+s*29-c*7); cx.fill(); }
+      const o = G.tut && G.tut.s===0 ? Math.max(0, Math.sin(k*3))*16 : 0; cx.fillStyle = 'rgba(255,255,255,.5)'; cx.beginPath(); cx.arc(x+o, y, 17, 0, TAU); cx.fill(); if(nw) tx('끌어서 이동', x, y+64, 13); }
+    if(!me.air && !inp.hold){ const [, , x, y] = q, s = sticks.R, dn = s && s.btn, g = gl(2), melee = (WPN[(me.w[me.cur]||{}).k]||{}).melee; if(!s || dn){ cx.globalAlpha = dn ? 1 : nw ? .9 : .62; cx.fillStyle = dn ? 'rgba(255,122,26,.75)' : 'rgba(190,70,20,.42)'; cx.strokeStyle = g ? `rgba(255,207,90,${.5+g*.5})` : 'rgba(255,190,140,.9)'; cx.lineWidth = g ? 5 : 2.5; cx.beginPath(); cx.arc(x, y, dn ? 36 : 39, 0, TAU); cx.fill(); cx.stroke();
+      cx.strokeStyle = '#fff'; cx.lineWidth = 3; cx.beginPath(); cx.arc(x, y, 12, 0, TAU); for(let i=0;i<4;i++){ const a = i*TAU/4; cx.moveTo(x+Math.cos(a)*7, y+Math.sin(a)*7); cx.lineTo(x+Math.cos(a)*20, y+Math.sin(a)*20); } cx.stroke(); if(nw && !dn) tx(melee ? '눌러서 공격' : '눌러서 발사', x, y+57, 13); } }
+  } else if(!TCHON && !me.air && !G.tut && P.games<4){ if(!G.kh) G.kh = G.t; const t = G.t-G.kh; if(t<40){ cx.globalAlpha = Math.min(1, (40-t)/3); const L = [['W A S D · 방향키', '이동'], ['마우스', '조준'], ['왼쪽 클릭', '발사'], ['스페이스', '가까운 적에게 자동 조준 발사']]; cx.font = "700 14px 'Noto Sans KR',sans-serif"; const W0 = L.map(r => [cx.measureText(r[0]).width+16, cx.measureText(r[1]).width+22]), w = W0.reduce((s, r) => s+r[0]+r[1], 0)+8; let x = cw/2-w/2; const y = ch-122; if(w<cw-20){ cx.fillStyle = 'rgba(12,18,26,.78)'; cx.beginPath(); cx.roundRect(x-6, y-20, w+8, 40, 10); cx.fill(); cx.textAlign = 'left'; cx.textBaseline = 'middle'; L.forEach((r, i) => { cx.fillStyle = '#ffcf5a'; cx.beginPath(); cx.roundRect(x+2, y-12, W0[i][0]-4, 24, 6); cx.fill(); cx.fillStyle = '#1a2028'; cx.fillText(r[0], x+8, y+1); x += W0[i][0]; cx.fillStyle = '#fff'; cx.fillText(r[1], x+6, y+1); x += W0[i][1]; }); } } }
+  cx.textAlign = al; cx.restore(); }
+const afRow = () => TCHON ? `<div class="modes"><span>자동 발사</span><button type="button" id="afBtn" class="${P.af ? 'on' : ''}">${P.af ? '켬' : '끔'}</button></div>` : '';
 /* 폰: 오른쪽을 끌지 않고 톡 누르면 한 번, 누르고 있으면 계속 쏜다. 끌면 그때부터 손가락 쪽을 겨눈다 */
-function tapFire(){ const s = sticks.R, now = performance.now(); if(s){ inp.tapU = 0; const m = Math.hypot(inp.ax||0, inp.ay||0); if(m>.45){ s.tf = 0; return false; } if(!s.tf && s.mx<.16 && now-s.t>130) s.tf = 1; return !!s.tf; }
+function tapFire(){ const s = sticks.R, now = performance.now(); if(s){ inp.tapU = 0; const m = Math.hypot(inp.ax||0, inp.ay||0); if(m>.45){ s.tf = 0; return false; } if(!s.tf && (s.btn || s.mx<.16 && now-s.t>130)) s.tf = 1; return !!s.tf; }
   if(!(inp.tapU>now)) return false; if(!inp.tapA && !(me.cd>0)) inp.tapA = now; return !inp.tapA || now-inp.tapA<120; }
 /* 겨눌 곳: 보이는 가장 가까운 적(보는 쪽을 조금 더 친다), 없으면 움직이는 쪽, 서 있으면 보던 쪽 */
-function tapAim(){ const W = WPN[me.w[me.cur].k], z = G.zm||zoom, rng = W.melee ? Math.max(150, W.range) : W.range; let best = 1e9, a = Math.hypot(inp.mx, inp.my)>.2 ? Math.atan2(inp.my, inp.mx) : me.I.a; const f = me.I.a, see = (x, y, r) => { const dx = x-me.x, dy = y-me.y, d = Math.hypot(dx, dy)-r; if(d>rng || Math.abs(dx)>cw/2/z+r || Math.abs(dy)>ch/2/z+r) return; const q = Math.atan2(dy, dx), v = d*(1+.35*Math.abs(angDiff(f, q))); if(v<best && los(me.x, me.y, x, y)){ best = v; a = q; } };
-  for(const o of G.ents) if(o.alive && o!==me && !o.air && !o.down && !ally(o, me)) see(o.x, o.y, 0); if(G.boss && G.boss.alive) see(G.boss.x, G.boss.y, 60); return a; }
+function tapAim(q, mr){ const W = WPN[me.w[me.cur].k], z = G.zm||zoom, rng = mr || (W.melee ? Math.max(150, W.range) : W.range); let best = 1e9, a = Math.hypot(inp.mx, inp.my)>.2 ? Math.atan2(inp.my, inp.mx) : me.I.a; const f = me.I.a, see = (x, y, r) => { const dx = x-me.x, dy = y-me.y, d = Math.hypot(dx, dy)-r; if(d>rng || Math.abs(dx)>cw/2/z+r || Math.abs(dy)>ch/2/z+r) return; const q = Math.atan2(dy, dx), v = d*(1+.35*Math.abs(angDiff(f, q))); if(v<best && los(me.x, me.y, x, y) && (r || eyeOk(x, y))){ best = v; a = q; } };
+  for(const o of G.ents) if(o.alive && o!==me && !o.air && !o.down && !ally(o, me)) see(o.x, o.y, 0); if(G.boss && G.boss.alive) see(G.boss.x, G.boss.y, 60); if(q) q.hit = best<1e9; return a; }
 /* 내 입력을 읽어 me.I에 담는다. 조준 보정도 여기서 한다 */
 function localInput(){
   me.nearV = null; if(!me.veh && !me.air && me.alive){ let bd = 80; for(const v of G.veh){ if(!canBoard(me, v)) continue; const d = Math.hypot(v.x-me.x, v.y-me.y)-VEH[v.k].r; if(d<bd){ bd = d; me.nearV = v; } } }
   const I = me.I; I.mx = inp.mx; I.my = inp.my; I.fire = inp.fire && !me.air; if(inp.jump){ I.jump = true; inp.jump = false; }
   if(me.air){ if(inp.hold) dropHold(); return; }
   if(inp.hold){ holdStep(); return; }
-  if(inp.mouse) I.a = Math.atan2(inp.aimSY-ch/2, inp.aimSX-cw/2);
-  else if(tapFire()){ I.fire = true; I.a = tapAim(); }
+  let afa; if(inp.spc && !me.air){ I.fire = true; I.a = tapAim(); inp.lkT = performance.now()+500; }
+  else if(mAim()) I.a = Math.atan2(inp.aimSY-ch/2, inp.aimSX-cw/2);
+  else if(tapFire()){ I.fire = true; I.a = tapAim(); inp.lkT = performance.now()+500; }
   else if(Math.hypot(inp.ax,inp.ay)>.15){
-    I.a = Math.atan2(inp.ay, inp.ax);
+    inp.lkT = performance.now()+700; I.a = Math.atan2(inp.ay, inp.ax);
     let best = .32; const rng = WPN[me.w[me.cur].k].range;
     for(const o of G.ents){ if(!o.alive || o===me || o.air || ally(o, me)) continue; const d = Math.hypot(o.x-me.x, o.y-me.y); if(d>rng || d<12) continue; const ang = Math.atan2(o.y-me.y, o.x-me.x), df = Math.abs(angDiff(I.a, ang)); if(df<best && los(me.x,me.y,o.x,o.y)){ best = df; I.a = ang; } }
     { const o = G.boss; if(o && o.alive && best===.32){ const d = Math.hypot(o.x-me.x, o.y-me.y), ang = Math.atan2(o.y-me.y, o.x-me.x); if(d<rng && Math.abs(angDiff(I.a, ang))<.42 && los(me.x, me.y, o.x, o.y)) I.a = ang; } }
   }
+  else if((afa = autoFire())!==null){ I.fire = true; I.a = afa; inp.lkT = performance.now()+500; }
+  else if(!me.veh && Math.hypot(inp.mx, inp.my)>.2 && !(inp.lkT>performance.now())) I.a = Math.atan2(inp.my, inp.mx);   /* 쏘지 않을 때는 걷는 쪽을 본다 */
 }
 function spark(x,y,c){ if(G.parts.length>220) return; for(let i=0;i<3;i++) G.parts.push({x, y, vx:(R()-.5)*180, vy:(R()-.5)*180, life:.2, c, r:2}); }
 
@@ -2470,7 +2498,7 @@ let SCQ = 1, slowN = 0, slowS = 0;
 /* 화면이 버벅이면 해상도를 한 단계씩 낮춘다 */
 function quality(ms){ slowS += Math.min(ms, 250); slowN++; if(slowN<12 || slowS<900) return; const av = slowS/slowN; slowN = slowS = 0; if(av>24 && SCQ>.5){ SCQ = av>45 || SCQ<.8 ? .5 : .75; resize(); } }
 /* 무기 칸이 몇 줄이 되든 체력바와 안내창이 가려지지 않게 자리를 잰다 */
-function hudFit(){ const g = $('game').getBoundingClientRect(), q = document.querySelector('.hud .eq').getBoundingClientRect(), b = document.querySelector('.hud.bl').getBoundingClientRect(); if(!q.width || !b.width) return; const up = q.left<b.right+10 ? Math.round(g.bottom-q.top+8) : 14; $('game').style.setProperty('--blb', up+'px'); $('game').style.setProperty('--tpb', Math.round(Math.max(up+b.height+8, g.bottom-q.top+8))+'px'); }
+function hudFit(){ $('game').classList.toggle('tch', !!TCHON); const g = $('game').getBoundingClientRect(), q = document.querySelector('.hud .eq').getBoundingClientRect(), b = document.querySelector('.hud.bl').getBoundingClientRect(); if(!q.width || !b.width) return; const up = q.left<b.right+10 ? Math.round(g.bottom-q.top+8) : 14; $('game').style.setProperty('--blb', up+'px'); $('game').style.setProperty('--tpb', Math.round(Math.max(up+b.height+8, g.bottom-q.top+8))+'px'); }
 if(window.ResizeObserver){ const o = new ResizeObserver(() => { try{ hudFit(); }catch(e){} }); for(const el of [$('game'), document.querySelector('.hud .eq'), document.querySelector('.hud.bl')]) o.observe(el); }
 function resize(){ const r = $('game').getBoundingClientRect(); dpr = Math.max(.7, Math.min(TOUCH ? 1.6 : 2, window.devicePixelRatio||1)*SCQ); cw = r.width||800; ch = r.height||600; cv.width = Math.round(cw*dpr); cv.height = Math.round(ch*dpr); zoom = Math.max(cw/1050, ch/760); }
 function glow(x, y, r, v){ if(v.dead) return; const on = v.drv>=0 ? 1 : .45; cx.fillStyle = 'rgba(70,225,255,'+(.22*on)+')'; cx.beginPath(); cx.arc(x, y, r*(1+Math.sin(G.t*9+x)*.08), 0, TAU); cx.fill(); cx.fillStyle = 'rgba(200,250,255,'+(.75*on)+')'; cx.beginPath(); cx.arc(x, y, r*.45, 0, TAU); cx.fill(); }
@@ -3693,7 +3721,7 @@ function draw0(){
     cx.font = "700 "+(cw<600 ? Math.floor(cw/38) : 16)+"px 'Noto Sans KR',sans-serif"; cx.lineWidth = 3; cx.strokeStyle = 'rgba(0,0,0,.75)'; cx.fillStyle = '#e9f2e4'; const tip = '초록 벙커(기지)와 회색 창고에 좋은 총이 많습니다. 스페이스 또는 화면을 눌러 낙하';
     if(me.air===2){ cx.strokeText(tip, cw/2, by+S+30); cx.fillText(tip, cw/2, by+S+30); } else { cx.strokeText('지도를 누르면 닫힙니다', cw/2, by+S+30); cx.fillText('지도를 누르면 닫힙니다', cw/2, by+S+30); }
   }
-  for(const s of [sticks.L, sticks.R]) if(s){ cx.strokeStyle = 'rgba(255,255,255,.35)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(s.x,s.y,s.R||44,0,TAU); cx.stroke(); cx.fillStyle = 'rgba(255,255,255,.35)'; cx.beginPath(); cx.arc(s.x+s.dx*(s.R||44), s.y+s.dy*(s.R||44), 17, 0, TAU); cx.fill(); }
+  drawCtl(); for(const s of [sticks.L, sticks.R]) if(s && !(s.btn && s.mx<.3)){ cx.strokeStyle = 'rgba(255,255,255,.35)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(s.x,s.y,s.R||44,0,TAU); cx.stroke(); cx.fillStyle = 'rgba(255,255,255,.35)'; cx.beginPath(); cx.arc(s.x+s.dx*(s.R||44), s.y+s.dy*(s.R||44), 17, 0, TAU); cx.fill(); }
 }
 /* 위에서 본 수송기. 앞이 a 방향이다 */
 function planeShape(x, y, a, k, c){ if(G.era) return eraPlane(x, y, a, k, c); cx.save(); cx.translate(x, y); cx.rotate(a); cx.scale(k, k); cx.fillStyle = c; cx.strokeStyle = 'rgba(0,0,0,.6)'; cx.lineWidth = 2; cx.lineJoin = 'round';
@@ -3748,7 +3776,7 @@ function hud(){ $('game').classList.toggle('intw', !!G.tw); $('game').classList.
   const tb = $('thrBtn'), kinds = THR.filter(k=>me[USE[k].f]>0); tb.hidden = !th || !!me.veh; tb.className = 'slot'+(inp.hold ? ' on' : '');
   if(th) tb.innerHTML = `<b${th==='nova' ? ' style="color:#ffd35a"' : ''}>${K(USE[th].key)}${th==='mine' ? '지뢰' : USE[th].name}</b><span>${me[USE[th].f]}개${kinds.length>1 ? ' <i style="font-style:normal;font-size:11px;color:#ffb347">+'+(kinds.length-1)+'종</i>' : ''}</span>`;
   const pb = $('pickBtn'); const mv = me.veh ? G.veh[me.veh-1] : null; pb.hidden = !me.pick && !mv && !me.nearV;
-  if(mv) pb.textContent = 'E · 내리기 ('+VEH[mv.k].name+' '+Math.ceil(mv.hp)+(VEH[mv.k].fixed || VEH[mv.k].nofuel ? '' : ' · 연료 '+Math.ceil(mv.fuel))+')'; else if(me.nearV) pb.textContent = 'E · '+VEH[me.nearV.k].name+' 타기'; else if(me.pick) pb.textContent = 'E · '+WPN[me.pick.k].name+'으로 바꾸기';
+  if(mv) pb.textContent = KE+'내리기 ('+VEH[mv.k].name+' '+Math.ceil(mv.hp)+(VEH[mv.k].fixed || VEH[mv.k].nofuel ? '' : ' · 연료 '+Math.ceil(mv.fuel))+')'; else if(me.nearV) pb.textContent = KE+VEH[me.nearV.k].name+' 타기'; else if(me.pick) pb.textContent = KE+WPN[me.pick.k].name+'으로 바꾸기';
   { const h = $('hornBtn'); h.hidden = !(mv && mv.drv===me.id && !VEH[mv.k].fixed && !VEH[mv.k].fly); h.innerHTML = K('H')+(mv && mv.k==='bike' ? '따르릉' : mv && VEH[mv.k].live ? VEH[mv.k].horn||'히힝' : mv && VEH[mv.k].hov ? '삐융' : '빵빵'); }
   const cb = $('callBtn'); cb.hidden = !me.calls.length || !!me.veh; if(me.calls.length) cb.textContent = 'G · '+VEH[me.calls[0]].name+' 부르기'+(me.calls.length>1 ? ' (+'+(me.calls.length-1)+')' : '');
   /* 수리와 급유는 탈것 곁에서 실제로 필요할 때만 뜬다 */
@@ -4788,13 +4816,13 @@ function backOk(peer){ const id = NET.peers[peer], L = NET.link[peer]; if(id===u
 /* 잠시 멈춤 */
 let paused = false, holdT = 0;
 function pauseSet(on){ on = !!(on && state==='play' && G && !result); paused = on; const el = $('pause'); el.hidden = !on; if(!on) return; stickOff(); inp.fire = false; const n = NET.mode, L = canRun();
-  el.innerHTML = `<h2>${n==='solo' ? '잠시 멈춤' : '나가시겠습니까?'}</h2><p>${!L ? '나가면 처음 화면으로 돌아갑니다.' : n==='solo' ? '나가도 지금 상태가 저장됩니다. 처음 화면의 <b>이어하기</b>로 돌아올 수 있습니다.' : n==='host' ? '내가 연 방이라 나가면 손님도 함께 나가집니다. <b>이어하기</b>로 방을 다시 열면 손님도 이어하기로 돌아올 수 있습니다.' : '나간 동안 봇이 대신 움직입니다. 판이 끝나거나 쓰러지기 전에 <b>이어하기</b>로 돌아오면 됩니다.'}</p><div class="row2"><button type="button" id="pzGo">계속하기</button><button type="button" class="sub" id="pzOut">나가기</button></div>${n==='solo' ? '' : '<p class="note">이 창이 떠 있어도 게임은 계속됩니다.</p>'}`; }
+  el.innerHTML = `<h2>${n==='solo' ? '잠시 멈춤' : '나가시겠습니까?'}</h2><p>${!L ? '나가면 처음 화면으로 돌아갑니다.' : n==='solo' ? '나가도 지금 상태가 저장됩니다. 처음 화면의 <b>이어하기</b>로 돌아올 수 있습니다.' : n==='host' ? '내가 연 방이라 나가면 손님도 함께 나가집니다. <b>이어하기</b>로 방을 다시 열면 손님도 이어하기로 돌아올 수 있습니다.' : '나간 동안 봇이 대신 움직입니다. 판이 끝나거나 쓰러지기 전에 <b>이어하기</b>로 돌아오면 됩니다.'}</p><div class="row2"><button type="button" id="pzGo">계속하기</button><button type="button" class="sub" id="pzOut">나가기</button></div>${afRow()}${n==='solo' ? '' : '<p class="note">이 창이 떠 있어도 게임은 계속됩니다.</p>'}`; }
 function exitRun(){ saveRun(); pauseSet(false); homeTab = 'play'; leaveRoom(); $('veil').scrollTop = 0; }
 document.addEventListener('visibilitychange', () => { if(document.hidden && canRun()){ saveRun(); if(NET.mode==='solo') pauseSet(true); } });
 /* ---------- 첫 판 안내: 움직이기, 줍기, 쏘기, 치료, 자기장을 직접 해 본다 ---------- */
 const TUTN = ['움직이기','총 줍기','쏘기','치료하기','자기장'];
 function startTut(){ stickOff(); roomReset(); audioOn(); newGame(7, null, 98, 0, 0); const c = G.tc; me.x = c.x; me.y = c.y; me.w = [null, null, null, {k:'fist', ammo:1}]; me.cur = 3; me.med = 0; me.bag = 0; G.veh = []; G.trL = []; G.loot = []; for(const e of G.ents) if(e.bot){ e.gone = 1; e.alive = false; } G.tut = {s:0, x:c.x, y:c.y, d:0, lx:me.x, ly:me.y, t:0}; state = 'play'; last = 0; endAt = 0; inp.fire = false; inp.hold = null; inp.arm = 0; inp.png = 0; hudKey = ''; bagOpen = false; mapOpen = false; veil(); $('big').classList.remove('show'); G.say = []; tutShow(); }
-function tutShow(){ const el = $('tut'), q = G && G.tut; el.hidden = !(q && state==='play'); if(el.hidden) return; const T = TOUCH, n = q.s, L = [T ? '왼쪽 화면을 끌어서 노란 원까지 가세요' : 'W A S D로 노란 원까지 가세요', '노란 원 위의 총을 밟으면 줍습니다', T ? '오른쪽 화면을 누르고 있으면 표적에 쏩니다. 끌면 그 방향으로 쏩니다' : '마우스로 표적을 겨누고 왼쪽 버튼으로 쏩니다', T ? '체력이 줄었습니다. 구급상자 칸을 누르세요' : '체력이 줄었습니다. 4번 키로 구급상자를 쓰세요', '자기장이 좁혀 옵니다. 붉은 곳에서 체력이 줄어드니 원 안으로 들어가세요', '준비가 끝났습니다! 50명 중 마지막까지 살아남으세요'];
+function tutShow(){ const el = $('tut'), q = G && G.tut; el.hidden = !(q && state==='play'); if(el.hidden) return; const T = TOUCH, n = q.s, L = [T ? '왼쪽 아래 동그라미를 끌어 노란 원까지 가세요' : 'W A S D 또는 방향키로 노란 원까지 가세요', '노란 원 위의 총을 밟으면 줍습니다', T ? '오른쪽 주황 버튼을 꾹 누르면 가까운 적을 알아서 겨누고 쏩니다' : '스페이스를 누르고 있으면 가까운 적을 알아서 겨눕니다. 마우스로 겨누고 왼쪽 버튼으로 쏴도 됩니다', T ? '체력이 줄었습니다. 구급상자 칸을 누르세요' : '체력이 줄었습니다. 4번 키로 구급상자를 쓰세요', '자기장이 좁혀 옵니다. 붉은 곳에서 체력이 줄어드니 원 안으로 들어가세요', '준비가 끝났습니다! 50명 중 마지막까지 살아남으세요'];
   el.innerHTML = `<div class="dots">${TUTN.map((t, i) => `<i class="${i<n ? 'ok' : i===n ? 'on' : ''}" title="${t}"></i>`).join('')}</div><b>${L[n]}</b><div class="row2">${n===5 ? '<button type="button" data-tut="go">바로 시작</button>' : ''}<button type="button" class="sub" data-tut="skip">${n===5 ? '처음 화면' : '건너뛰기'}</button></div>`; }
 function tutNext(){ const q = G.tut, c = G.tc; q.s++; q.t = 0; snd('pick', 1); const at = (dx, dy) => { let x = me.x+dx, y = me.y+dy; if(Math.hypot(x-c.x, y-c.y)>560){ x = c.x-dx*.3; y = c.y-dy*.3; } return {x, y}; };
   if(q.s===1){ const p = at(170, -40); q.x = p.x; q.y = p.y; lootAdd({x:p.x, y:p.y, t:'w', k:'ak', ammo:WPN.ak.mag}); }
@@ -4931,7 +4959,7 @@ function veil(){ tipHide();  lobShow();
       ${k==='bc' ? bcView() : k==='tw' ? twView() : k==='av' ? avView() : ''}
       ${k==='tr' || k==='bc' || k==='tw' || k==='av' ? '' : btns('봇 난이도', [['쉬움',0],['보통',1],['어려움',2]], 'diff', P.diff==null ? 1 : P.diff)+(T.i>3 && (k==='br' || k==='fs') ? '<p class="note">'+(T.i>4 ? T.base+' 티어에서는 어떤 난이도를 골라도 봇이 더 빠르고 정확합니다.' : '플래티넘 티어에서는 쉬움을 골라도 보통 봇이 나옵니다.')+'</p>' : '')}
       <div class="row2 go"><button type="button" data-go="start">${k==='tr' ? '훈련 시작' : k==='tw' ? twSel()+'층 도전' : k==='av' ? avName(avSel())+' 출발' : '혼자 하기'}</button>${k==='tr' || k==='tw' || k==='av' ? '' : `<button type="button" class="sub" id="mkRoom" ${NET.ok?'':'disabled'}>방 만들기</button>`}</div>
-      ${bgBtn()}
+      ${afRow()}${bgBtn()}
       <div class="rooms"><b>열린 방</b><div id="roomList" class="rooms"></div></div>` : tab==='fr' ? socView()+frView() : tab==='mis' ? `
       ${attView()}
       ${tier()}
@@ -4963,7 +4991,7 @@ function veil(){ tipHide();  lobShow();
       <p><b>거점 점령전</b>: 거점 A~E에 서 있으면 우리 편 것이 됩니다. 가진 거점만큼 점수가 오르고 ${CQWIN}점을 먼저 얻으면 이깁니다.</p>
       <p><b>좀비 생존</b>: 모두 한편이 되어 ${ZWAVES}번의 습격을 버팁니다. 쓰러진 동료 바로 옆에 4초 서 있으면 일어나고, 습격을 막을 때마다 보급이 떨어집니다.</p>
       <p class="note"><b>초록 발판과 화살표</b>가 있는 곳이 출입문입니다. 파란 유리는 창문이라 지나갈 수 없고 총만 쏠 수 있습니다. 벽은 총알을 막습니다. 건물은 여러 방으로 나뉘어 있고, 벽 너머 다른 방은 보이지 않습니다. 포와 로켓은 벽과 바위, 나무, 상자를 부수고(큰 바위는 두 발), 여러 발 맞은 건물은 무너집니다. 탱크는 로켓포나 다른 포로 잡습니다. 군사 기지와 창고 단지에는 고정 대포가 있어 누구나 올라가 쏠 수 있습니다.</p>
-      <p class="note"><b>PC</b><br>WASD 이동 · 마우스 조준과 사격 · 1 2 3 무기 · R 장전 · E 줍기와 탈것 타기<br>4 구급상자 · F 붕대 · B 에너지 드링크 · N 진통제 · 8 수리 · 9 연료 · G 차량 호출 · H 클랙슨 · T 내 마이크<br>Tab 가방 · M 지도 · V 핑(누른 뒤 화면이나 지도에서 찍을 곳 클릭) · Z X C 감정 표현<br>들고 있는 무기 번호나 칸을 한 번 더 누르면 장전, 1초 꾹 누르면 버리기<br>5 수류탄 · 6 연막 · 7 지뢰 · 0 전설 폭탄: 손에 든 뒤 조준하고 놓으면 던집니다. 총을 고르면 취소</p>
+      <p class="note"><b>PC</b><br>WASD 또는 방향키 이동 · 마우스 조준과 사격 · 스페이스 가까운 적 자동 조준 발사 · 1 2 3 무기 · R 장전 · E 줍기와 탈것 타기<br>4 구급상자 · F 붕대 · B 에너지 드링크 · N 진통제 · 8 수리 · 9 연료 · G 차량 호출 · H 클랙슨 · T 내 마이크<br>Tab 가방 · M 지도 · V 핑(누른 뒤 화면이나 지도에서 찍을 곳 클릭) · Z X C 감정 표현<br>들고 있는 무기 번호나 칸을 한 번 더 누르면 장전, 1초 꾹 누르면 버리기<br>5 수류탄 · 6 연막 · 7 지뢰 · 0 전설 폭탄: 손에 든 뒤 조준하고 놓으면 던집니다. 총을 고르면 취소</p>
       <p class="note"><b>모바일</b><br>왼쪽을 끌어 이동합니다. 오른쪽을 톡 누르면 한 번, 누르고 있으면 계속 쏘고, 가까이 보이는 적을 알아서 겨눕니다. 오른쪽을 끌면 그 방향을 직접 겨누고 쏩니다. 무기 칸을 누르면 바뀌고, 한 번 더 누르면 장전합니다. 투척 칸을 누른 뒤 오른쪽을 끌어 조준하고 손을 떼면 던집니다.</p>`);
     roomList();
   } else if(state==='room'){
@@ -4971,7 +4999,7 @@ function veil(){ tipHide();  lobShow();
     if(NET.bk){ v.innerHTML = `<h2>돌아가는 중</h2><p>${esc(NET.hostName)}의 방에서 하던 판을 불러오고 있습니다…</p><div class="row2"><button type="button" class="sub" id="leaveRoom">그만두기</button></div>`; return; }
     v.innerHTML = `<h2><em>${esc(NET.hostName)}</em>의 방</h2><p id="roomCount"></p>${host ? cards(NET.ts||1, 1)+(NET.ts>20 ? '' : size(NET.ts||1)+eraBtns())+(NET.ts===95 ? bcView() : mapBtns()) : ''}
       ${NET.ts===99 ? btns('내 팀', [['1팀',0],['2팀',1]], 'tm', NET.tm|0) : ''}${vcRow()}
-      ${bgBtn()}
+      ${afRow()}${bgBtn()}
       <div id="roster" class="rooms"></div>
       <div class="row2"><button type="button" class="sub" data-soc="open">접속한 사람 초대하기</button></div>
       <div id="chat" class="mis"></div>
@@ -4999,7 +5027,7 @@ const keys = {}, sticks = {L:null, R:null}; let bagOpen = false;
 function keyVec(){ if(sticks.L) return; inp.mx = (keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0); inp.my = (keys.s||keys.ArrowDown?1:0)-(keys.w||keys.ArrowUp?1:0); }
 addEventListener('keydown', ev=>{ if(ev.target && ev.target.tagName==='INPUT' && ev.target.type!=='checkbox') return;
   if(ev.ctrlKey||ev.metaKey||ev.altKey) return;
-  const k = ev.key.length===1 ? ev.key.toLowerCase() : ev.key;
+  const k = kOf(ev);
   if(ev.target && ev.target.tagName==='INPUT') return;
   if(nmNeed()) return; if(state!=='play'){ if((k==='Enter'||k===' ') && NET.mode==='solo' && state!=='room'){ ev.preventDefault(); if(state==='home' && runInfo()) resumeRun(); else go(); } return; }
   if(paused){ if(k==='Escape'){ ev.preventDefault(); pauseSet(false); } return; }
@@ -5019,11 +5047,11 @@ addEventListener('keydown', ev=>{ if(ev.target && ev.target.tagName==='INPUT' &&
   else if(k==='h') act('horn');
   else if(k==='t'){ if(!ev.repeat) voiceMic(); }
   else if(k==='v'){ if(!ev.repeat) pingArm(); }
-  else if(k===' '){ if(me.air===2) inp.jump = true; else inp.fire = true; ev.preventDefault(); }
+  else if(k===' '){ if(me.air===2) inp.jump = true; else if(inp.hold) inp.fire = true; else { inp.spc = 1; inp.mAt = 0; } ev.preventDefault(); }
 });
-addEventListener('keyup', ev=>{ const k = ev.key.length===1 ? ev.key.toLowerCase() : ev.key; if(keys[k]){ keys[k] = 0; keyVec(); } if(k===' ') inp.fire = false; });
-addEventListener('blur', ()=>{ for(const k in keys) keys[k] = 0; keyVec(); inp.fire = false; inp.arm = 0; stickOff(); });
-function stickOff(only){ for(const side of ['L','R']) if(sticks[side] && (!only || only===side)){ sticks[side] = null; if(side==='L'){ inp.mx = inp.my = 0; keyVec(); } else { inp.fire = false; inp.arm = 0; inp.ax = inp.ay = 0; } } }
+addEventListener('keyup', ev=>{ const k = kOf(ev); if(keys[k]){ keys[k] = 0; keyVec(); } if(k===' '){ inp.fire = false; inp.spc = 0; } });
+addEventListener('blur', ()=>{ for(const k in keys) keys[k] = 0; keyVec(); inp.fire = false; inp.spc = 0; inp.arm = 0; stickOff(); });
+function stickOff(only){ if(!only) inp.spc = 0; for(const side of ['L','R']) if(sticks[side] && (!only || only===side)){ sticks[side] = null; if(side==='L'){ inp.mx = inp.my = 0; keyVec(); } else { inp.fire = false; inp.arm = 0; inp.ax = inp.ay = 0; } } }
 document.addEventListener('visibilitychange', ()=>stickOff()); for(const k of ['touchend','touchcancel']) addEventListener(k, ev=>{ if(!ev.touches.length) setTimeout(()=>{ if(!document.hidden && inp.tn===0) stickOff(); }, 60); }, {passive:true}); for(const k of ['touchstart','touchend','touchcancel']) addEventListener(k, ev=>{ inp.tn = ev.touches.length; }, {capture:true, passive:true});
 function pos(ev){ const r = cv.getBoundingClientRect(); return [ev.clientX-r.left, ev.clientY-r.top]; }
 cv.addEventListener('pointerdown', ev=>{
@@ -5033,17 +5061,17 @@ cv.addEventListener('pointerdown', ev=>{
     if(!inp.tap || inp.tap.id!==ev.pointerId) return; }
   if(mapOpen && me.air!==2){ mapOpen = false; return; }
   if(me.air===2){ inp.jump = true; if(ev.pointerType==='mouse'){ inp.mouse = true; inp.aimSX = x; inp.aimSY = y; } return; }
-  if(ev.pointerType==='mouse'){ inp.mouse = true; inp.aimSX = x; inp.aimSY = y; if(ev.button===0){ inp.fire = true; if(inp.hold){ inp.arm = 1; inp.ta = throwAim(); } } return; }
-  inp.mouse = false; if(ev.isPrimary) stickOff(); const side = x<cw/2 ? 'L' : 'R';   /* 첫 손가락이면 남아 있는 스틱은 떼는 신호를 놓친 것이다 */
-  stickOff(side); sticks[side] = {id:ev.pointerId, x, y, dx:0, dy:0, t:performance.now(), mx:0};
+  if(ev.pointerType==='mouse'){ inp.mouse = true; TCHON = false; inp.mAt = performance.now(); inp.aimSX = x; inp.aimSY = y; if(ev.button===0){ inp.fire = true; if(inp.hold){ inp.arm = 1; inp.ta = throwAim(); } } return; }
+  inp.mouse = false; TCHON = true; if(ev.isPrimary) stickOff(); const side = x<cw/2 ? 'L' : 'R';   /* 첫 손가락이면 남아 있는 스틱은 떼는 신호를 놓친 것이다 */
+  stickOff(side); sticks[side] = {id:ev.pointerId, x, y, dx:0, dy:0, t:performance.now(), mx:0, btn:side==='R' && !inp.hold && onFireBtn(x, y) ? 1 : 0};
   try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
 });
 cv.addEventListener('pointermove', ev=>{
   const [x,y] = pos(ev);
-  if(ev.pointerType==='mouse'){ inp.mouse = true; inp.aimSX = x; inp.aimSY = y; return; }
+  if(ev.pointerType==='mouse'){ inp.mouse = true; inp.mAt = performance.now(); inp.aimSX = x; inp.aimSY = y; return; }
   for(const side of ['L','R']){ const s = sticks[side]; if(!s || s.id!==ev.pointerId) continue;
     const hr = side==='R' && inp.hold, SR = s.R = hr ? 110 : 44; let dx = (x-s.x)/SR, dy = (y-s.y)/SR; const m = Math.hypot(dx,dy); if(m>1){ dx/=m; dy/=m; } s.dx = dx; s.dy = dy; s.mx = Math.max(s.mx, m);
-    if(side==='L'){ inp.mx = dx; inp.my = dy; } else { inp.ax = dx; inp.ay = dy; inp.fire = Math.hypot(dx,dy)>(hr ? .2 : .45); } }
+    if(side==='L'){ if(m>1.25){ s.x = x-dx*SR*1.25; s.y = y-dy*SR*1.25; } const q = Math.hypot(dx, dy), g = q<.12 ? 0 : Math.min(1, q*1.5)/q; inp.mx = dx*g; inp.my = dy*g; } else { inp.ax = dx; inp.ay = dy; inp.fire = Math.hypot(dx,dy)>(hr ? .2 : .45); } }
 });
 function up(ev){
   if(ev.pointerType==='mouse'){ if(ev.button===0) inp.fire = false; return; }
@@ -5075,7 +5103,7 @@ document.addEventListener('click', ev=>{
   else if(b.id==='callBtn') act('call');
   else if(b.id==='hornBtn') act('horn');
   else if(b.id==='voiceBtn'){ VC.open = VC.open ? 0 : 1; VC.openT = performance.now(); }
-  else if(b.id==='envBtn'){ P.env = P.env===0 ? 1 : 0; saveP(); veilKeep(); }
+  else if(b.id==='afBtn'){ P.af = P.af ? 0 : 1; saveP(); if(state==='play') pauseSet(true); else veilKeep(); } else if(b.id==='envBtn'){ P.env = P.env===0 ? 1 : 0; saveP(); veilKeep(); }
   else if(b.dataset.lbg){ P.lbv = 2; P.lbg = +b.dataset.lbg; P.bgm = 1; saveP(); bgStep(); veilKeep(); }
   else if(b.id==='bgmBtn'){ P.bgm = P.bgm===0 ? 1 : 0; saveP(); bgStep(); veilKeep(); }
   else if(b.id==='voHear'){ voiceHear(); if(state==='room') veilKeep(); } else if(b.id==='voMic') voiceMic();
