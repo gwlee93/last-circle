@@ -427,6 +427,8 @@ let P = {rp:0, games:0, wins:0, best:0, name:'', tv:2};
 try{ const v = JSON.parse(localStorage.getItem('lastcircle')); if(v && typeof v.rp==='number') P = v; }catch(e){}
 if(P.tv!==2){ P.rp = tierMove(Math.max(0, +P.rp||0)); P.tv = 2; }
 if(P.tmax!==undefined) P.tmax = Math.max(0, Math.min(TIERS.length-1, P.tmax|0));
+const nmClean = t => String(t||'').replace(/\s+/g,' ').trim().slice(0, 10);
+if(P.name && !/^용사\d{0,3}$/.test(P.name)) P.nmOk = 1;   /* 이미 직접 정한 이름은 다시 묻지 않는다 */
 if(!P.name) P.name = '용사'+Math.floor(100+Math.random()*900);
 const SKIN = [['군인',0],['요원',150],['파랑',150],['갈색',300],['노장',300],['로봇',500],['생존자',500],['초록',800],['마스터',0,6],['화염 용사',0,0,1],['뇌전 용사',0,0,2],['빙결 용사',0,0,3],['맹독 용사',0,0,4],['흑암 용사',0,0,5],['성광 용사',0,0,6],['해일 용사',0,0,7],['만상 용왕',0,0,8],['그랜드마스터',0,7],['챌린저',0,8]];
 const CHUTE = [['흰색','#f3efe2',0],['주황','#ff7a1a',100],['파랑','#5b8def',150],['초록','#63c66a',150],['보라','#b06ad6',250],['검정','#2a2f35',400],['골드','#f0b429',0,3],['플래티넘','#35c2aa',0,4],['다이아','#4f9bff',0,5],['마스터','#b445ff',0,6],['그랜드마스터','#e8354a',0,7],['챌린저','#38d6ff',0,8]];
@@ -4774,6 +4776,10 @@ $('lobby').addEventListener('click', e => { if(state!=='home') return; const b =
 const MIC = {av:'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14M5.500 14l2-2M11 10l2 2M17 10l2 3', tw:'M7 22V9h10v13M5 9V4h3v2h2.500V4h3v2H16V4h3v5zM10.500 22v-4a1.500 1.500 0 013 0v4M10 13h4', wk:'M4 5h16v15H4zM4 10h16M8 2v5M16 2v5M12 12l1 2.2 2.4.2-1.8 1.6.6 2.4-2.2-1.3-2.2 1.3.6-2.4-1.8-1.6 2.4-.2z', br:'M12 2a10 10 0 100 20 10 10 0 000-20zm0 4a6 6 0 110 12 6 6 0 010-12zm0 4a2 2 0 100 4 2 2 0 000-4z', fs:'M13 2L4 14h6l-1 8 9-12h-6z', gg:'M3 7h5l9 10h4M3 17h5l2.5-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3', bc:'M4 4l4 5M20 4l-4 5M5 12c0-4 3-6 7-6s7 2 7 6-3 9-7 9-7-5-7-9zm4 1l2 1M15 13l-2 1M10 18h4', cq:'M6 22V3M6 4h12l-3 4 3 4H6', zb:'M12 3c-5 0-8 3-8 8 0 3 1 5 3 6v4h10v-4c2-1 3-3 3-6 0-5-3-8-8-8zM9 12h.01M15 12h.01M10 17v3M14 17v3', tr:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 1v6M12 17v6M1 12h6M17 12h6'};
 const mic = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${MIC[k]}" ${k==='br' || k==='fs' ? 'fill="currentColor" fill-rule="evenodd"' : 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'}/></svg>`;
 const SKIMG = {}; function skImg(i){ if(!artReady) return ''; if(SKIMG[i]) return SKIMG[i]; const q = ATLAS.C[SPR[i]].stand, c = document.createElement('canvas'); c.width = 96; c.height = 96; const g = c.getContext('2d'); g.translate(48, 48); g.rotate(-Math.PI/2); g.drawImage(IMG.chars, q[0], q[1], q[2], q[3], -q[2], -q[3], q[2]*2, q[3]*2); if(SKIN[i][3]) g.drawImage(skinTop(SKIN[i][3]-1), -64, -64, 128, 128); else if(SKIN[i][2]>6) g.drawImage(tierTop(SKIN[i][2]-7), -64, -64, 128, 128); try{ return SKIMG[i] = c.toDataURL(); }catch(e){ return ''; } }
+/* 처음 온 사람은 아이디부터 정한다. 정한 아이디는 바꾸기 전까지 이 기기에 남는다 */
+const nmNeed = () => !P.nmOk && state==='home' && (!TESTNET || /[?&]nm=1/.test(location.search));
+function nmView(v){ if($('nmIn')) return; v.className = 'veil lob'; v.innerHTML = `<h2 class="logo">CLASH OF <em>ERAS</em></h2><p style="font-size:19px;font-weight:700;margin:22px 0 4px"><label for="nmIn">게임에서 쓸 아이디를 정해 주세요</label></p><div class="row2"><input id="nmIn" maxlength="10" placeholder="10글자까지" autocomplete="off" spellcheck="false" enterkeyhint="done" style="font-size:20px;padding:11px 14px;width:min(260px,100%)"></div><p class="note" id="nmMsg" role="status">다른 사람 화면에서 이 아이디로 보입니다. 다음부터는 묻지 않고, 바꾸고 싶으면 <b>장비</b> 탭 맨 위에서 바꾸면 됩니다.</p><div class="row2 go"><button type="button" id="nmGo">이 아이디로 시작</button></div>`; v.scrollTop = 0; }
+function nmSet(){ const el = $('nmIn'); if(!el) return; const t = nmClean(el.value); if(!t){ $('nmMsg').textContent = '아이디를 한 글자 이상 입력해 주세요.'; el.focus(); return; } P.name = t; P.nmOk = 1; saveP(); el.remove(); newGame(); veil(); }
 function veil(){ tipHide();  lobShow();
   const v = $('veil'), T = tierOf(P.rp);
   v.hidden = state==='play'; tutShow(); twUi(); if(state==='play') return;
@@ -4787,6 +4793,7 @@ function veil(){ tipHide();  lobShow();
   const size = ts => btns('인원', [['개인전',1],['2인 팀',2],['4인 팀',4]].map(([t,n]) => [t, n+(ts>10 && ts<20 ? 10 : 0)]), 'ts', ts);
   v.className = 'veil'+(state==='over' && specOn ? ' mini' : lobOn() ? ' lob' : '');
   if(state==='over' && specOn){ const sv = specEnt(); v.innerHTML = `<b>관전 중: ${sv ? esc(sv.name) : '-'}</b><button type="button" id="specNext">다음 사람</button><button type="button" class="sub" id="specEnd">결과 화면</button>`; return; }
+  if(nmNeed()){ nmView(v); return; }
   if(state==='home'){
     if(isWk(P.ts)) P.ts = wkNow(); const ts = P.ts||1, k = kind(ts), tab = homeTab;
     v.innerHTML = `<div class="hd"><h2 class="logo">CLASH OF <em>ERAS</em></h2><button type="button" class="rankchip" data-tab="mis" aria-label="내 티어 ${T.name}"><img alt="" src="${tierIcon(T.i, T.d)}"><span>${T.name}<small>${P.rp}점</small></span></button></div>
@@ -4808,7 +4815,7 @@ function veil(){ tipHide();  lobShow();
       <div class="mis"><b>무기 숙련도 <span style="color:var(--dim);font-weight:400">(처치 10 동색 · 30 은색 · 70 금색 · 150 무지개와 칭호)</span></b></div>
       <div class="mas">${MAS.map((k,i) => { const n = (P.mas||{})[k]|0, l = masLv(n), a = l ? MLV[l-1] : 0, b = MLV[l]; return `<div class="l${l}"><img alt="" src="${famImg(i, l)}"><b>${famName(i)}</b><span>${l===4 ? '달인 · 처치 '+n : n+' / '+b}</span><i><u style="width:${l===4 ? 100 : (n-a)/(b-a)*100}%"></u></i></div>`; }).join('')}</div>
 ` : tab==='dex' ? dexView() : tab==='shop' ? `
-      <div class="row2"><label for="nick">이름</label><input id="nick" maxlength="10" value="${esc(P.name)}" autocomplete="off" spellcheck="false"></div>
+      <div class="row2"><label for="nick">아이디</label><input id="nick" maxlength="10" value="${esc(P.name)}" autocomplete="off" spellcheck="false"></div>
       ${grShop()}
 ` : `
       <p><b>서바이벌</b>: 비행기에서 맨손으로 뛰어내려 건물에서 총과 방탄복을 찾고, 좁혀 오는 자기장 안에서 마지막까지 살아남습니다. 지도에 마름모로 표시된 무기고에는 좋은 무기가 모여 있지만 그만큼 사람이 몰립니다. 금빛으로 빛나는 검을 휘두르면 검기가 날아갑니다. 전설 무기는 맞은 자리 둘레의 적에게도 피해를 줍니다. 전설 무기에 맞으면 속성 효과를 받습니다(불: 화상, 서리: 느려지다 얼어붙음, 번개: 감전과 연쇄, 달: 출혈, 바람: 밀려남, 대지: 발 묶임, 독: 중독, 빛: 눈부심과 위치 노출, 어둠: 체력을 빼앗기고 주는 피해가 줄어듦, 물: 젖어서 느려지고 번개에 더 아픔). 차와 건물도 불타거나 부식되어 내구도가 깎입니다. 전설 폭탄은 적을 빨아들인 뒤 크게 터집니다. 전설 무기는 보급 상자와 무기고, 그리고 섬 어딘가의 집에서 한 판에 4~5개쯤 나옵니다. 전설 총은 쏠 수 있는 발수가 정해져 있고, 다 쏘면 사라집니다. 나머지 총은 무한입니다. 처음에는 시간 여행으로 맞춰져 있어 한 판 안에서 과거, 현대, 미래로 넘어가고, 가진 총과 타고 있는 탈것도 그 시대 것으로 바뀝니다. 시간 역행은 거꾸로 미래에서 현대, 과거로 거슬러 갑니다. 과거, 현대, 미래 가운데 하나만 고르거나 랜덤으로 할 수도 있습니다.</p>
@@ -4866,7 +4873,7 @@ addEventListener('keydown', ev=>{
   if(ev.ctrlKey||ev.metaKey||ev.altKey) return;
   const k = ev.key.length===1 ? ev.key.toLowerCase() : ev.key;
   if(ev.target && ev.target.tagName==='INPUT') return;
-  if(state!=='play'){ if((k==='Enter'||k===' ') && NET.mode==='solo' && state!=='room'){ ev.preventDefault(); if(state==='home' && runInfo()) resumeRun(); else go(); } return; }
+  if(nmNeed()) return; if(state!=='play'){ if((k==='Enter'||k===' ') && NET.mode==='solo' && state!=='room'){ ev.preventDefault(); if(state==='home' && runInfo()) resumeRun(); else go(); } return; }
   if(paused){ if(k==='Escape'){ ev.preventDefault(); pauseSet(false); } return; }
   if(RP && RP.t>.3 && (k===' ' || k==='Enter' || k==='Escape')){ ev.preventDefault(); repEnd(); return; }
   if('wasd'.includes(k)||k.startsWith('Arrow')){ keys[k] = 1; keyVec(); ev.preventDefault(); }
@@ -4933,7 +4940,7 @@ for(const T of ['pointerup','pointercancel']) document.addEventListener(T, ev =>
 document.addEventListener('contextmenu', ev => { if(state==='play') ev.preventDefault(); });
 document.addEventListener('click', ev=>{
   const b = ev.target.closest('button'); if(!b) return; if(ev.isTrusted && performance.now()-tapAt<450 && (tapKey==='*' || tapKey===b.id)) return;   /* 방금 직접 처리한 누름 */
-  if(b.dataset.go){ bagOpen = false; go(); } else if(b.id==='mkRoom') hostRoom(); else if(b.dataset.join) joinRoomId(b.dataset.join); else if(b.id==='startRoom') hostStart(); else if(b.id==='leaveRoom') leaveRoom(); else if(b.id==='pickBtn') useKey(); else if(b.id==='swapBtn') swapWeapon();
+  if(b.dataset.go){ bagOpen = false; go(); } else if(b.id==='nmGo') nmSet(); else if(b.id==='mkRoom') hostRoom(); else if(b.dataset.join) joinRoomId(b.dataset.join); else if(b.id==='startRoom') hostStart(); else if(b.id==='leaveRoom') leaveRoom(); else if(b.id==='pickBtn') useKey(); else if(b.id==='swapBtn') swapWeapon();
   else if(b.id==='sndTest') soundTest();
   else if(b.dataset.heal) act(b.dataset.heal);
   else if(b.id==='thrBtn') throwTap();
@@ -4978,8 +4985,9 @@ document.addEventListener('click', ev=>{
   else if(b.id==='muteBtn'){ if(P.mute || b.textContent!=='눌러서 소리 켜기') P.mute = !P.mute; saveP(); audioOn(); muteLabel(); }
 });
 
-document.addEventListener('keydown', ev => { if(ev.target.id==='chatIn' && ev.key==='Enter'){ ev.preventDefault(); chatSend(); } });
-document.addEventListener('input', ev => { if(ev.target.id==='nick'){ P.name = ev.target.value.replace(/\s+/g,' ').trim().slice(0,10) || '용사'; saveP(); } });
+document.addEventListener('keydown', ev => { if(ev.target.id==='nmIn' && ev.key==='Enter' && !ev.isComposing){ ev.preventDefault(); nmSet(); } if(ev.target.id==='chatIn' && ev.key==='Enter'){ ev.preventDefault(); chatSend(); } });
+document.addEventListener('input', ev => { if(ev.target.id==='nick'){ const t = nmClean(ev.target.value); if(t){ P.name = t; P.nmOk = 1; saveP(); } } });
+document.addEventListener('focusout', ev => { if(ev.target.id==='nick') ev.target.value = P.name; });   /* 비워 두면 쓰던 아이디로 돌아간다 */
 addEventListener('pagehide', () => { if(canRun()) saveRun(); if(NET.mode==='host') announce('gone'); if(NET.room) NET.room.leave(); });
 
 /* ---------- 시작 ---------- */
