@@ -1609,6 +1609,9 @@ const wCap = e => e.bot ? 2 : e.bag ? 3 : 2;
 const load = e => e.w.reduce((a,w)=>a+(w?WPN[w.k].wt:0), 0) + HK.reduce((a,k) => a+(e[HEAL[k].f]||0)*HEAL[k].wt, 0) + e.calls.length*4 + (e.gr+e.sm+e.mn+e.rk+e.fl+e.lb)*2;
 function fits(e, add){ if(e.bot || load(e)+add <= CAP[e.bag]) return true; if(G.t-(e.heavyT||-9)>2.5){ e.heavyT = G.t; tell(e, 'big:무거워서 더 못 듭니다 (가방 '+load(e)+' / '+CAP[e.bag]+')'); } return false; }
 function legGot(e, k, bs){ sfx('leg+'+k, e.x, e.y, e); cast({k:'bgun', x:Math.round(e.x), y:Math.round(e.y), e:e.id, i:bs===undefined ? -1 : bs, n:k}); tell(e, 'big:전설 무기 획득: '+WPN[k].name+' ('+legE(k)+')'); tell(e, 'legend'); }
+/* 같은 전설 무기를 또 주우면 칸을 더 차지하지 않고 들고 있던 총의 발수가 늘어난다. 시대가 달라도 같은 종류면 합친다 */
+const legSame = (e, k) => WPN[k] && WPN[k].leg ? e.w.findIndex(q => q && !q.tm && WPN[q.k].leg && WPN[q.k].lg===WPN[k].lg) : -1;
+function legAdd(e, i, L){ const q = e.w[i]; if(!legGun(q.k)) return false; const n = L.ammo+(L.rs===undefined ? resv(L.k) : L.rs); if(!(n>0)) return false; if(q.rs===undefined) q.rs = 0; q.rs = q.rs>900 ? q.rs : Math.min(899, q.rs+n); if(L.at) q.at = (q.at||0)|L.at; sfx('leg+'+q.k, e.x, e.y, e); tell(e, 'big:'+WPN[q.k].name+' +'+n+'발'); return true; }
 function take(e, L){ if(e.bot && L.t==='w' && isDoom(L.k)) return false;
   if(L.t==='bag'){ if(e.bot) return false; if(e.bag>=L.lv){ if(G.t-(e.bagT||-9)>4){ e.bagT = G.t; tell(e, e.bag===L.lv ? 'big:같은 가방을 이미 메고 있습니다' : 'big:지금 멘 가방이 더 큽니다'); } return false; } const was = e.bag; e.bag = L.lv; e.bagT = G.t; if(was) lootAdd({x:e.x+(R()-.5)*30, y:e.y+(R()-.5)*30, t:'bag', lv:was}); tell(e, 'big:'+BAGNAME[L.lv]+' 획득: 무게 '+CAP[L.lv]+'까지, 무기 3개'); return true; }
   if(L.t==='call'){ if(e.bot || e.calls.length>=2 || !fits(e, 4)) return false; e.calls.push(L.v); tell(e, 'big:'+VEH[L.v].name+' 호출기 획득: G로 부릅니다'); return true; }
@@ -1621,6 +1624,7 @@ function take(e, L){ if(e.bot && L.t==='w' && isDoom(L.k)) return false;
   if(USE[L.t]){ const U = USE[L.t]; if((e.bot && ((L.t!=='gren' && L.t!=='smoke') || e[U.f]>=2)) || e[U.f]>=4 || !fits(e, 2)) return false; e[U.f]++; if(L.t==='nova'){ sfx('nova+', e.x, e.y, e); tell(e, 'big:전설 폭탄 획득: '+U.name); tell(e, 'legend'); } return true; }
   if(L.t==='att'){ const b = ATT[L.v].b; let w = e.cur<3 && e.w[e.cur] && !(e.w[e.cur].at&b) ? e.w[e.cur] : e.w.slice(0,3).find(w=>w && !(w.at&b)); if(!w || WPN[w.k].ex) return false; w.at = (w.at||0)|b; if(b===4 && w.rs===undefined) w.ammo = magOf(w); tell(e, 'big:'+WPN[w.k].name+'에 '+ATT[L.v].name+' 장착'); return true; }
   if(e.tw) return false;
+  if(L.t==='w'){ const i = legSame(e, L.k); if(i>=0) return legAdd(e, i, L); }
   let slot = -1; for(let i=0;i<wCap(e);i++) if(!e.w[i]){ slot = i; break; }
   if(slot>=0 && !fits(e, WPN[L.k].wt)) return false;
   if(slot>=0){ e.w[slot] = heldOf(L); if(WPN[L.k].leg) legGot(e, L.k, L.bs); if(WPN[L.k].rank > WPN[e.w[e.cur].k].rank) { e.cur = slot; e.rl = 0; } return true; }
@@ -2070,7 +2074,7 @@ function step(dt){
     for(const e of G.ents){
       if(!e.alive || e.air || e.veh || e.down || (e.x-L.x)**2+(e.y-L.y)**2 > 30*30 || L.ot>0 && lootShut(L, e)) continue;
       if(take(e, L)){ tell(e, 'pick:'+L.t); lootDel(i); break; }
-      else if(!e.bot && L.t==='w' && e.cur<3 && !e.w.slice(0, wCap(e)).includes(null)) e.pick = L;
+      else if(!e.bot && L.t==='w' && e.cur<3 && legSame(e, L.k)<0 && !e.w.slice(0, wCap(e)).includes(null)) e.pick = L;
     }
   }
   for(const e of G.ents) if(e.drkT>0 || e.pilT>0) regen(e, dt);
@@ -3880,7 +3884,7 @@ const TIPS = [
   ['btyme', () => G.bty && G.bty.id===me.id, '현상금이 걸리면 4초마다 내 위치가 드러납니다. 버티면 코인을 받습니다.'],
   ['zone', () => brOnly() && Math.hypot(me.x-G.zone.x, me.y-G.zone.y)>G.zone.r, '자기장 밖에서는 체력이 줄어듭니다. 지도의 원 안으로 들어가세요.'],
   ['lp', () => me.la>0 || me.lh>0, '전설 방어구를 입었습니다. 어떤 능력이 있는지 가방에서 볼 수 있습니다.'],
-  ['leg', () => me.w.some(w => w && !w.tm && WPN[w.k].leg && w.rs!==undefined && w.rs<999), '전설 무기는 쓸 수 있는 총알 수가 정해져 있습니다. 다 쓰면 다시 채울 수 없습니다.'],
+  ['leg', () => me.w.some(w => w && !w.tm && WPN[w.k].leg && w.rs!==undefined && w.rs<999), '전설 무기는 쓸 수 있는 총알 수가 정해져 있습니다. 같은 전설 무기를 더 주우면 발수가 늘고, 다 쓰면 다시 채울 수 없습니다.'],
   ['elem', () => !(me.bg>0) && me.w[me.cur] && !me.w[me.cur].tm && WPN[me.w[me.cur].k].leg && elLine(me), () => '전설 무기를 들면 그 속성을 띱니다. 지금은 '+elLine(me)+'.'],
   ['bty', () => G.bty && G.bty.id!==me.id && G.ents[G.bty.id] && G.ents[G.bty.id].team!==me.team, '지도의 붉은 과녁은 현상금이 걸린 사람입니다. 잡으면 전설 무기가 떨어집니다.'],
   ['mark', () => !G.bc && setShown().some(e => e!==me && e.team!==me.team), '지도의 방패 표시는 보스 세트를 입은 사람입니다. 쓰러뜨리면 세트를 빼앗습니다.'],
@@ -4097,7 +4101,7 @@ function setupTw(){ let c = {x:WORLD/2, y:WORLD/2}, b = -1; for(let q=0;q<300;q+
   for(let i=0;i<5;i++){ const a = i*TAU/5+.3, d = 390; G.circ.push({x:c.x+Math.cos(a)*d, y:c.y+Math.sin(a)*d, r:27, k:'rock', tw:1}); } const f = twSel(); G.nh = 1; G.bw = {n:0, st:0, tm:4, won:0, lv:f, q:[], sp:0, left:0, bf:{}, ch:null, cl:0, s:f, co:0, got:[]}; G.ents.length = 1+BCN;
   G.ents.forEach((e, i) => { e.air = 0; e.pt = 0; if(i){ e.team = 1; e.alive = false; e.zk = 6; e.x = c.x; e.y = c.y; return; } e.team = 0; e.x = c.x; e.y = c.y+60; e.cls = 'std'; bcKit(e); const g = e.gx && e.gx[0]; if(g){ const k = GRS[Math.floor(g[0]/3)].w; e.w[0] = {k, ammo:WPN[k].mag}; } e.med = 2; if(f>1){ e.ar = 90; e.arLv = 3; e.helm = 2; for(let q=0;q<twPre(f);q++) twAdd(twPool().find(k => k!=='heal' && k!=='gren') || 'dmg', e, 1); if(!e.w[1]) twAdd('leg', e, 1); e.ar = 100; e.med = 3; e.gr = 3; } }); }
 function twPool(){ const L = Object.keys(TWB).filter(k => !(TWMAX[k] && twN(k)>=TWMAX[k])), O = []; while(O.length<3 && L.length) O.push(L.splice(Math.floor(R()*L.length), 1)[0]); return O; }
-function twAdd(k, e, q){ const W = G.bw; W.bf[k] = (W.bf[k]|0)+1; if(k==='heal'){ e.hp = 100; e.med = Math.min(5, e.med+(q ? 0 : 2)); } if(k==='ar'){ e.ar = Math.min(100, e.ar+60); e.arLv = Math.max(1, e.arLv|0); } if(k==='gren'){ e.gr = Math.min(6, e.gr+3); e.sm = Math.min(3, e.sm+1); } if(k==='leg'){ const g = LEGS[Math.floor(R()*LEGS.length)]; if(e.w[1] && e.w[1].k!=='fist' && !q) lootAdd({x:e.x+30, y:e.y, t:'w', k:e.w[1].k, ammo:e.w[1].ammo, at:e.w[1].at, rs:e.w[1].rs}); e.w[1] = {k:g, ammo:WPN[g].mag, rs:resv(g)}; if(!q){ e.cur = 1; e.rl = 0; legGot(e, g); } } }
+function twAdd(k, e, q){ const W = G.bw; W.bf[k] = (W.bf[k]|0)+1; if(k==='heal'){ e.hp = 100; e.med = Math.min(5, e.med+(q ? 0 : 2)); } if(k==='ar'){ e.ar = Math.min(100, e.ar+60); e.arLv = Math.max(1, e.arLv|0); } if(k==='gren'){ e.gr = Math.min(6, e.gr+3); e.sm = Math.min(3, e.sm+1); } if(k==='leg'){ const g = LEGS[Math.floor(R()*LEGS.length)], sm = legSame(e, g); if(sm>=0 && legAdd(e, sm, {k:g, ammo:WPN[g].mag})) return; if(e.w[1] && e.w[1].k!=='fist' && !q) lootAdd({x:e.x+30, y:e.y, t:'w', k:e.w[1].k, ammo:e.w[1].ammo, at:e.w[1].at, rs:e.w[1].rs}); e.w[1] = {k:g, ammo:WPN[g].mag, rs:resv(g)}; if(!q){ e.cur = 1; e.rl = 0; legGot(e, g); } } }
 function twTake(i){ const W = G && G.tw && G.bw; if(!W || !W.ch || !W.ch[i] || result) return; const k = W.ch[i]; W.ch = null; twAdd(k, me, 0); W.lv++; W.st = 0; W.tm = 2.6; snd('skr:3', .8); big(W.lv+'층'+(W.lv%10===0 ? ' · 보스' : W.lv%5===0 ? ' · 정예' : '')); me.ar = Math.min(100, me.ar+12*twN('ar')); me.arLv = me.arLv||1; me.hp = Math.min(100, me.hp+12); if((W.lv-1)%10===0){ G.ch = G.cn = null; G.mm = G.bm = null; } if(G.loot.length>14) for(let q=G.loot.length-14;q>0;q--) lootDel(0); twUi(); }
 function twSpot(){ const c = G.zc; for(let q=0;q<50;q++){ const a = R()*TAU, r = 330+R()*250, x = c.x+Math.cos(a)*r, y = c.y+Math.sin(a)*r; if(blocked(x, y, 30) || q<40 && Math.hypot(me.x-x, me.y-y)<300) continue; return {x, y}; } return null; }
 /* 한 층을 깬 순간 바로 보상을 준다. 중간에 나가도 사라지지 않는다 */
