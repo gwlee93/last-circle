@@ -1763,10 +1763,10 @@ function openRoom(name){
   const A = t => acts[t] || (acts[t] = room.makeAction(t));
   /* 위치 정보는 순서를 기다리지 않는 별도 통로로 보낸다. 하나가 늦어도 다음 것이 바로 도착한다 */
   const fast = {}, FH = {}, pcOf = id => { try{ const q = room.getPeers()[id]; return q && (q.connection || (q.createDataChannel ? q : null)); }catch(e){ return null; } };
-  const open = id => { const pc = pcOf(id); if(!pc || (fast[id] && fast[id].pc===pc && fast[id].dc.readyState!=='closed')) return; try{ const dc = pc.createDataChannel('fast', {negotiated:true, id:900, ordered:false, maxRetransmits:0}); fast[id] = {pc, dc}; dc.onmessage = m => { try{ const q = JSON.parse(m.data); if(FH[q[0]]) FH[q[0]](q[1], id); }catch(e){} }; }catch(e){ fast[id] = null; } };
-  return {fast:(t,d,to)=>{ open(to); const q = fast[to]; if(q && q.dc.readyState==='open'){ if(q.dc.bufferedAmount<24000) q.dc.send(JSON.stringify([t,d])); return true; } return false; }, onFast:(t,fn)=>{ FH[t] = fn; }, prep:open,
+  const open = id => { if(name==='lobby') return; const pc = pcOf(id); if(pc && pc.fastDc && pc.fastDc.readyState!=='closed' && pc.fastDc.readyState!=='closing'){ if(!fast[id] || fast[id].dc!==pc.fastDc || pc.fastBy!==fast){ pc.fastBy = fast; fast[id] = {pc, dc:pc.fastDc}; pc.fastDc.onmessage = m => { try{ const q = JSON.parse(m.data); if(FH[q[0]]) FH[q[0]](q[1], id); }catch(e){} }; } return; } if(!pc || (fast[id] && fast[id].pc===pc && fast[id].dc.readyState!=='closed')) return; try{ const dc = pc.createDataChannel('fast', {negotiated:true, id:900, ordered:false, maxRetransmits:0}); pc.fastDc = dc; pc.fastBy = fast; fast[id] = {pc, dc}; dc.onmessage = m => { try{ const q = JSON.parse(m.data); if(FH[q[0]]) FH[q[0]](q[1], id); }catch(e){} }; }catch(e){ fast[id] = null; } };
+  return {fast:(t,d,to)=>{ open(to); const q = fast[to]; if(q && q.dc.readyState==='open'){ if(q.dc.bufferedAmount<24000) q.dc.send(JSON.stringify([t,d])); return true; } return false; }, onFast:(t,fn)=>{ FH[t] = fn; }, prep:open, live:() => Object.keys(room.getPeers()).length>0,
     send:(t,d,to)=>{ try{ const p = A(t).send(d, to ? {target:to} : undefined); if(p && p.catch) p.catch(()=>{}); }catch(e){} },
-    on:(t,fn)=>A(t).onMessage((d,c)=>fn(d, c.peerId)), onJoin:fn=>room.onPeerJoin(c=>{ open(c.peerId); fn(c.peerId); }), onLeave:fn=>room.onPeerLeave(c=>fn(c.peerId)), leave:()=>{ try{ room.leave(); }catch(e){} },
+    on:(t,fn)=>A(t).onMessage((d,c)=>fn(d, c.peerId)), onJoin:fn=>room.onPeerJoin(c=>{ open(c.peerId); fn(c.peerId); }), onLeave:fn=>room.onPeerLeave(c=>fn(c.peerId)), leave:()=>{ try{ return room.leave(); }catch(e){} },
     voice:{add:(st,to)=>room.addStream(st, {target:to}), del:(st,to)=>room.removeStream(st, {target:to}), on:fn=>room.onPeerStream((st,c)=>fn(st, c.peerId))}};
 }
 function netSend(t, d, to){ if(NET.room) NET.room.send(t, d, to); }
@@ -1836,6 +1836,7 @@ function socHook(L){ SOC.on = {}; SOC.sig = '';
   L.on('fq', (d, p) => { const o = SOC.on[p]; if(!o) return; if(isFd(o.u) || SOC.out[o.u]){ fdAdd(o); socSend('fa', {}, p); return; } if(P.noInv || SOC.mute[o.u]>Date.now() || SOC.req.some(q => q.k==='fq' && q.u===o.u) || SOC.req.length>=20) return; SOC.req.push({k:'fq', u:o.u, n:o.n, p, at:Date.now()}); socCard(); socDraw(); });
   L.on('fa', (d, p) => { const o = SOC.on[p]; if(!o || !SOC.out[o.u]) return; fdAdd(o); socSay(o.n+'님과 친구가 되었습니다'); });
   L.on('no', (d, p) => { const o = SOC.on[p]; if(!o || !d) return; if(d.k==='iv' && SOC.inv[o.u]){ SOC.inv[o.u] = 0; socSay(o.n+'님이 초대를 거절했습니다'); } else if(d.k==='fq') delete SOC.out[o.u]; socDraw(); });
+  L.on('iy', (d, p) => { const o = SOC.on[p]; if(!o || !d || d.r!==NET.roomId || NET.mode!=='host' || state!=='room') return; NET.wait = (NET.wait||[]).filter(q => q.n!==o.n); if(NET.wait.length<9 && !NET.roster.some(r => r.name===o.n)) NET.wait.push({n:o.n, at:Date.now()}); roomView(); });
   L.on('bx', (d, p) => { delete SOC.on[p]; socDraw(); });
   L.onLeave(p => { delete SOC.on[p]; socDraw(); }); }
 function fdAdd(o){ const L = fdL(); delete SOC.out[o.u]; SOC.req = SOC.req.filter(q => !(q.k==='fq' && q.u===o.u)); if(!L.some(q => q.u===o.u) && L.length<100) L.push({u:o.u, n:o.n, t:Date.now()}); saveP(); socDraw(); socCard(); }
@@ -1859,7 +1860,7 @@ function socPanel(on){ const el = $('socp'); SOC.open = on ? 1 : 0; el.hidden = 
 /* 받은 초대와 신청은 게임 중에는 띄우지 않고 첫 화면이나 대기실에서 보여 준다 */
 function socCard(){ if(SOC.open && state!=='room') socPanel(0); const el = $('socc'), now = Date.now(); SOC.req = SOC.req.filter(r => r.k==='fq' || now-r.at<60000 && r.r!==NET.roomId); const r = state==='play' || nmNeed() ? null : SOC.req.find(r => r.k==='iv') || SOC.req.find(r => !r.sn), h = r ? `<b>${esc(r.n)}</b>님이 ${r.k==='iv' ? `<b>${esc(r.h)}의 방</b>에 초대했습니다${TSN[r.m] ? '<small>'+TSN[r.m]+'</small>' : ''}` : '친구를 신청했습니다'}<div><button type="button" data-soc="ok:${r.k}:${r.u}">${r.k==='iv' ? '참가' : '수락'}</button><button type="button" class="sub" data-soc="no:${r.k}:${r.u}">거절</button></div>` : SOC.say && state!=='play' ? esc(SOC.say) : ''; if(el.sh===h) return; el.sh = h; el.hidden = !h; el.innerHTML = h; }
 function socInv(u){ const o = socOn()[u]; if(!o) return; if(!NET.roomId){ hostRoom(); if(!NET.roomId) return; } SOC.inv[u] = Date.now()+12000; socSend('iv', {r:NET.roomId, h:NET.hostName, m:NET.ts|0}, o.p); socSay(o.n+'님에게 초대를 보냈습니다'); announce(); setTimeout(socDraw, 12100); }
-function socJoin(id){ const R1 = NET.rooms[id]; if(!R1 || R1.st!=='open' || Date.now()-R1.ts>9000 || R1.n>=MAXH){ socSay(R1 && R1.st==='open' && R1.n>=MAXH ? '방이 가득 찼습니다' : R1 && R1.st==='play' ? '이미 게임을 시작한 방입니다' : '방이 닫혔습니다'); return; } if(NET.mode==='host') announce('gone'); joinRoomId(id); }
+function socJoin(id){ const R1 = NET.rooms[id]; if(!R1 || R1.st!=='open' || Date.now()-R1.ts>9000 || R1.n>=MAXH){ socSay(R1 && R1.st==='open' && R1.n>=MAXH ? '방이 가득 찼습니다' : R1 && R1.st==='play' ? '이미 게임을 시작한 방입니다' : '방이 닫혔습니다'); return; } if(NET.mode==='host') announce('gone'); for(const p in SOC.on) if(SOC.on[p].r===id) socSend('iy', {r:id}, p); joinRoomId(id); }
 function socDo(c){ const [k, a, b] = c.split(':'); if(k==='open') socPanel(1); else if(k==='close') socPanel(0); else if(k==='inv') socInv(a); else if(k==='join'){ const o = socOn()[a]; if(o) socJoin(o.r); }
   else if(k==='add'){ const o = socOn()[a]; if(o){ const r = SOC.req.find(q => q.k==='fq' && q.u===a); if(r){ fdAdd(o); socSend('fa', {}, o.p); } else { SOC.out[a] = 1; socSend('fq', {}, o.p); socSay(o.n+'님에게 친구를 신청했습니다'); } } }
   else if(k==='del'){ if(SOC.del!==a){ SOC.del = a; setTimeout(() => { if(SOC.del===a){ SOC.del = ''; socDraw(); } }, 4000); } else { SOC.del = ''; P.fd = fdL().filter(q => q.u!==a); saveP(); } }
@@ -1867,6 +1868,13 @@ function socDo(c){ const [k, a, b] = c.split(':'); if(k==='open') socPanel(1); e
   socDraw(); socCard(); }
 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-soc]'); if(b && !b.disabled) socDo(b.dataset.soc); });
 document.addEventListener('input', ev => { if(ev.target.classList.contains('socq')){ SOC.q = ev.target.value; socDraw(); } if(ev.target.id==='socOff'){ P.noInv = ev.target.checked ? 0 : 1; saveP(); } });
+/* 다른 앱에 다녀오면 폰이 연결을 끊어 둔다. 돌아왔을 때 로비와 방을 다시 잇는다 */
+let hidAt = 0;
+let rejB = 0;
+async function netRejoin(){ if(rejB) return; rejB = 1; try{ const M = NET.mode, id = NET.roomId, h = NET.hostName, ts = NET.ts, w = NET.wait, rm = NET.room, again = state==='room' && !NET.bk && (M==='client' || M==='host' && !NET.roster.length), L = NET.lobby, lv = []; NET.lobby = null; if(L) lv.push(L.leave()); if(again && rm){ if(M==='client') NET.in = 0; lv.push(rm.leave()); }
+  await Promise.race([Promise.all(lv), new Promise(q => setTimeout(q, 1500))]).catch(() => {}); await new Promise(q => setTimeout(q, 250));   /* 앞의 연결이 정리된 뒤에 들어가야 다시 이어진다 */
+  lobbyJoin(); if(!again || state!=='room' || NET.room!==rm) return; NET.room = null; if(M==='client'){ joinRoomId(id); NET.hostName = h; veil(); } else { hostRoom({room:id, ts, slots:[]}); NET.wait = w; roomView(); } } finally { rejB = 0; } }
+document.addEventListener('visibilitychange', () => { if(document.hidden){ hidAt = Date.now(); return; } if(!hidAt || !NET.ok) return; const away = Date.now()-hidAt; hidAt = 0; if(away>8000 && (state==='home' || state==='room' && !(NET.mode==='client' && NET.in && NET.room && NET.room.live && NET.room.live()))) netRejoin(); else { SOC.sig = ''; socStep(); if(NET.mode==='host' && NET.sendRoster) NET.sendRoster(); } });
 addEventListener('pagehide', () => socSend('bx', {})); addEventListener('pageshow', ev => { if(ev.persisted) SOC.sig = ''; });
 function announce(st){ if(NET.mode==='host' && NET.lobby) NET.lobby.send('rm', {ts:NET.ts|0, id:NET.roomId, name:P.name, n:NET.roster.length+1, st:st || (state==='room' ? 'open' : 'play')}); }
 const TSN = {1:'개인전', 2:'2인 팀전', 4:'4인 팀전', 11:'빠른 판', 12:'빠른 판 2인', 14:'빠른 판 4인', 96:'무기 랜덤전', 95:'보스 협동전', 99:'거점 점령전', 97:'좀비 생존'};
@@ -1878,6 +1886,8 @@ function roomView(){
   const el = $('roster'); if(!el) return; const host = NET.mode==='host';
   const mst = [host ? myMs() : NET.hms].concat(NET.roster.map(r=>r.ms)).map(masT), trs = [host ? tierOf(P.rp).st : NET.htr|0].concat(NET.roster.map(r=>r.tr|0)), names = [NET.hostName].concat(NET.roster.map(r=>r.name)), tms = [host ? NET.tm|0 : NET.htm|0].concat(NET.roster.map(r=>r.tm|0)), cq = NET.ts===99;
   el.innerHTML = names.map((n,i) => `<div class="rm who"><img alt="${stTier(trs[i]).name}" title="${stTier(trs[i]).name}" src="${tierIcon(stTier(trs[i]).i, stTier(trs[i]).d)}"><b>${esc(n)}${mst[i] ? ' <small style="color:#ffcf5a">'+mst[i]+'</small>' : ''}</b><i class="vcm"></i>${i===0?'<i>방장</i>':''}${cq ? `<i style="color:${tms[i] ? '#ffb347' : '#8fbcff'}">${tms[i] ? '2팀' : '1팀'}</i>` : ''}</div>`).join('');
+  if(host){ NET.wait = (NET.wait||[]).filter(q => Date.now()-q.at<25000); el.innerHTML += NET.wait.map(q => `<div class="rm who"><b>${esc(q.n)}</b><i>들어오는 중…</i></div>`).join(''); }
+  else if(!NET.in){ const late = Date.now()-NET.inT>12000; el.innerHTML = `<div class="rm who"><b>${late ? '아직 방장과 연결되지 않았습니다. 계속 시도하고 있습니다.' : '방에 들어가는 중입니다…'}</b></div>`+(late ? '<p class="note">방장이 다른 앱을 보고 있으면 연결되지 않습니다. 방장에게 게임 화면을 켜 두라고 알려 주세요.</p><div class="row2"><button type="button" class="sub" id="reJoin">다시 연결</button></div>' : ''); const c = $('roomCount'); if(c) c.textContent = ''; return; }
   const c = $('roomCount'); if(c) c.textContent = (({1:'개인전', 2:'2인 팀전', 4:'4인 팀전', 11:'빠른 판 · 개인전', 12:'빠른 판 · 2인 팀전', 14:'빠른 판 · 4인 팀전', 96:'무기 랜덤전', 95:'보스 협동전 '+(host ? bcSel() : NET.bl||1)+'단계', 99:'거점 점령전', 97:'좀비 생존'})[NET.ts||1]||(isWk(NET.ts) ? '주간 특별전 · '+WKR[NET.ts-70].n : ''))+(NET.ts<20 || !NET.ts ? ' · 시대 '+(ERAS[host ? eraSel() : NET.er]||'랜덤') : '')+' · 맵 '+(NET.ts===95 ? bcMap(host ? bcSel() : NET.bl) : MAPS[host ? (P.map==null ? 9 : P.map) : NET.mp]||'랜덤')+' · '+names.length+' / '+MAXH+'명 · '+(NET.ts===97 || NET.ts===95 ? (names.length<4 ? '시작하면 동료 봇 '+(4-names.length)+'명이 함께합니다' : '모두 한편입니다') : (q => q>0 ? '시작하면 나머지 '+q+'자리는 봇이 채웁니다' : '바로 시작할 수 있습니다')((NET.ts===96 || isWk(NET.ts) ? GGN : NET.ts>10 && NET.ts<20 ? FASTN : TOTAL)-names.length));
 }
 function chatView(){ const el = $('chat'); if(el){ el.innerHTML = (NET.chat||[]).slice(-8).map(c => `<div><span><b>${esc(c.n)}</b> ${esc(c.t)}</span></div>`).join(''); } }
@@ -1891,8 +1901,8 @@ function hostRoom(back){
   if(isWk(P.ts)) P.ts = wkNow(); NET.ts = back ? back.ts : P.ts===98 || P.ts===94 || P.ts===93 ? P.sz||1 : P.ts||1;
   const roster = NET.sendRoster = () => netSend('ro', {host:P.name, tr:tierOf(P.rp).st, ms:myMs(), list:NET.roster.map(r=>({n:r.name, tm:r.tm|0, tr:r.tr|0, ms:r.ms})), htm:NET.tm|0, st:state==='room'?'open':'play', ts:NET.ts, er:eraSel(), mp:P.map==null ? 9 : P.map, bl:bcSel()});
   rm.on('bkok', (d, peer) => backOk(peer));
-  rm.on('hi', (d, peer) => { if(!d) return; if(typeof d.bk==='string'){ backHost(d, peer); return; } if(state!=='room' || NET.roster.find(r=>r.peer===peer)) { roster(); return; } if(NET.roster.length+1>=MAXH){ netSend('no', {why:'방이 가득 찼습니다'}, peer); return; }
-    NET.roster.push({peer, name:String(d && d.name || '손님').slice(0,10), sp:Math.max(0, Math.min(SPR.length-1, d.sp|0)), ch:Math.max(0, Math.min(CHUTE.length-1, d.ch|0)), gx:grClean(d.gx), ms:cleanMs(d.ms), tr:stTier(d.tr).st, tm:0}); roster(); voiceRoom(); roomView(); announce(); });
+  rm.on('hi', (d, peer) => { if(!d) return; if(typeof d.bk==='string'){ backHost(d, peer); return; } if(NET.roster.find(r=>r.peer===peer)){ netSend('hok', {}, peer); roster(); return; } if(state!=='room'){ netSend('no', {why:'이미 게임을 시작한 방입니다'}, peer); return; } if(NET.roster.length+1>=MAXH){ netSend('no', {why:'방이 가득 찼습니다'}, peer); return; }
+    NET.roster.push({peer, name:String(d && d.name || '손님').slice(0,10), sp:Math.max(0, Math.min(SPR.length-1, d.sp|0)), ch:Math.max(0, Math.min(CHUTE.length-1, d.ch|0)), gx:grClean(d.gx), ms:cleanMs(d.ms), tr:stTier(d.tr).st, tm:0}); netSend('hok', {}, peer); if(NET.wait) NET.wait = NET.wait.filter(q => q.n!==nm10(d.name)); roster(); voiceRoom(); roomView(); announce(); });
   rm.on('set', (d, peer) => { const r = NET.roster.find(r=>r.peer===peer); if(!r || !d || state!=='room') return; r.tm = d.tm ? 1 : 0; roster(); roomView(); });
   rm.onJoin(peer => { roster(); VC.sent.delete(peer); voiceSync(); });
   voiceHook(rm);
@@ -1904,14 +1914,16 @@ function hostRoom(back){
   rm.on('act', (d, peer) => { const id = NET.peers[peer]; if(id===undefined || !G || !d || !/^[a-z]{1,9}$/.test(d.k)) return; doAct(G.ents[id], d.k, d.i|0); });
   state = 'room'; veil(); announce();
 }
-function joinRoomId(id){
+function joinRoomId(id, back){
   if(!NET.ok) return; roomReset();
   NET.mode = 'client'; NET.roomId = id; NET.hostName = (NET.rooms[id]||{}).name || '?';
-  const rm = NET.room = openRoom('r'+id); const hi = () => netSend('hi', {name:P.name, sp:P.skin|0, ch:P.chute|0, gx:grMine(), tr:tierOf(P.rp).st, ms:myMs()});
+  const rm = NET.room = openRoom('r'+id); const hi = () => { if(!back && !NET.bk) netSend('hi', {name:P.name, sp:P.skin|0, ch:P.chute|0, gx:grMine(), tr:tierOf(P.rp).st, ms:myMs()}); };
+  NET.in = 0; NET.inT = Date.now(); rm.on('hok', () => { if(NET.in) return; NET.in = 1; roomView(); });
+  { const kn = setInterval(() => { if(NET.room!==rm || NET.in || state!=='room' || NET.bk){ clearInterval(kn); return; } hi(); roomView(); }, 1500); }
   rm.onJoin(peer => { if(state==='room') hi(); VC.sent.delete(peer); voiceSync(); });
-  rm.on('ro', (d, peer) => { NET.hostPeer = peer; NET.hostName = String(d.host).slice(0,10); NET.roster = (d.list||[]).map(q=>({name:String(q && q.n || '손님').slice(0,10), tm:q && q.tm ? 1 : 0, tr:stTier(q && q.tr).st, ms:cleanMs(q && q.ms)})); NET.htr = stTier(d.tr).st; NET.hms = cleanMs(d.ms); NET.htm = d.htm ? 1 : 0; const was = NET.ts; NET.ts = d.ts||1; NET.er = d.er; NET.mp = d.mp; NET.bl = Math.max(1, Math.min(BCMAX, d.bl|0)); if(state==='room'){ if(was!==NET.ts) veil(); else roomView(); } });
+  rm.on('ro', (d, peer) => { NET.hostPeer = peer; NET.hostName = String(d.host).slice(0,10); NET.roster = (d.list||[]).map(q=>({name:String(q && q.n || '손님').slice(0,10), tm:q && q.tm ? 1 : 0, tr:stTier(q && q.tr).st, ms:cleanMs(q && q.ms)})); NET.htr = stTier(d.tr).st; if(NET.roster.some(q => q.name===P.name)) NET.in = 1; NET.hms = cleanMs(d.ms); NET.htm = d.htm ? 1 : 0; const was = NET.ts; NET.ts = d.ts||1; NET.er = d.er; NET.mp = d.mp; NET.bl = Math.max(1, Math.min(BCMAX, d.bl|0)); if(state==='room'){ if(was!==NET.ts) veil(); else roomView(); } });
   rm.on('ch', d => chatAdd(d));
-  rm.on('no', d => { NET.note = d.why; if(d.x && NET.bk){ dropRun(); runNote = String(d.why).slice(0, 60); } leaveRoom(); });
+  rm.on('no', d => { NET.note = d.why; if(state==='room' && !NET.bk) socSay(String(d.why).slice(0, 60)); if(d.x && NET.bk){ dropRun(); runNote = String(d.why).slice(0, 60); } leaveRoom(); });
   rm.on('bk', (d, peer) => { backLoad(d, peer, rm); });
   rm.on('go', (d, peer) => { NET.hostPeer = peer; NET.sq = 0; NET.iq = 0; NET.off = null; NET.hist = []; NET.myEnt = d.you|0; NET.tok = String(d.tok||''); NET.bk = ''; NET.bq = null; audioOn(); newGame(d.seed, (d.hs||[]).map(h=>({name:String(h.name).slice(0,10), sp:Math.max(0, Math.min(SPR.length-1, h.sp|0)), ch:Math.max(0, Math.min(CHUTE.length-1, h.ch|0)), gx:grClean(h.gx), ms:cleanMs(h.ms), tm:h.tm ? 1 : 0, tr:stTier(h.tr).st})), [1,2,4,11,12,14,95,96,97,99].includes(d.ts) || isWk(d.ts) ? d.ts : 1, [1,2,3,4].includes(d.era) ? d.era : 0, BIO[d.bi|0] ? d.bi|0 : 0); state = 'play'; last = 0; endAt = 0; inp.fire = false; inp.hold = null; inp.arm = 0; inp.png = 0; hudKey = ''; bagOpen = false; veil(); dropRun(); saveRun(); });
   netOn(rm, 'sn', d => { if((state==='play' || state==='over') && d && d.q>NET.sq && d.sd===G.seed){ NET.sq = d.q; applySnap(d); } });
@@ -4764,7 +4776,7 @@ function resumeRun(){ const m = runInfo(); if(!m){ veil(); return; } runNote = '
   try{ const g = unpackG(JSON.parse(runGet(RUND))), my = m.my|0, S = m.kd==='host' && Array.isArray(m.slots) ? m.slots : []; audioOn(); if(m.kd==='host' && NET.ok) hostRoom(m); else { roomReset(); } useG(g, my); for(const q of S){ const e = G.ents[q.id]; if(e && !e.bot) e.bot = botOf(e); } if(NET.mode==='host') announce('play'); holdT = 3; }
   catch(e){ console.error('resume', e); dropRun(); runNote = '저장된 판을 읽지 못했습니다. 새로 시작해 주세요.'; leaveRoom(); } }
 /* 손님: 끊긴 자리로 돌아간다. 방장이 지금 판 전체를 보내 준다 */
-function backJoin(m){ joinRoomId(m.room); NET.bk = m.tok; NET.bq = []; NET.hostName = String(m.host||'?').slice(0, 10); veil(); const room = NET.room, hi = () => { if(NET.room===room && NET.bk) netSend('hi', {name:P.name, bk:m.tok, ms:myMs(), tr:tierOf(P.rp).st}); }; hi(); room.onJoin(hi); setTimeout(hi, 2500); setTimeout(hi, 7000); setTimeout(() => { if(NET.room===room && NET.bk){ runNote = '방장을 찾지 못했습니다. 방장이 돌아온 뒤 다시 눌러 주세요.'; leaveRoom(); } }, 18000); }
+function backJoin(m){ joinRoomId(m.room, 1); NET.bk = m.tok; NET.bq = []; NET.hostName = String(m.host||'?').slice(0, 10); veil(); const room = NET.room, hi = () => { if(NET.room===room && NET.bk) netSend('hi', {name:P.name, bk:m.tok, ms:myMs(), tr:tierOf(P.rp).st}); }; hi(); room.onJoin(hi); setTimeout(hi, 2500); setTimeout(hi, 7000); setTimeout(() => { if(NET.room===room && NET.bk){ runNote = '방장을 찾지 못했습니다. 방장이 돌아온 뒤 다시 눌러 주세요.'; leaveRoom(); } }, 18000); }
 async function backLoad(d, peer, room){ if(!NET.bk || NET.room!==room) return; try{ if(typeof d!=='string'){ const b = d instanceof ArrayBuffer ? d : d.buffer ? d.slice() : new Uint8Array(Object.values(d)); d = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); } if(NET.room!==room) return; const q = JSON.parse(d), g = unpackG(q.g); for(const e of g.ents) e.name = String(e.name).slice(0, 10);
     const Q = NET.bq||[]; NET.tok = NET.bk; NET.bk = ''; NET.bq = null; NET.hostPeer = peer; NET.sq = 0; NET.iq = 0; NET.off = null; NET.hist = []; if(g.ents[q.id|0]) g.ents[q.id|0].bot = null; useG(g, q.id|0); audioOn(); for(const [t, v] of Q) t==='ev' ? applyEv(v) : applyInv(v); netSend('bkok', {tok:NET.tok}, peer); saveRun(); big('다시 돌아왔습니다!'); }
   catch(e){ console.error('back', e); if(NET.room===room){ runNote = '판을 이어받지 못했습니다. 다시 눌러 주세요.'; leaveRoom(); } } }
@@ -5056,7 +5068,7 @@ for(const T of ['pointerup','pointercancel']) document.addEventListener(T, ev =>
 document.addEventListener('contextmenu', ev => { if(state==='play') ev.preventDefault(); });
 document.addEventListener('click', ev=>{
   const b = ev.target.closest('button'); if(!b) return; if(ev.isTrusted && performance.now()-tapAt<450 && (tapKey==='*' || tapKey===b.id)) return;   /* 방금 직접 처리한 누름 */
-  if(b.dataset.go){ bagOpen = false; go(); } else if(b.id==='nmGo') nmSet(); else if(b.id==='mkRoom') hostRoom(); else if(b.dataset.join) joinRoomId(b.dataset.join); else if(b.id==='startRoom') hostStart(); else if(b.id==='leaveRoom') leaveRoom(); else if(b.id==='pickBtn') useKey(); else if(b.id==='swapBtn') swapWeapon();
+  if(b.dataset.go){ bagOpen = false; go(); } else if(b.id==='nmGo') nmSet(); else if(b.id==='mkRoom') hostRoom(); else if(b.dataset.join) joinRoomId(b.dataset.join); else if(b.id==='startRoom') hostStart(); else if(b.id==='leaveRoom') leaveRoom(); else if(b.id==='reJoin') netRejoin(); else if(b.id==='pickBtn') useKey(); else if(b.id==='swapBtn') swapWeapon();
   else if(b.id==='sndTest') soundTest();
   else if(b.dataset.heal) act(b.dataset.heal);
   else if(b.id==='thrBtn') throwTap();
