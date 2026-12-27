@@ -196,6 +196,12 @@ button.slot:focus-visible,.bag button:focus-visible{outline:3px solid var(--text
 .hud.bl{bottom:var(--blb,14px)} .tip{bottom:var(--tpb,74px)!important} .hud.bl small{line-height:1.25}
 @media (max-width:760px),(max-height:430px){ .hud.bl .bar.hp{height:14px} .hud .slot{min-height:44px} }
 @media (max-width:600px){ .hud .eq{flex-wrap:wrap} .hud .eq::after{content:'';order:-1;flex:0 0 100%;height:0;margin-top:-5px} .hud .eq .slot{flex:1 1 calc(25% - 5px)} .hud .eq .slot.hl{order:-1;flex:0 0 50px;min-height:40px} .hud.bl{width:44vw} }
+.game::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 75% at 50% 48%,rgba(255,232,190,.07) 0%,rgba(255,232,190,0) 50%,rgba(10,12,36,.12) 80%,rgba(10,12,36,.32) 100%)}
+.rooms.socl,.socv{max-width:440px;width:100%} .socv{display:flex;flex-direction:column;gap:8px} .socl h3{margin:8px 0 0;font-size:14px;color:var(--dim);font-family:var(--font-body);font-weight:700} .socq{width:100%;font-size:16px;padding:9px 12px;box-sizing:border-box}
+.rooms .sc{gap:8px;padding:7px 10px} .rooms .sc b{min-width:0;overflow-wrap:anywhere;line-height:1.25} .rooms .sc small{display:block;font-weight:400;font-size:12px;color:var(--dim)} .rooms .sc.home small{color:#7fe08f} .rooms .sc.play small{color:#ffb347} .rooms .sc em{color:#ffcf5a;font-style:normal} .rooms .sc img,.rooms .sc .em{width:26px;height:26px;flex:none} .rooms .sc.off{opacity:.65} .rooms .sc button{flex:none;padding:7px 11px;font-size:13px;white-space:nowrap} .rooms .sc button:disabled{opacity:.55}
+.socp{position:absolute;z-index:7;inset:0;margin:auto;width:min(430px,calc(100% - 24px));height:min(560px,calc(100% - 24px));display:flex;flex-direction:column;gap:10px;padding:14px;box-sizing:border-box;background:#141c2cf7;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 60px #000a} .socp[hidden],.socc[hidden]{display:none} .socp .hd{display:flex;justify-content:space-between;align-items:center;font-size:19px} .socp .hd button{padding:7px 14px;font-size:14px} .socp .socl{flex:1;min-height:0;overflow-y:auto;flex-wrap:nowrap} .socp .socl>*{flex:none}
+.socc{position:absolute;z-index:8;top:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;padding:12px 18px;background:#1a2740f5;border:2px solid #ff8a2a;border-radius:12px;box-shadow:0 10px 34px #0009;font-size:16px;text-align:center} .socc small{display:block;color:var(--dim);font-size:13px} .socc div{display:flex;gap:8px;justify-content:center;margin-top:9px} .socc button{padding:8px 20px;font-size:15px}
+.socp button,.socc button{border:0;border-radius:9px;background:linear-gradient(#ff9440,#f06a14);color:#fff;font-family:var(--font-body);font-weight:700;cursor:pointer} .socp button.sub,.socc button.sub{background:#24314b;border:1px solid var(--line);color:#e6ecf5} .socp button:disabled{cursor:default} .socp .socq,.veil .socq{width:100%!important;max-width:none;background:#0c1322;color:#fff;border:1px solid var(--line);border-radius:9px} .veil .socv label{display:flex;align-items:center;gap:8px;align-self:flex-start} .veil .socv input[type=checkbox]{width:18px;height:18px;min-width:0;flex:none;margin:0;padding:0;accent-color:#ff8a2a}
 </style>
 </head>
 <body>
@@ -219,6 +225,8 @@ button.slot:focus-visible,.bag button:focus-visible{outline:3px solid var(--text
   <div class="tip" id="tip" role="status" hidden></div>
   <div class="veil" id="pause" hidden></div>
   <div class="veil" id="veil"></div>
+  <div class="socp" id="socp" role="dialog" aria-label="초대하기" hidden></div>
+  <div class="socc" id="socc" role="status" hidden></div>
 </main>
 
 <script>
@@ -542,7 +550,7 @@ function planeWant(want, dt){ const H = G.heli; if(!H || G.t<.05 || H.t>=H.T || 
 /* ---------- 로비 음악: 16마디를 미리 한 번 그려 두고 되풀이한다 ---------- */
 let BG = null, bgBuf = null, bgBusy = 0, bgTrk = -1;   /* bgTrk: 지금 그려 둔 곡 */
 /* 로비 음악 세 곡: [이름, 빠르기, 박 수, 그리는 함수, 음량, [낮은 소리, 높은 소리] 조절(dB)]. 악기 소리는 처음 쓸 때 만들어 BGK에 둔다 */
-const LBG = [['질주', 112, 96, bgDrive, 1.6, [-11, 5]], ['노을', 84, 64, bgChill, 1.1, [-11, 5]], ['모험', 104, 96, bgQuest, 1.4, [-6, 4]]], lbg = () => LBG[P.lbg|0] ? P.lbg|0 : 0, BGK = {};
+const LBG = [['질주', 112, 96, bgDrive, 1.6, [-11, 5]], ['노을', 84, 64, bgChill, 1.1, [-11, 5]], ['모험', 104, 96, bgQuest, 1.4, [-6, 4]]], lbg = () => { if(P.lbv!==2){ P.lbv = 2; P.lbg = 1; } return LBG[P.lbg] ? P.lbg|0 : 1; }, BGK = {};
 /* 줄을 튕긴 소리(기타, 하프)와 건반 소리를 음 하나씩 계산해 둔다 */
 function bgTone(c, kind, m){ const key = kind+m; if(BGK[key]) return BGK[key]; const sr = c.sampleRate, f = 440*2**((m-69)/12), n = Math.round(sr*(kind==='harp' ? 2.4 : kind==='gtr' ? 1.8 : 2.2)), b = c.createBuffer(1, n, sr), d = b.getChannelData(0);
   if(kind==='gtr' || kind==='harp'){ const N = sr/f-.5, L = Math.floor(N), fr = N-L, D = new Float32Array(L+2), damp = kind==='harp' ? .9985 : .9955; let lp = 0, av = 0; const br = kind==='harp' ? .5 : .32; for(let i=0;i<L+2;i++){ lp += (Math.random()*2-1-lp)*br; D[i] = lp; av += lp; } av /= L+2; for(let i=0;i<L+2;i++) D[i] -= av; const M = L+2; let w = 0, last = 0, bd = 0; for(let i=0;i<n;i++){ const a = D[(w+M-L)%M], a2 = D[(w+M-L-1)%M], x = a*(1-fr)+a2*fr, y = (x+last)*.5*damp; last = x; D[w] = y; w = (w+1)%M; bd += (x-bd)*.12; d[i] = (x*.8+bd*.5)*Math.min(1, i/40)*Math.min(1, (n-i)/2000); } }
@@ -1812,9 +1820,54 @@ function lobbyJoin(){
   try{ NET.lobby = openRoom('lobby'); }catch(e){ NET.ok = false; NET.note = '같이 하기 연결에 실패했습니다'; return; }
   NET.rooms = {};
   NET.lobby.on('rm', (d) => { if(!d || !d.id) return; if(d.st==='gone') delete NET.rooms[d.id]; else NET.rooms[d.id] = {id:String(d.id).slice(0,8), name:String(d.name||'').slice(0,12), n:d.n|0, st:d.st, m:d.ts|0, ts:Date.now()}; roomList(); });
-  NET.lobby.onJoin(() => announce());
+  socHook(NET.lobby); NET.lobby.onJoin(p => { announce(); socSend('me', socMe(), p); }); socStep();
 }
-function lobbyLeave(){ if(NET.lobby){ NET.lobby.leave(); NET.lobby = null; } }
+/* ---------- 접속자, 친구, 초대: 로비 통로로 서로의 이름과 상태를 알린다. 목록은 이 기기에만 저장된다 ---------- */
+const SOC = {on:{}, q:'', out:{}, inv:{}, req:[], mute:{}, del:'', open:0, sig:'', at:0, room:''}, UIDR = /^[a-z0-9]{6,14}$/;
+const myUid = () => { if(TESTNET) return SOC.me || (SOC.me = new URLSearchParams(location.search).get('u') || 't'+Math.random().toString(36).slice(2,10)); if(!UIDR.test(P.uid||'')){ P.uid = (Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,8)).padEnd(8, '0'); saveP(); } return P.uid; };
+const fdL = () => { if(!Array.isArray(P.fd)) P.fd = []; return P.fd = P.fd.filter(q => q && UIDR.test(q.u||'')); }, isFd = u => fdL().some(q => q.u===u), nm10 = t => nmClean(t) || '이름 없음';
+const socMe = () => ({u:myUid(), n:P.name, tr:tierOf(P.rp).st, st:state==='play' || state==='over' && NET.mode!=='solo' ? 'play' : NET.roomId ? 'room' : 'home', r:NET.roomId||''});
+function socSend(t, d, to){ if(NET.lobby) NET.lobby.send(t, d, to); }
+/* 상태가 바뀌면 바로, 아니면 20초마다 알린다 */
+function socStep(){ if(!NET.lobby) return; const d = socMe(), k = JSON.stringify(d), now = Date.now(); if(k!==SOC.sig || now-SOC.at>20000){ SOC.sig = k; SOC.at = now; socSend('me', d); } for(const p in SOC.on) if(now-SOC.on[p].at>130000) delete SOC.on[p]; socDraw(); socCard(); }
+function socHook(L){ SOC.on = {}; SOC.sig = '';
+  L.on('me', (d, p) => { if(!d || !UIDR.test(d.u||'') || d.u===myUid()) return; if(!SOC.on[p] && Object.keys(SOC.on).length>300) return; const o = SOC.on[p] = {u:d.u, n:nm10(d.n), tr:stTier(d.tr).st, st:['home','room','play'].includes(d.st) ? d.st : 'home', r:String(d.r||'').slice(0, 8), at:Date.now()}; const f = fdL().find(q => q.u===d.u); if(f){ const nw = f.n!==o.n || !(Date.now()-f.t<6e4); f.n = o.n; f.t = Date.now(); if(nw) saveP(); } socDraw(); });
+  L.on('iv', (d, p) => { const o = SOC.on[p]; if(!d || !o || P.noInv || SOC.mute[o.u]>Date.now()) return; SOC.req = SOC.req.filter(q => !(q.k==='iv' && q.u===o.u)); if(SOC.req.length<20) SOC.req.push({k:'iv', u:o.u, n:o.n, p, r:String(d.r||'').slice(0, 8), h:nm10(d.h), m:d.m|0, at:Date.now()}); socCard(); });
+  L.on('fq', (d, p) => { const o = SOC.on[p]; if(!o) return; if(isFd(o.u) || SOC.out[o.u]){ fdAdd(o); socSend('fa', {}, p); return; } if(P.noInv || SOC.mute[o.u]>Date.now() || SOC.req.some(q => q.k==='fq' && q.u===o.u) || SOC.req.length>=20) return; SOC.req.push({k:'fq', u:o.u, n:o.n, p, at:Date.now()}); socCard(); socDraw(); });
+  L.on('fa', (d, p) => { const o = SOC.on[p]; if(!o || !SOC.out[o.u]) return; fdAdd(o); socSay(o.n+'님과 친구가 되었습니다'); });
+  L.on('no', (d, p) => { const o = SOC.on[p]; if(!o || !d) return; if(d.k==='iv' && SOC.inv[o.u]){ SOC.inv[o.u] = 0; socSay(o.n+'님이 초대를 거절했습니다'); } else if(d.k==='fq') delete SOC.out[o.u]; socDraw(); });
+  L.on('bx', (d, p) => { delete SOC.on[p]; socDraw(); });
+  L.onLeave(p => { delete SOC.on[p]; socDraw(); }); }
+function fdAdd(o){ const L = fdL(); delete SOC.out[o.u]; SOC.req = SOC.req.filter(q => !(q.k==='fq' && q.u===o.u)); if(!L.some(q => q.u===o.u) && L.length<100) L.push({u:o.u, n:o.n, t:Date.now()}); saveP(); socDraw(); socCard(); }
+let socT = 0; function socSay(t){ if(state==='play'){ feed(t); return; } SOC.say = t; clearTimeout(socT); socT = setTimeout(() => { SOC.say = ''; socCard(); }, 3500); socCard(); }
+const socOn = () => { const m = {}; for(const p in SOC.on){ const o = SOC.on[p]; if(!m[o.u] || m[o.u].at<o.at) m[o.u] = {...o, p}; } return m; };
+const agoT = t => { const m = Math.floor((Date.now()-t)/6e4); return !t ? '' : m<2 ? '방금 전' : m<60 ? m+'분 전' : m<1440 ? Math.floor(m/60)+'시간 전' : Math.floor(m/1440)+'일 전'; };
+/* 목록 한 벌: inv는 대기실의 초대 창, fr은 친구 탭 */
+function socHtml(mode){ const M = socOn(), F = fdL(), q = SOC.q.trim().toLowerCase(), hit = o => !q || o.n.toLowerCase().includes(q), rk = {home:0, room:1, play:2}, now = Date.now(), on = Object.values(M).filter(hit).sort((a, b) => rk[a.st]-rk[b.st] || a.n.localeCompare(b.n));
+  const row = o => { const live = !!o.st, here = live && o.r && o.r===NET.roomId, fr = isFd(o.u), R1 = live && !here && o.r && NET.rooms[o.r], jn = R1 && R1.st==='open' && R1.n<MAXH && now-R1.ts<7000, sent = SOC.inv[o.u]>now;
+    const s = !live ? '접속 안 함'+(o.t ? ' · '+agoT(o.t) : '') : here ? '이 방에 있음' : o.st==='play' ? '게임 중' : o.st==='room' ? '다른 방에 있음' : '접속 중', T = live ? stTier(o.tr) : null;
+    return `<div class="rm sc ${live ? o.st : 'off'}">${T ? `<img alt="${T.name}" src="${tierIcon(T.i, T.d)}">` : '<i class="em"></i>'}<b>${fr ? '<em title="친구">★</em> ' : ''}${esc(o.n)}<small>${s}</small></b>${jn && state==='home' ? `<button type="button" class="sub" data-soc="join:${o.u}">방 참가</button>` : live && o.st==='home' ? `<button type="button" data-soc="inv:${o.u}" ${sent ? 'disabled' : ''}>${sent ? '초대 보냄' : '초대'}</button>` : ''}${fr ? (mode==='fr' ? `<button type="button" class="sub" data-soc="del:${o.u}">${SOC.del===o.u ? '정말 삭제' : '삭제'}</button>` : '') : `<button type="button" class="sub" data-soc="add:${o.u}" ${SOC.out[o.u] ? 'disabled' : ''}>${SOC.out[o.u] ? '신청함' : '친구 추가'}</button>`}</div>`; };
+  const non = !NET.ok ? '이 화면에서는 같이 하기를 쓸 수 없습니다.' : q ? '그 이름으로 접속한 사람이 없습니다.' : '지금 접속한 다른 사람이 없습니다. 누가 들어오면 여기에 바로 뜹니다.';
+  if(mode==='inv'){ on.sort((a, b) => isFd(b.u)-isFd(a.u)); return `<h3>접속한 사람 ${on.length}명</h3>`+(on.length ? on.map(row).join('') : `<p class="note">${non}</p>`); }
+  const fl = F.filter(hit).map(f => M[f.u] || {u:f.u, n:f.n, t:f.t}).sort((a, b) => !a.st-!b.st || a.n.localeCompare(b.n)), et = on.filter(o => !isFd(o.u)), rq = SOC.req.filter(r => r.k==='fq');
+  return (rq.length ? `<h3>받은 친구 신청 ${rq.length}</h3>`+rq.map(r => `<div class="rm sc"><i class="em"></i><b>${esc(r.n)}</b><button type="button" data-soc="ok:fq:${r.u}">수락</button><button type="button" class="sub" data-soc="no:fq:${r.u}">거절</button></div>`).join('') : '')+`<h3>내 친구 ${F.length}명</h3>`+(fl.length ? fl.map(row).join('') : `<p class="note">${q && F.length ? '그 이름의 친구가 없습니다.' : '아직 친구가 없습니다. 아래 접속한 사람에게 친구를 신청해 보세요.'}</p>`)+`<h3>접속한 사람 ${et.length}명</h3>`+(et.length ? et.map(row).join('') : `<p class="note">${non}</p>`); }
+const socBox = mode => `<input class="socq" maxlength="10" value="${esc(SOC.q)}" placeholder="이름으로 검색" aria-label="이름으로 검색" autocomplete="off" spellcheck="false"><div class="rooms socl" data-mode="${mode}">${socHtml(mode)}</div>`;
+const socView = () => `<div class="socv">${socBox('fr')}<label class="note"><input type="checkbox" id="socOff" ${P.noInv ? '' : 'checked'}> 초대와 친구 신청 받기</label></div>`;
+function socDraw(){ for(const el of document.querySelectorAll('.socl')){ const h = socHtml(el.dataset.mode); if(el.sh!==h){ el.sh = h; const a = document.activeElement, k = a && el.contains(a) && a.dataset.soc; el.innerHTML = h; if(k){ const b = [...el.querySelectorAll('[data-soc]')].find(b => b.dataset.soc===k); if(b) b.focus(); } } } }
+/* 대기실 초대 창 */
+function socPanel(on){ const el = $('socp'); SOC.open = on ? 1 : 0; el.hidden = !on; if(on){ SOC.q = ''; el.innerHTML = `<div class="hd"><b>초대하기</b><button type="button" class="sub" data-soc="close">닫기</button></div>${socBox('inv')}`; } else el.innerHTML = ''; }
+/* 받은 초대와 신청은 게임 중에는 띄우지 않고 첫 화면이나 대기실에서 보여 준다 */
+function socCard(){ if(SOC.open && state!=='room') socPanel(0); const el = $('socc'), now = Date.now(); SOC.req = SOC.req.filter(r => r.k==='fq' || now-r.at<60000 && r.r!==NET.roomId); const r = state==='play' || nmNeed() ? null : SOC.req.find(r => r.k==='iv') || SOC.req.find(r => !r.sn), h = r ? `<b>${esc(r.n)}</b>님이 ${r.k==='iv' ? `<b>${esc(r.h)}의 방</b>에 초대했습니다${TSN[r.m] ? '<small>'+TSN[r.m]+'</small>' : ''}` : '친구를 신청했습니다'}<div><button type="button" data-soc="ok:${r.k}:${r.u}">${r.k==='iv' ? '참가' : '수락'}</button><button type="button" class="sub" data-soc="no:${r.k}:${r.u}">거절</button></div>` : SOC.say && state!=='play' ? esc(SOC.say) : ''; if(el.sh===h) return; el.sh = h; el.hidden = !h; el.innerHTML = h; }
+function socInv(u){ const o = socOn()[u]; if(!o) return; if(!NET.roomId){ hostRoom(); if(!NET.roomId) return; } SOC.inv[u] = Date.now()+12000; socSend('iv', {r:NET.roomId, h:NET.hostName, m:NET.ts|0}, o.p); socSay(o.n+'님에게 초대를 보냈습니다'); announce(); setTimeout(socDraw, 12100); }
+function socJoin(id){ const R1 = NET.rooms[id]; if(!R1 || R1.st!=='open' || Date.now()-R1.ts>9000 || R1.n>=MAXH){ socSay(R1 && R1.st==='open' && R1.n>=MAXH ? '방이 가득 찼습니다' : R1 && R1.st==='play' ? '이미 게임을 시작한 방입니다' : '방이 닫혔습니다'); return; } if(NET.mode==='host') announce('gone'); joinRoomId(id); }
+function socDo(c){ const [k, a, b] = c.split(':'); if(k==='open') socPanel(1); else if(k==='close') socPanel(0); else if(k==='inv') socInv(a); else if(k==='join'){ const o = socOn()[a]; if(o) socJoin(o.r); }
+  else if(k==='add'){ const o = socOn()[a]; if(o){ const r = SOC.req.find(q => q.k==='fq' && q.u===a); if(r){ fdAdd(o); socSend('fa', {}, o.p); } else { SOC.out[a] = 1; socSend('fq', {}, o.p); socSay(o.n+'님에게 친구를 신청했습니다'); } } }
+  else if(k==='del'){ if(SOC.del!==a){ SOC.del = a; setTimeout(() => { if(SOC.del===a){ SOC.del = ''; socDraw(); } }, 4000); } else { SOC.del = ''; P.fd = fdL().filter(q => q.u!==a); saveP(); } }
+  else if(k==='ok' || k==='no'){ const r = SOC.req.find(q => q.k===a && q.u===b); if(!r) return; SOC.req = SOC.req.filter(q => q!==r); const o = socOn()[b], p = o ? o.p : r.p; if(k==='no'){ SOC.mute[b] = Date.now()+60000; socSend('no', {k:a}, p); } else if(a==='iv') socJoin(r.r); else { fdAdd({u:r.u, n:r.n}); socSend('fa', {}, p); } }
+  socDraw(); socCard(); }
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-soc]'); if(b && !b.disabled) socDo(b.dataset.soc); });
+document.addEventListener('input', ev => { if(ev.target.classList.contains('socq')){ SOC.q = ev.target.value; socDraw(); } if(ev.target.id==='socOff'){ P.noInv = ev.target.checked ? 0 : 1; saveP(); } });
+addEventListener('pagehide', () => socSend('bx', {})); addEventListener('pageshow', ev => { if(ev.persisted) SOC.sig = ''; });
 function announce(st){ if(NET.mode==='host' && NET.lobby) NET.lobby.send('rm', {ts:NET.ts|0, id:NET.roomId, name:P.name, n:NET.roster.length+1, st:st || (state==='room' ? 'open' : 'play')}); }
 const TSN = {1:'개인전', 2:'2인 팀전', 4:'4인 팀전', 11:'빠른 판', 12:'빠른 판 2인', 14:'빠른 판 4인', 96:'무기 랜덤전', 95:'보스 협동전', 99:'거점 점령전', 97:'좀비 생존'};
 function roomList(){
@@ -1852,7 +1905,7 @@ function hostRoom(back){
   state = 'room'; veil(); announce();
 }
 function joinRoomId(id){
-  if(!NET.ok) return; roomReset(); lobbyLeave();
+  if(!NET.ok) return; roomReset();
   NET.mode = 'client'; NET.roomId = id; NET.hostName = (NET.rooms[id]||{}).name || '?';
   const rm = NET.room = openRoom('r'+id); const hi = () => netSend('hi', {name:P.name, sp:P.skin|0, ch:P.chute|0, gx:grMine(), tr:tierOf(P.rp).st, ms:myMs()});
   rm.onJoin(peer => { if(state==='room') hi(); VC.sent.delete(peer); voiceSync(); });
@@ -2386,7 +2439,18 @@ function lootIcon(L, x, y){
   }
   cx.restore();
 }
-function tile(name, x, y, w, h, c){ const t = ATLAS.T[name]; (c||cx).drawImage(IMG.tiles, t[0],t[1],t[2],t[3], x,y,w,h); }
+/* 가구와 상자: 64x64 칸에 그린다. 빛은 lit가 넣는다 */
+const WD = ['#a9784a','#8a5d36','#5a3a1e'], FRN = {
+  crate:g => { boxy(g, -30, -30, 60, 60, 5, '#b98a55', '#5a3a1e', 3); for(let i=-2;i<3;i++) ln(g, i*11, -26, i*11, 26, 'rgba(90,58,30,.55)', 1.6); for(const y of [-25,18]) boxy(g, -29, y, 58, 7.5, 1.5, '#cfa36c', '#5a3a1e', 1.6); g.save(); g.beginPath(); g.rect(-28,-17,56,35); g.clip(); ln(g, -26, 18, 26, -18, '#5a3a1e', 9); ln(g, -26, 18, 26, -18, '#cfa36c', 6); g.restore(); for(const x of [-25,25]) for(const y of [-21.5,21.5]) dot(g, x, y, 1.8, '#4c5358'); },
+  table:g => { boxy(g, -28, -28, 56, 56, 10, WD[0], WD[2], 2.6); for(let y=-20;y<24;y+=9) ln(g, -24, y, 24, y+1.5, 'rgba(90,58,30,.4)', 1.4); boxy(g, -23, -23, 46, 46, 7, null, 'rgba(255,226,180,.35)', 1.6); dot(g, 11, -10, 7, '#eef1ee'); dot(g, 11, -10, 4.6, '#cfd8d6'); dot(g, -10, 9, 4.4, '#3f7fa8'); dot(g, -10, 9, 2.8, '#6a4426'); },
+  rug:g => { boxy(g, -31, -31, 62, 62, 5, '#8c3a44', '#5c222c', 2); boxy(g, -26, -26, 52, 52, 3, null, '#e2b877', 2); boxy(g, -21, -21, 42, 42, 3, '#a34a52', '#e2b877', 1); poly(g, [[0,-17],[17,0],[0,17],[-17,0]], '#e2b877', '#5c222c', 1.4); poly(g, [[0,-10],[10,0],[0,10],[-10,0]], '#2f5f78'); for(const x of [-29.5,29.5]) for(let y=-28;y<30;y+=5) ln(g, x, y, x*1.05, y, '#f0dcb8', 1.4); },
+  chair:g => { boxy(g, -19, -20, 40, 40, 9, WD[1], WD[2], 2.4); boxy(g, -12, -15, 30, 30, 7, '#c9684a', '#7a3522', 2); dot(g, 3, 0, 2, '#7a3522'); boxy(g, -25, -21, 11, 42, 5, WD[0], WD[2], 2.4); },
+  stove:g => { boxy(g, -29, -29, 58, 58, 5, '#d5dbde', '#4a5359', 2.6); boxy(g, -25, -25, 50, 40, 4, '#2b3238'); for(const x of [-12,12]) for(const y of [-15,5]){ dot(g, x, y, 8.4, '#4d575e'); dot(g, x, y, 6, '#20262b'); g.strokeStyle = x<0 && y<0 ? '#ff7a3a' : '#69757d'; g.lineWidth = 1.7; g.beginPath(); g.arc(x, y, 4, 0, TAU); g.stroke(); } for(const x of [-18,-6,6,18]) dot(g, x, 22, 2.8, '#6b7780'); },
+  sink:g => { boxy(g, -29, -29, 58, 58, 5, '#c9cfd2', '#4a5359', 2.6); boxy(g, -20, -15, 40, 36, 9, '#8fa3ad', '#5d6b73', 2); boxy(g, -15, -10, 30, 26, 7, '#a9c9d6'); dot(g, 0, 4, 3, '#4a5359'); boxy(g, -3, -25, 6, 20, 3, '#eef2f4', '#4a5359', 1.6); for(const x of [-11,11]) dot(g, x, -21, 3.4, '#eef2f4'); },
+  plant:g => { dot(g, 0, 0, 17, '#8a4a30'); dot(g, 0, 0, 14.5, '#b9694a'); dot(g, 0, 0, 11, '#3f2a1c'); for(let i=0;i<9;i++){ const a = i*TAU/9+.2, l = 24+hsh(i,3)*6; g.save(); g.rotate(a); g.beginPath(); g.moveTo(2,0); g.quadraticCurveTo(l*.5,-8,l,0); g.quadraticCurveTo(l*.5,8,2,0); g.fillStyle = ['#2f7a45','#4a9a52','#3a8a4c'][i%3]; g.fill(); g.strokeStyle = 'rgba(16,50,28,.5)'; g.lineWidth = 1.2; g.stroke(); ln(g, 4, 0, l-3, 0, 'rgba(210,240,170,.5)', 1); g.restore(); } dot(g, 0, 0, 3.4, '#7ec46a'); } };
+[['bed1','#3f6f9a','#5b8fbd'],['bed2','#8c3f4a','#b45b66'],['bed3','#4a7a55','#6a9e74']].forEach(([k,a,b]) => { FRN[k] = g => { boxy(g, -23, -31, 46, 62, 5, WD[1], WD[2], 2.4); boxy(g, -20, -28, 40, 57, 4, '#eef0ea'); boxy(g, -15, -26, 30, 14, 5, '#ffffff', '#b9c2c4', 1.6); boxy(g, -21, -6, 42, 35, 4, a, 'rgba(20,24,40,.5)', 1.6); boxy(g, -21, -9, 42, 9, 3, b); for(let x=-14;x<18;x+=9) ln(g, x, 2, x, 27, 'rgba(255,255,255,.12)', 2); }; });
+[['sofa1','#4f6f8f','#6f91b3'],['sofa2','#8a5a3c','#b07a54'],['sofa3','#5a7a4c','#7c9f69']].forEach(([k,a,b]) => { FRN[k] = g => { boxy(g, -30, -27, 60, 54, 10, a, 'rgba(18,22,36,.75)', 2.6); boxy(g, -30, -27, 60, 15, 7, b, 'rgba(18,22,36,.45)', 1.5); for(const x of [-20,1]) boxy(g, x, -10, 19, 30, 5, b, 'rgba(18,22,36,.4)', 1.5); for(const x of [-30,21]) boxy(g, x, -18, 9, 42, 5, a, 'rgba(18,22,36,.5)', 1.5); }; });
+function tile(name, x, y, w, h, c){ if(FRN[name]){ (c||cx).drawImage(spr('f_'+name, 64, 64, FRN[name]), x, y, w, h); return; } const t = ATLAS.T[name]; (c||cx).drawImage(IMG.tiles, t[0],t[1],t[2],t[3], x,y,w,h); }
 
 let cw = 800, ch = 600, dpr = 1, zoom = 1;
 const TOUCH = matchMedia('(pointer:coarse)').matches;
@@ -2401,7 +2465,21 @@ function glow(x, y, r, v){ if(v.dead) return; const on = v.drv>=0 ? 1 : .45; cx.
 /* 말, 마차, 열기구, 보행 로봇 */
 /* ---------- 시대 그림: 한 번 그려 둔 조각(spr)을 붙여 써서 화면이 무거워지지 않게 한다 ---------- */
 const SPC = {}, hsh = (x, y) => { let n = Math.imul(x|0, 374761393)+Math.imul(y|0, 668265263)|0; n = Math.imul(n^(n>>>13), 1274126177); return ((n^(n>>>16))>>>0)/4294967296; };
-function spr(key, w, h, fn){ let c = SPC[key]; if(!c){ c = SPC[key] = document.createElement('canvas'); c.width = w*2; c.height = h*2; const g = c.getContext('2d'); g.scale(2,2); g.translate(w/2, h/2); g.lineJoin = g.lineCap = 'round'; fn(g); } return c; }
+function spr(key, w, h, fn){ let c = SPC[key]; if(!c){ c = SPC[key] = document.createElement('canvas'); c.width = w*2; c.height = h*2; const g = c.getContext('2d'); g.scale(2,2); g.translate(w/2, h/2); g.lineJoin = g.lineCap = 'round'; fn(g); const L = LITK.find(q => q[0].test(key)); if(L) lit(c, L[1], L[2]); } return c; }
+/* 왼쪽 위에서 오는 빛. 1 = 제자리에 있는 것(나무, 바위), 2 = 돌아가는 것(사람, 몹, 총)이라 가운데가 볼록해 보이게만 한다 */
+const LITK = [[/^(tree|bt)\d/, 1, 15], [/^(rock|br|bp)\d/, 1, 11], [/^crate/, 1, 8], [/^(zb|tm)\d/, 2, 8], [/^(hat|bset|bsk|tierTop|masterTop)/, 2, 7], [/^(now_|gun_)/, 2, 4], [/^v_/, 2, 13], [/^f_(?!rug)/, 1, 5]];
+function lit(c, md, b){ const W = c.width, H = c.height, mk = () => { const q = document.createElement('canvas'); q.width = W; q.height = H; return q; }; try{
+  const m = mk(), u = m.getContext('2d', {willReadFrequently:true}); u.drawImage(c, 0, 0); const D = u.getImageData(0, 0, W, H), d = D.data; for(let i=3;i<d.length;i+=4) d[i] = d[i]>225 ? 255 : 0; u.putImageData(D, 0, 0);   /* 빛무리와 그림자는 빼고 몸통만 */
+  const v = mk(), w = v.getContext('2d'); w.fillStyle = '#000'; w.fillRect(0, 0, W, H); w.globalCompositeOperation = 'destination-out'; w.drawImage(m, 0, 0);
+  const s = mk(), g = s.getContext('2d'), sh = (col, dx, dy, bl) => { g.shadowColor = col; g.shadowBlur = bl; g.shadowOffsetX = W*2+dx; g.shadowOffsetY = dy; g.drawImage(v, -W*2, 0); };
+  const o = c.getContext('2d'); o.setTransform(1, 0, 0, 1, 0, 0); o.globalAlpha = 1; o.shadowColor = 'transparent';
+  const put = op => { g.shadowColor = 'transparent'; g.globalCompositeOperation = 'destination-in'; g.drawImage(m, 0, 0); o.globalCompositeOperation = op; o.drawImage(s, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); };
+  if(md===1){ sh('rgba(36,40,96,.78)', -b*.8, -b, b*1.7); put('multiply'); sh('rgba(255,248,214,.85)', b*.42, b*.55, b*.8); put('overlay'); }
+  else { sh('rgba(52,48,110,.62)', 0, 0, b*1.3); put('multiply'); const q = g.createRadialGradient(W/2, H/2, 0, W/2, H/2, Math.min(W, H)*.32); q.addColorStop(0, 'rgba(255,255,255,.42)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); put('overlay'); }
+  o.globalCompositeOperation = 'source-over'; }catch(e){} }
+/* 가장자리가 부드러운 그림자 하나를 늘려 쓴다 */
+const shade0 = (c, x, y, rx, ry, a) => { const o = c.globalAlpha; c.globalAlpha = o*a; c.drawImage(spr('shd', 64, 64, g => { const q = g.createRadialGradient(0, 0, 0, 0, 0, 32); q.addColorStop(0, 'rgba(8,12,30,1)'); q.addColorStop(.6, 'rgba(8,12,30,.92)'); q.addColorStop(1, 'rgba(8,12,30,0)'); g.fillStyle = q; g.fillRect(-32, -32, 64, 64); }), x-rx, y-ry, rx*2, ry*2); c.globalAlpha = o; };
+const sway = t => SCQ<=.5 ? 0 : Math.sin(G.t*1.15+t.x*.013+t.y*.007)*1.5;
 function stamp(key, x, y, w, h, k, fn, c){ (c||cx).drawImage(spr(key, w, h, fn), x-w*k/2, y-h*k/2, w*k, h*k); }
 const dot = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
 const poly = (g, p, c, s, lw) => { g.beginPath(); p.forEach((q,i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); if(c){ g.fillStyle = c; g.fill(); } if(s){ g.strokeStyle = s; g.lineWidth = lw||2; g.stroke(); } };
@@ -2409,15 +2487,24 @@ const boxy = (g, x, y, w, h, r, c, s, lw) => { g.beginPath(); g.roundRect(x, y, 
 const ln = (g, x, y, a, b, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(a, b); g.stroke(); };
 const NEON = ['#5ff0ff','#ff6bd6','#a98bff'];
 /* 나무, 바위, 상자 */
-function eraTree(t){ const n = G.era, v = Math.floor(hsh(t.x, t.y)*4); stamp('tree'+n+v, t.x, t.y, 124, 124, t.r/50, g => {
-  if(n===1 && v===3){ for(const [r,c] of [[54,'#1f4a34'],[42,'#28603f'],[29,'#34784c'],[16,'#4a9360']]){ const p = []; for(let i=0;i<20;i++){ const a = i*TAU/20, q = i%2 ? r*.74 : r; p.push([Math.cos(a)*q, Math.sin(a)*q]); } poly(g, p, c, 'rgba(0,0,0,.18)', 1.5); } return; }
-  if(n===1){ const [a,b,c] = [['#a8481c','#cf6a24','#eb9640'],['#8f2c1e','#b9402a','#db6844'],['#a9781a','#d3a02c','#efc754']][v]; for(let i=0;i<11;i++){ const q = i*TAU/11; dot(g, Math.cos(q)*36, Math.sin(q)*36, 17, a); } dot(g, 0, 0, 42, a); for(let i=0;i<9;i++){ const q = i*TAU/9+.3; dot(g, Math.cos(q)*24-3, Math.sin(q)*24-4, 13, b); } for(let i=0;i<14;i++){ const q = hsh(i, v)*TAU, r = hsh(v, i)*34; dot(g, Math.cos(q)*r-5, Math.sin(q)*r-6, 5+hsh(i,9)*4, c); } return; }
-  const pot = v===3, [a,b,c,d,hi] = [['#1b3f63','#27668c','#3b93b0','#74cfd6','#d8fff6'],['#4a2a6e','#7a4299','#ad66bd','#e09ad8','#ffe3f7'],['#1d4a52','#28766f','#43a58b','#8bdcae','#eaffdf'],['#1f4d4a','#2f7d66','#55ac7c','#a5e0a0','#f3ffe0']][v];
-  const leaf = (n, R0, r, col, dx, dy, k) => { for(let i=0;i<n;i++){ const q = i*TAU/n+k, m = R0*(.88+hsh(i+k*9, v)*.2); dot(g, Math.cos(q)*m+dx, Math.sin(q)*m+dy, r*(.85+hsh(v, i+k*5)*.3), col); } dot(g, dx, dy, R0, col); };
-  if(pot){ dot(g, 0, 0, 52, '#39456b'); dot(g, 0, 0, 49, '#e4eaf6'); dot(g, 0, 0, 43, '#aab6d0'); g.strokeStyle = '#6fe9ff'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 46, 0, TAU); g.stroke(); }
-  const S = pot ? .8 : 1; g.scale(S, S); leaf(10, 36, 15, a, 0, 0, .1); leaf(9, 29, 13, b, -3, -4, .5); leaf(7, 20, 11, c, -7, -8, .9); leaf(5, 10, 8, d, -11, -12, .2);
-  for(let i=0;i<12;i++){ const q = hsh(i, v+20)*TAU, m = 8+hsh(v+20, i)*32; g.strokeStyle = 'rgba(10,20,50,.16)'; g.lineWidth = 2; g.beginPath(); g.arc(Math.cos(q)*m, Math.sin(q)*m, 6, .3, 2.4); g.stroke(); }
-  for(let i=0;i<9;i++){ const q = hsh(i, v+3)*TAU, m = 6+hsh(v+3, i)*36, x = Math.cos(q)*m, y = Math.sin(q)*m; g.globalAlpha = .3; dot(g, x, y, 5, hi); g.globalAlpha = 1; dot(g, x, y, 1.9, hi); } }); }
+/* 나무: 잎을 한 장씩 바깥에서 안쪽으로 겹쳐 그린다. 빛이 드는 왼쪽 위가 밝다 */
+const mixC = (a, b, t) => { const p = c => [1,3,5].map(i => parseInt(c.slice(i, i+2), 16)), A = p(a), B = p(b); return 'rgb('+A.map((x, i) => Math.round(x+(B[i]-x)*t)).join()+')'; };
+const palAt = (P1, t) => { const x = Math.max(0, Math.min(.999, t))*(P1.length-1), i = Math.floor(x); return mixC(P1[i], P1[i+1], x-i); };
+function leafAt(g, x, y, a, l, w, c, o, rib){ g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(-l*.35, 0); g.quadraticCurveTo(l*.12, -w, l*.65, 0); g.quadraticCurveTo(l*.12, w, -l*.35, 0); g.fillStyle = c; g.fill(); g.strokeStyle = o; g.lineWidth = 1; g.stroke(); if(rib){ g.strokeStyle = rib; g.lineWidth = .9; g.beginPath(); g.moveTo(-l*.2, 0); g.lineTo(l*.5, 0); g.stroke(); } g.restore(); }
+function leafTree(g, k, P1, o){ const H1 = (i, j) => hsh(i+k*31, j+k*7), W = o.w||.42, L0 = o.l||21, ed = o.ed||'rgba(10,22,24,.34)', lobe = a => 1+.09*Math.sin(a*3+k*1.7)+.06*Math.sin(a*5+k);
+  g.beginPath(); for(let i=0;i<40;i++){ const a = i*TAU/40, r = 40*lobe(a); g.lineTo(Math.cos(a)*r, Math.sin(a)*r); } g.closePath(); g.fillStyle = P1[0]; g.fill();
+  const R = [[46,21,0],[41,20,.1],[34,18,.24],[27,15,.38],[20,12,.52],[13,8,.66],[6,5,.8]]; R.forEach(([r, n, t], j) => { const dx = -t*7, dy = -t*9; for(let i=0;i<n;i++){ const a = (i+H1(i, j)*.7)*TAU/n+j*.37, q = r*lobe(a)*(.9+H1(j, i+9)*.18), lit1 = -(Math.cos(a)*.6+Math.sin(a)*.8), c = t*.78+.1+lit1*.17*(r/46)+(H1(i+3, j+5)-.5)*.2; leafAt(g, Math.cos(a)*q+dx, Math.sin(a)*q+dy, a+(H1(i, j+20)-.5)*.9, L0*(1.05-t*.32)*(.85+H1(i+7, j)*.3), L0*W*(1-t*.2), palAt(P1, c), ed, j>1 && H1(i, j+40)>.45 ? 'rgba(255,255,235,.22)' : 0); } });
+  if(o.dots) for(let i=0;i<9;i++){ const a = H1(i, 60)*TAU, r = 8+H1(60, i)*34, x = Math.cos(a)*r-4, y = Math.sin(a)*r-5; if(o.glow){ g.globalAlpha = .3; dot(g, x, y, 5.5, o.dots); g.globalAlpha = 1; dot(g, x, y, 2, '#ffffff'); } else { dot(g, x+.8, y+1.2, 3.4, 'rgba(20,10,10,.4)'); dot(g, x, y, 3.2, o.dots); dot(g, x-1, y-1, 1, 'rgba(255,255,255,.75)'); } } }
+/* 바늘잎나무: 설원 나무와 같은 짜임, 눈 대신 햇빛 받은 가지 끝 */
+function pineTree(g, k, C, tip){ C.forEach(([r, c], i) => { poly(g, star(13-i, r, .72, i+k*3), c, 'rgba(0,0,0,.24)', 1.4); const n = 13-i; for(let a=0;a<n;a++){ const q = a*TAU/n+(i+k*3)*.13, li = -(Math.cos(q)*.6+Math.sin(q)*.8); if(hsh(a+i*9, k+2)>.62+li*.3) continue; g.globalAlpha = .55+li*.3; g.beginPath(); g.ellipse(Math.cos(q)*r*.78-1, Math.sin(q)*r*.78-1, r*.16+3, 3.4, q, 0, TAU); g.fillStyle = tip[a%2]; g.fill(); g.globalAlpha = 1; } }); dot(g, -2, -2, 4.5, tip[0]); }
+const TPAL = [[['#1d4430','#2f6b3d','#4c924a','#83bb58','#cfe58a'],['#1a4038','#276349','#3f8a5b','#74b574','#c3e6a4'],['#33491f','#537930','#7ba23c','#aeca5c','#e8f09a'],['#7a3550','#b05676','#de8ca5','#f7c3d1','#fff1f4']],
+  [['#7a2f14','#b34e1c','#de7a28','#f3a744','#ffdc8a'],['#6b1d1a','#a13124','#cf4e34','#ea7d50','#ffc08a'],['#7a5412','#b07d1e','#dcab32','#f2cf5a','#fff0a8']],
+  [['#17365c','#22618a','#3692b4','#6fcfd8','#d2fbf4'],['#40245f','#6e3b92','#a45fba','#d995d8','#ffe0f8'],['#184650','#23716b','#3da388','#84d9ab','#e2ffdc'],['#1c4a46','#2d7a62','#52ab79','#a0df9c','#f0ffdc']],
+  [['#16371f','#23552d','#37773b','#5d9f4e','#a9d179'],['#22401a','#386828','#558c36','#86b34e','#cfe08a'],['#133a30','#1f5a42','#327c55','#5aa572','#aadba0']]];
+function eraTree(t){ const n = G.era|0, hv = hsh(t.x, t.y), v = n ? Math.floor(hv*4) : hv>.86 ? 3 : Math.floor(hv/.86*3); stamp('tree'+n+v, t.x+sway(t), t.y, 128, 128, t.r/50, g => {
+  if(n===1 && v===3){ pineTree(g, 1, [[56,'#1c4230'],[46,'#25573c'],[35,'#306d49'],[24,'#408659'],[13,'#57a06d']], ['#9cc98a','#7db67c']); return; }
+  if(n===2 && v===3){ dot(g, 0, 0, 57, '#39456b'); dot(g, 0, 0, 54, '#e4eaf6'); dot(g, 0, 0, 47, '#aab6d0'); g.strokeStyle = '#6fe9ff'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 50.5, 0, TAU); g.stroke(); g.scale(.78, .78); }
+  leafTree(g, n*5+v, TPAL[n][v], n===2 ? {dots:['#8ff0ff','#ffb3f0','#c8ffb0','#fff3a0'][v], glow:1, w:.4} : n===1 ? {w:.55, l:22} : v===3 ? {w:.62, l:16, ed:'rgba(120,40,70,.28)'} : {w:.42}); }); }
 function eraRock(c, to){ const n = G.era, v = Math.floor(hsh(c.x, c.y)*3); stamp('rock'+n+v, c.x, c.y, 80, 80, c.r/32, g => { if(!n){ g.fillStyle = 'rgba(0,0,0,.24)'; g.beginPath(); g.ellipse(4, 7, 33, 30, 0, 0, TAU); g.fill(); const R = (r, k, dx, dy) => { const o = []; for(let i=0;i<7;i++){ const a = i*TAU/7+v, q = r*(.8+hsh(i+k*20, v+6)*.26); o.push([Math.cos(a)*q+dx, Math.sin(a)*q+dy]); } return o; }; ln(g, 12, -14, 31, -27, '#8a4a2a', 3); ln(g, 18, -6, 36, -13, '#8a4a2a', 3); ln(g, -16, 14, -32, 25, '#8a4a2a', 3); poly(g, R(33,1,0,0), '#747a7d', '#43494c', 2); poly(g, R(26,1,-3,-5), ['#9ba1a2','#a49f98','#92999d'][v]); poly(g, R(13,3,-8,-10), '#b9bdbc'); ln(g, 4, -14, 10, 2, 'rgba(48,54,58,.6)', 2); ln(g, 10, 2, 3, 16, 'rgba(48,54,58,.6)', 2); for(let i=0;i<6;i++) dot(g, -18+hsh(i,v)*38, -12+hsh(v,i+4)*32, 1.7, '#5f6568'); return; } const p = (r, k, dx, dy) => { const o = []; for(let i=0;i<9;i++){ const a = i*TAU/9, q = r*(.86+hsh(i+k*20, v)*.2); o.push([Math.cos(a)*q+dx, Math.sin(a)*q+dy]); } return o; };
   g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(4, 7, 33, 30, 0, 0, TAU); g.fill();
   if(n===1){ poly(g, p(33,1,0,0), '#77756a', '#4e4c44', 2); poly(g, p(22,2,-4,-5), '#98958a'); poly(g, p(11,3,-8,-10), '#b4b1a4'); g.globalAlpha = .75; for(let i=0;i<7;i++) dot(g, -20+hsh(i,v)*42, -4+hsh(v,i+4)*28, 4+hsh(i,7)*4, i%2 ? '#5f7a34' : '#7d9643'); g.globalAlpha = 1; ln(g, 6, -18, 12, 4, 'rgba(50,48,42,.5)', 2); return; }
@@ -2437,7 +2524,10 @@ function eraWall(r, cx){ const L = r.w>r.h, u = Math.min(r.w, r.h), n = G.era, m
 /* 지붕: 건물 종류마다 다른 모양. 가장 최근에 본 스물여덟 채만 그려 둔다 */
 const RFC = new Map();
 function eraRoof(h){ const id = G.era+':'+G.bi+':'+G.seed+':'+h.x+':'+h.y; let c = RFC.get(id); if(c){ RFC.delete(id); RFC.set(id, c); return c; } if(RFC.at===G.fr) return null; RFC.at = G.fr;
-  c = document.createElement('canvas'); c.width = Math.round(h.w+28); c.height = Math.round(h.h+28); const g = c.getContext('2d'), W = h.w+12, H = h.h+12, T = h.type; g.translate(8, 8); g.lineJoin = 'round'; [roofCity, roofPast, roofFut][G.era|0](g, W, H, T, h.x|0, h.y|0); if(G.bi) bioRoof(g, W, H, T, h.x|0, h.y|0); RFC.set(id, c); if(RFC.size>28) RFC.delete(RFC.keys().next().value); return c; }
+  c = document.createElement('canvas'); const RS = SCQ<=.5 || dpr*zoom<1.15 ? 1 : 1.5; c.width = Math.round((h.w+28)*RS); c.height = Math.round((h.h+28)*RS); const g = c.getContext('2d'), W = h.w+12, H = h.h+12, T = h.type; g.scale(RS, RS); g.translate(8, 8); g.lineJoin = 'round'; [roofCity, roofPast, roofFut][G.era|0](g, W, H, T, h.x|0, h.y|0); if(G.bi) bioRoof(g, W, H, T, h.x|0, h.y|0); roofLit(g, W, H); RFC.set(id, c); if(RFC.size>28) RFC.delete(RFC.keys().next().value); return c; }
+function roofLit(g, W, H){ g.save(); g.beginPath(); g.roundRect(0, 0, W, H, 4); g.clip(); const q = g.createLinearGradient(0, 0, W, H); q.addColorStop(0, 'rgba(255,240,200,.24)'); q.addColorStop(.45, 'rgba(255,240,200,.03)'); q.addColorStop(.6, 'rgba(12,16,48,.04)'); q.addColorStop(1, 'rgba(12,16,48,.34)'); g.fillStyle = q; g.fillRect(0, 0, W, H);
+  for(const [x0,y0,x1,y1,x,y,w,h] of [[0,H,0,H-26,0,H-26,W,26],[W,0,W-26,0,W-26,0,26,H]]){ const k = g.createLinearGradient(x0, y0, x1, y1); k.addColorStop(0, 'rgba(8,10,34,.34)'); k.addColorStop(1, 'rgba(8,10,34,0)'); g.fillStyle = k; g.fillRect(x, y, w, h); }
+  g.fillStyle = 'rgba(255,248,222,.55)'; g.fillRect(0, 0, W, 2.4); g.fillRect(0, 0, 2.4, H); g.fillStyle = 'rgba(6,8,26,.45)'; g.fillRect(0, H-3, W, 3); g.fillRect(W-3, 0, 3, H); g.restore(); }
 function roofPast(g, W, H, T, a, b){ const wide = W>=H, rn = (i,j) => hsh(a+i*7, b+j*13);
   const shade = q => { g.fillStyle = q||'rgba(30,16,4,.22)'; if(wide) g.fillRect(0, H/2, W, H/2); else g.fillRect(W/2, 0, W/2, H); };
   const chim = (x, y) => { boxy(g, x-11, y-11, 22, 22, 2, '#7d5a48', '#3a2618', 2); boxy(g, x-5, y-5, 10, 10, 1, '#1c120c'); };
@@ -2484,7 +2574,7 @@ function roofFut(g, W, H, T, a, b){ const rn = (i,j) => hsh(a+i*7, b+j*13), wide
   else { slab(0, 0, W, H, 16, '#f5f6fa', ['#dadfe9','#c4ccda']); const x = W/2, y = H/2, rx = W*.24, ry = H*.33; const el = (k, dx, dy, c) => { g.beginPath(); g.ellipse(x+dx, y+dy, rx+k, ry+k, 0, 0, TAU); g.fillStyle = c; g.fill(); }; el(10, 7, 10, 'rgba(18,26,54,.25)'); el(10, 0, 0, '#fafbfd'); el(4, 0, 0, '#9aa7c1'); g.save(); g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.clip(); const q = g.createRadialGradient(x-rx*.35, y-ry*.4, 5, x, y, Math.max(rx,ry)); q.addColorStop(0, '#dcf4f7'); q.addColorStop(.5, '#7fc4d7'); q.addColorStop(1, '#3b84a4'); g.fillStyle = q; g.fillRect(x-rx, y-ry, rx*2, ry*2); g.strokeStyle = 'rgba(247,251,255,.8)'; g.lineWidth = 2.6; g.beginPath(); for(let i=-3;i<4;i++){ const u = x+rx*i/3.6; g.moveTo(u, y-ry); g.quadraticCurveTo(u+(u-x)*.3, y, u, y+ry); } for(const k of [-.5,0,.5]){ g.moveTo(x-rx, y+ry*k); g.lineTo(x+rx, y+ry*k); } g.stroke(); g.restore();
     garden(18, 18, W*.2, H*.28, 1); garden(W*.8-18, H*.72-24, W*.2, H*.28, 4); solar(W*.78, H*.12, W*.17, H*.36); solar(W*.05, H*.54, W*.17, H*.34); unit(W*.06, H*.42, 28); unit(W*.88, H*.55, 28); g.fillStyle = '#e07f63'; g.fillRect(W*.26, H-13, W*.48, 9); g.fillStyle = '#fff'; for(let i=0;i<W*.48-10;i+=22) g.fillRect(W*.26+i, H-13, 11, 9); } }
 /* 땅: 들꽃과 낙엽, 자갈길 / 빛나는 풀과 격자, 광장 */
-function eraGround(g, camX, camY, hw, hh){ const n = G.era|0, x0 = camX-hw, y0 = camY-hh; g.fillStyle = ['rgba(151,153,154,.95)','rgba(150,116,46,.3)','rgba(18,50,100,.44)'][n]; g.fillRect(x0, y0, hw*2, hh*2); if(n<2) return n ? wildGround(g, camX, camY, hw, hh) : cityGround(g, camX, camY, hw, hh);
+function eraGround(g, camX, camY, hw, hh){ const n = G.era|0, x0 = camX-hw, y0 = camY-hh; g.fillStyle = ['rgba(160,157,148,.96)','rgba(150,116,46,.3)','rgba(18,50,100,.44)'][n]; g.fillRect(x0, y0, hw*2, hh*2); if(n<2) return n ? wildGround(g, camX, camY, hw, hh) : cityGround(g, camX, camY, hw, hh);
   if(n===2){ const B = 420; for(let i=Math.floor(x0/B)-1;i*B<camX+hw+B;i++) for(let j=Math.floor(y0/B)-1;j*B<camY+hh+B;j++){ const x = (i+hsh(i,j+7))*B, y = (j+hsh(i+7,j))*B, r = 150+hsh(i,j)*130, q = g.createRadialGradient(x, y, 0, x, y, r), c = ['70,190,200','120,100,210','60,130,220'][(i+2*j+90000)%3]; q.addColorStop(0, 'rgba('+c+',.2)'); q.addColorStop(1, 'rgba('+c+',0)'); g.fillStyle = q; g.fillRect(x-r, y-r, r*2, r*2); } }   /* 은은한 색 얼룩 */
   const S = 92; for(let i=Math.floor(x0/S)-1;i*S<camX+hw+40;i++) for(let j=Math.floor(y0/S)-1;j*S<camY+hh+40;j++){ const q = hsh(i, j); if(q>.6) continue; const x = (i+hsh(i,j+99))*S, y = (j+hsh(i+99,j))*S; if(x<30 || y<30 || x>WORLD-30 || y>WORLD-30) continue; const k = Math.floor(q*10);
     if(n===1){ if(k<2) for(let a=0;a<7;a++){ const u = x+hsh(a,i)*34-17, w = y+hsh(j,a)*30-15; dot(g, u, w, 3.4, ['#e8d9b8','#d95b43','#e2b13c'][(i+j+90000)%3]); dot(g, u, w, 1.3, '#6a4a18'); } else if(k<4) for(let a=0;a<9;a++){ const u = x+hsh(a,i+5)*56-28, w = y+hsh(j+5,a)*48-24; g.fillStyle = ['#c4622a','#a63f24','#d9a03a'][a%3]; g.beginPath(); g.ellipse(u, w, 5, 2.6, a, 0, TAU); g.fill(); } else for(let a=0;a<6;a++) ln(g, x+a*5-14, y+6, x+a*6-18, y-9-hsh(a,i)*7, a%2 ? '#a48b3c' : '#7e7a30', 2.2); }
@@ -2511,7 +2601,7 @@ function mudPatch(g, s){ const k = Math.floor(s.x%89), r = s.r*.92; g.fillStyle 
 function riverWild(g, vis){ for(let n=0;n<G.river.length-1;n++){ const a = G.river[n], b = G.river[n+1], L = Math.hypot(b.x-a.x, b.y-a.y), c = (b.x-a.x)/L, q = (b.y-a.y)/L; for(let d=0;d<L;d+=30) for(const m of [-1,1]){ const k = Math.floor(a.x+d), h = hsh(k, m+3), o = m*(70+h*22), x = a.x+c*d-q*o, y = a.y+q*d+c*o; if(!vis(x, y, 40)) continue; if(h<.5) tuft(g, x, y, k, '#6f8a34', '#466627', 1.2+h); else if(h<.72){ dot(g, x+2, y+3, 6+h*8, 'rgba(0,0,0,.2)'); dot(g, x, y, 6+h*8, '#7d7868'); dot(g, x-2, y-3, 3+h*4, '#a29c88'); } else if(h<.86){ tuft(g, x, y, k, '#7c8f3e', '#55702c', 1.7); for(const u of [-7,1,8]) boxy(g, x+u*1.4-2, y-27-Math.abs(u), 4, 10, 2, '#6b4423'); } } } }
 /* 현대: 공업 도시. 콘크리트 판, 기름 자국, 금 간 틈의 풀, 가로수 화단 */
 function cityGround(g, camX, camY, hw, hh){ const x0 = camX-hw, y0 = camY-hh, B = 176; for(let i=Math.floor(x0/B);i*B<camX+hw;i++) for(let j=Math.floor(y0/B);j*B<camY+hh;j++){ const x = i*B, y = j*B, q = hsh(i, j), h = hsh(j+31, i); g.fillStyle = q<.5 ? `rgba(255,255,255,${(q*.16).toFixed(3)})` : `rgba(40,48,52,${((q-.5)*.24).toFixed(3)})`; g.fillRect(x, y, B, B); if(h<.09){ g.fillStyle = 'rgba(66,71,75,.62)'; g.fillRect(x+3, y+3, B-6, B-6); } }
-  g.fillStyle = 'rgba(66,73,76,.5)'; for(let i=Math.floor(x0/B);i*B<camX+hw+4;i++) g.fillRect(i*B-1.5, y0, 3, hh*2); for(let j=Math.floor(y0/B);j*B<camY+hh+4;j++) g.fillRect(x0, j*B-1.5, hw*2, 3); g.fillStyle = 'rgba(255,255,255,.2)'; for(let i=Math.floor(x0/B);i*B<camX+hw+4;i++) g.fillRect(i*B+1.5, y0, 1.3, hh*2); for(let j=Math.floor(y0/B);j*B<camY+hh+4;j++) g.fillRect(x0, j*B+1.5, hw*2, 1.3);
+  g.fillStyle = 'rgba(72,72,70,.36)'; for(let i=Math.floor(x0/B);i*B<camX+hw+4;i++) g.fillRect(i*B-1.5, y0, 3, hh*2); for(let j=Math.floor(y0/B);j*B<camY+hh+4;j++) g.fillRect(x0, j*B-1.5, hw*2, 3); g.fillStyle = 'rgba(255,255,255,.2)'; for(let i=Math.floor(x0/B);i*B<camX+hw+4;i++) g.fillRect(i*B+1.5, y0, 1.3, hh*2); for(let j=Math.floor(y0/B);j*B<camY+hh+4;j++) g.fillRect(x0, j*B+1.5, hw*2, 1.3);
   for(let i=Math.floor(x0/B)-1;i*B<camX+hw+60;i++) for(let j=Math.floor(y0/B)-1;j*B<camY+hh+60;j++){ const q = hsh(i+5, j+9), x = (i+.15+hsh(i,j+99)*.7)*B, y = (j+.15+hsh(i+99,j)*.7)*B; if(x<40 || y<40 || x>WORLD-40 || y>WORLD-40) continue;
     if(q<.2){ const r = 24+hsh(i,j)*30, w = g.createRadialGradient(x, y, 0, x, y, r); w.addColorStop(0, 'rgba(34,36,40,.42)'); w.addColorStop(.6, 'rgba(34,36,40,.2)'); w.addColorStop(1, 'rgba(34,36,40,0)'); g.fillStyle = w; g.fillRect(x-r, y-r, r*2, r*2); }   /* 기름 자국 */
     else if(q<.44){ g.strokeStyle = 'rgba(52,58,62,.55)'; g.lineWidth = 1.8; let u = x, w = y; for(let b=0;b<2;b++){ g.beginPath(); g.moveTo(u=x, w=y); for(let a=0;a<4;a++){ u += hsh(a+b*7,i)*44-22; w += (b?-1:1)*(8+hsh(j,a+b*7)*18); g.lineTo(u, w); } g.stroke(); } if(q<.36) tuft(g, x, y, i, '#6f9a4a', '#4d7a3a', .7); }   /* 금 간 틈과 잡초 */
@@ -2554,16 +2644,15 @@ function eraAir(camX, camY, hw, hh, k){ const n = G.era, W = hw*2, H = hh*2, m =
 /* ---------- 맵 그림 ---------- */
 const jag = (n, r, w, k, dx, dy, sy) => { const o = []; for(let i=0;i<n;i++){ const a = i*TAU/n, q = r*(1-w+hsh(i+k*20, k+3)*w*2); o.push([Math.cos(a)*q+(dx||0), Math.sin(a)*q*(sy||1)+(dy||0)]); } return o; };
 const star = (n, r, w, k) => { const o = []; for(let i=0;i<n*2;i++){ const a = i*Math.PI/n+k*.13, q = (i%2 ? r*w : r*(.92+hsh(i,k)*.14)); o.push([Math.cos(a)*q, Math.sin(a)*q]); } return o; };
-function bioTree(t){ const m = G.bi, v = t.pm ? 2 : Math.floor(hsh(t.x, t.y)*4); stamp('bt'+m+v, t.x, t.y, 128, 128, t.r/50, g => {
-  if(m===1 || (m===3 && v===3)){ const s = m===1, L = s ? [[56,'#173c35'],[46,'#1f4d42'],[35,'#2a6151'],[24,'#357461'],[13,'#46897a']] : [[56,'#12331d'],[46,'#1a4527'],[35,'#245833'],[24,'#317040'],[13,'#468a52']];
+function bioTree(t){ const m = G.bi, v = t.pm ? 2 : Math.floor(hsh(t.x, t.y)*4); stamp('bt'+m+v, t.x+(m===2 || m===4 ? 0 : sway(t)), t.y, 128, 128, t.r/50, g => {
+  if(m===1 || (m===3 && v===3)){ if(m===3){ pineTree(g, 2, [[56,'#12331d'],[46,'#1a4a29'],[35,'#266036'],[24,'#357a45'],[13,'#4c9658']], ['#93c47c','#74ae6a']); return; } const s = m===1, L = s ? [[56,'#173c35'],[46,'#1f4d42'],[35,'#2a6151'],[24,'#357461'],[13,'#46897a']] : [[56,'#12331d'],[46,'#1a4527'],[35,'#245833'],[24,'#317040'],[13,'#468a52']];
     L.forEach(([r,c],i) => { poly(g, star(13-i, r, .72, i+v*3), c, 'rgba(0,0,0,.22)', 1.4); if(s){ const w = [.5,.34,.42,.6][v]; for(let a=0;a<13-i;a++){ if(hsh(a+i*9, v+2)>w+.25) continue; const q = a*TAU/(13-i)+(i+v*3)*.13; g.globalAlpha = .92; g.beginPath(); g.ellipse(Math.cos(q)*r*.8-2, Math.sin(q)*r*.8-2, r*.16+3, 4.6, q, 0, TAU); g.fillStyle = a%3 ? '#f6fafd' : '#d6e4ef'; g.fill(); g.globalAlpha = 1; } } }); if(s){ dot(g, -2, -2, 8, '#fff'); dot(g, 1, 1, 4, '#dbe7f1'); } return; }
   if(m===2){ if(v===2){ for(let i=0;i<9;i++){ const a = i*TAU/9+.2, l = 50+hsh(i,4)*8, X = Math.cos(a), Y = Math.sin(a); g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(X*l*.5-Y*13, Y*l*.5+X*13, X*l, Y*l); g.quadraticCurveTo(X*l*.5+Y*13, Y*l*.5-X*13, 0, 0); g.fillStyle = i%2 ? '#5f8f3a' : '#477a30'; g.fill(); g.strokeStyle = '#2f5a22'; g.lineWidth = 1.4; g.stroke(); ln(g, 0, 0, X*l*.94, Y*l*.94, '#a8c763', 1.8); for(let q=.3;q<.9;q+=.16) for(const s of [-1,1]) ln(g, X*l*q, Y*l*q, X*l*(q+.09)-s*Y*10*(1-q*.5), Y*l*(q+.09)+s*X*10*(1-q*.5), '#2f5a22', 1.2); } dot(g, 0, 0, 7, '#6b4a24'); for(const [x,y] of [[-5,4],[5,3],[0,-6]]) dot(g, x, y, 4.4, '#8a5a2c'); return; }
     if(v===3){ for(let i=0;i<34;i++){ const a = i*TAU/34+hsh(i,2), l = 26+hsh(i,7)*22; ln(g, 0, 0, Math.cos(a)*l, Math.sin(a)*l, ['#8f7a3c','#b09a54','#6f6030'][i%3], 2.4); } for(let i=0;i<16;i++){ const a = hsh(i,5)*TAU, l = hsh(5,i)*38; dot(g, Math.cos(a)*l, Math.sin(a)*l, 3, '#9aa04c'); } return; }
     const cac = (x, y, r) => { dot(g, x, y, r, '#24502c'); dot(g, x, y, r-2, '#3f7f42'); for(let i=0;i<10;i++){ const a = i*TAU/10; ln(g, x+Math.cos(a)*r*.25, y+Math.sin(a)*r*.25, x+Math.cos(a)*(r-3), y+Math.sin(a)*(r-3), '#2c6033', 2.2); ln(g, x+Math.cos(a+.3)*(r-3), y+Math.sin(a+.3)*(r-3), x+Math.cos(a+.3)*(r+5), y+Math.sin(a+.3)*(r+5), '#f2ecca', 1.3); } dot(g, x-r*.2, y-r*.25, r*.24, '#6fae5c'); };
     if(v===0){ boxy(g, -46, -8, 92, 16, 8, '#356f3a', '#1e4526', 2); cac(-42, 0, 13); cac(42, 0, 13); cac(0, 0, 27); for(const [x,y] of [[-6,-8],[8,5]]){ for(let i=0;i<6;i++) dot(g, x+Math.cos(i)*4, y+Math.sin(i)*4, 3, '#f0608a'); dot(g, x, y, 2.4, '#ffe28a'); } }
     else { for(const [x,y,r] of [[-24,-14,18],[20,-20,16],[22,18,20],[-16,22,15]]) cac(x, y, r); cac(0, 0, 22); } return; }
-  if(m===3){ const [a,b,c,d] = [['#16381c','#22522a','#33703a','#54944e'],['#1d3f16','#2f5f24','#477f33','#74a64a'],['#123628','#1c5038','#2c6c4a','#4b9066']][v]; const ring = (n, R0, r, col, dx, dy, k) => { for(let i=0;i<n;i++){ const q = i*TAU/n+k, z = R0*(.86+hsh(i+k*9, v)*.24); dot(g, Math.cos(q)*z+dx, Math.sin(q)*z+dy, r*(.82+hsh(v, i+k*5)*.36), col); } dot(g, dx, dy, R0, col); };
-    ring(12, 42, 17, a, 0, 0, .1); ring(10, 32, 14, b, -3, -4, .6); ring(8, 21, 12, c, -7, -8, .9); ring(6, 10, 8, d, -11, -13, .2); for(let i=0;i<30;i++){ const q = hsh(i, v+20)*TAU, z = Math.sqrt(hsh(v+20, i))*50; g.fillStyle = i%3 ? 'rgba(8,26,12,.28)' : 'rgba(190,220,120,.35)'; g.beginPath(); g.ellipse(Math.cos(q)*z, Math.sin(q)*z, 4.6, 2.5, q*3, 0, TAU); g.fill(); } if(v===1) for(let i=0;i<9;i++) dot(g, Math.cos(i*2.4)*(10+i*4), Math.sin(i*2.4)*(10+i*4), 3, '#d8432e'); return; }
+  if(m===3){ leafTree(g, 20+v, TPAL[3][v], v===1 ? {dots:'#e2452f', w:.44} : {w:.42}); return; }
   /* 화산: 불탄 나무 */
   const br = (x, y, a, l, w, dep) => { const X = x+Math.cos(a)*l, Y = y+Math.sin(a)*l; ln(g, x, y, X, Y, '#120f11', w+2.6); ln(g, x, y, X, Y, dep ? '#3a3033' : '#2a2326', w); if(v===3 && !dep) dot(g, X, Y, 3, '#ff7a24'); if(dep>0) for(const s of [-1,1]) br(X, Y, a+s*(.35+hsh(X|0, v)*.4), l*.62, w*.62, dep-1); };
   for(let i=0;i<6;i++) br(0, 0, i*TAU/6+hsh(i,v)*.6, 24, 7, 2); dot(g, 0, 0, 10, '#120f11'); dot(g, 0, 0, 8, '#3a3033'); dot(g, 0, 0, 3.6, v%2 ? '#ff8a2a' : '#1a1517'); }); }
@@ -2813,7 +2902,7 @@ function robot(v, V, r, ta){ const D = v.dead, big = V.art==='mech', mv = (v.vsp
   poly(cx, [[20,-12],[12,-20],[-14,-20],[-24,-11],[-24,11],[-14,20],[12,20],[20,12]], c, d, 2.5); for(const q of [-7,7]) boxy(cx, -30, q-5, 11, 10, 3, '#222a45', d, 1.5); if(mv && !D) for(const q of [-7,7]) dot(cx, -32, q, 3+Math.random()*2, 'rgba(255,170,90,.8)');
   boxy(cx, -8, -11, 25, 22, 9, D ? '#222' : '#1d4f74', D ? '#111' : '#9fe8ff', 2); if(!D){ if(v.drv>=0) dot(cx, 3, 0, 5.5, '#f0c79a'); poly(cx, [[12,-7],[2,-8],[-3,-3],[8,-3]], 'rgba(255,255,255,.35)'); ln(cx, 19, -8, 19, 8, N, 3); for(const q of [-1,1]) dot(cx, -16, q*14, 2.4, '#ff5470'); } cx.restore(); }
 function vehArt(v, V, r, L, Wd, ta){
-  if(V.bot) return robot(v, V, r, ta); if(!V.mart && !['horse','wagon','balloon'].includes(V.art)) return vehHull(v, V, r, L, Wd);
+  if(V.bot) return robot(v, V, r, ta); if(!V.mart && !['horse','wagon','balloon'].includes(V.art)) { vehHull(v, V, r, L, Wd); if(!v.dead && !V.two && !V.fixed){ const q = cx.createLinearGradient(0, -Wd, 0, Wd); q.addColorStop(0, 'rgba(8,10,34,.3)'); q.addColorStop(.3, 'rgba(255,255,255,.12)'); q.addColorStop(.5, 'rgba(255,255,255,.2)'); q.addColorStop(.7, 'rgba(255,255,255,.06)'); q.addColorStop(1, 'rgba(8,10,34,.34)'); cx.fillStyle = q; cx.beginPath(); cx.roundRect(-L*.92, -Wd*.78, L*1.84, Wd*1.56, 9); cx.fill(); } return; }
   const D = v.dead, run = (v.vsp||0)>20 ? Math.sin(G.t*15) : 0;
   const horse = (x, y, k, c) => { cx.save(); cx.translate(x, y); cx.scale(k, k); cx.strokeStyle = D ? '#222' : '#3a2414'; cx.lineWidth = 4; cx.lineCap = 'round'; cx.beginPath(); for(const [lx,ly,p] of [[13,-7,1],[13,7,-1],[-15,-7,-1],[-15,7,1]]){ cx.moveTo(lx, ly); cx.lineTo(lx+run*p*7, ly*1.35); } cx.stroke();
     cx.fillStyle = D ? '#2b2b2b' : c; cx.strokeStyle = 'rgba(0,0,0,.5)'; cx.lineWidth = 1.5; cx.beginPath(); cx.ellipse(-1, 0, 24, 9.5, 0, 0, TAU); cx.fill(); cx.stroke(); cx.beginPath(); cx.moveTo(18,-5); cx.lineTo(33,-4); cx.lineTo(42,-3); cx.lineTo(43,3); cx.lineTo(33,4); cx.lineTo(18,5); cx.closePath(); cx.fill(); cx.stroke(); cx.fillStyle = D ? '#1c1c1c' : '#2a1a0e'; cx.fillRect(12,-1.8,20,3.6); cx.beginPath(); cx.moveTo(-23,0); cx.lineTo(-37,-4+run*3); cx.lineTo(-35,4+run*3); cx.closePath(); cx.fill(); cx.beginPath(); cx.arc(33,-4.5,2,0,TAU); cx.arc(33,4.5,2,0,TAU); cx.fill(); cx.restore(); };
@@ -2870,10 +2959,20 @@ const MODV = (() => { const O = 'rgba(0,0,0,.6)', C = (v, c) => v.dead ? '#2b2b2
 /* 체력 색: 초록에서 줄어들수록 노랑, 주황, 빨강으로 이어서 바뀐다 */
 const HPC = [[0,224,52,38],[22,226,60,42],[42,255,122,26],[62,240,190,50],[82,99,198,106],[100,99,198,106]];
 function hpCol(h){ h = Math.max(0, Math.min(100, h)); let i = 1; while(i<HPC.length-1 && h>HPC[i][0]) i++; const a = HPC[i-1], b = HPC[i], f = (h-a[0])/(b[0]-a[0]); return 'rgb('+[1,2,3].map(k => Math.round(a[k]+(b[k]-a[k])*f)).join()+')'; }
+function heliArt(v, L, Wd){ const k = L/50; cx.save(); shade0(cx, 16, 26, L*1.05, Wd*.75, .4); cx.scale(k, k); cx.drawImage(spr('v_heli', 200, 90, g => { const o = '#141a22';
+    poly(g, [[-26,-8],[-82,-4],[-82,4],[-26,8]], '#4c5a4a', o, 2.5); poly(g, [[-88,-15],[-78,-13],[-76,13],[-88,15]], '#62735c', o, 2.5); boxy(g, -96, -9, 5, 18, 2.5, '#20272e', o, 1.5); boxy(g, -84, -2.5, 26, 5, 2, '#ffb52e');
+    for(const m of [-1,1]){ boxy(g, -26, m*31-3, 58, 6, 3, '#2b333b', o, 2); ln(g, -12, m*14, -12, m*28, '#2b333b', 4); ln(g, 18, m*14, 18, m*28, '#2b333b', 4); boxy(g, -4, m*24-6, 26, 12, 4, '#39443a', o, 2); dot(g, 23, m*24, 3, '#ffb52e'); }
+    g.beginPath(); g.moveTo(52, 0); g.bezierCurveTo(50, -17, 28, -24, 2, -23); g.bezierCurveTo(-26, -22, -38, -12, -40, 0); g.bezierCurveTo(-38, 12, -26, 22, 2, 23); g.bezierCurveTo(28, 24, 50, 17, 52, 0); g.fillStyle = '#66785f'; g.fill(); g.strokeStyle = o; g.lineWidth = 2.8; g.stroke();
+    g.beginPath(); g.moveTo(48, 0); g.bezierCurveTo(46, -13, 32, -18, 18, -17); g.lineTo(18, 17); g.bezierCurveTo(32, 18, 46, 13, 48, 0); g.fillStyle = '#5fb4d8'; g.fill(); g.lineWidth = 2; g.stroke(); poly(g, [[22,-13],[31,-12],[25,10],[20,12]], 'rgba(255,255,255,.5)'); ln(g, 18, 0, 47, 0, o, 2); ln(g, 32, -16, 33, 16, o, 2);
+    boxy(g, -28, -13, 34, 26, 6, '#52634d', o, 2); for(const x of [-23,-17,-11]) ln(g, x, -8, x, 8, '#2c352c', 2.6); dot(g, -2, 0, 7, '#2b333b'); dot(g, -2, 0, 3.6, '#aab4bb'); }), -100, -45, 200, 90);
+  const on = v.drv>=0, a0 = on ? G.t*26 : .6; if(on){ cx.globalAlpha = .13; dot(cx, -2, 0, 76, '#e8f2ff'); cx.globalAlpha = 1; } for(let i=0;i<4;i++){ cx.save(); cx.translate(-2, 0); cx.rotate(a0+i*Math.PI/2); boxy(cx, 5, -3.2, 70, 6.4, 3, on ? 'rgba(24,30,38,.6)' : '#262d35'); cx.fillStyle = 'rgba(255,196,60,.9)'; cx.fillRect(66, -3.2, 6, 6.4); cx.restore(); } dot(cx, -2, 0, 5, '#c9d2d8'); cx.restore(); }
+function boatArt(g){ const o = '#1d2830', hull = (k, c, s) => { g.beginPath(); g.moveTo(60*k, 0); g.bezierCurveTo(40*k, -28*k, 0, -33*k, -52*k, -27*k); g.lineTo(-52*k, 27*k); g.bezierCurveTo(0, 33*k, 40*k, 28*k, 60*k, 0); g.closePath(); g.fillStyle = c; g.fill(); if(s){ g.strokeStyle = s; g.lineWidth = 2.6; g.stroke(); } }; hull(1, '#f3efe4', o); hull(.9, '#d2453a'); hull(.83, '#f3efe4'); hull(.72, '#a8713c', '#5c3a1a'); g.save(); g.clip(); for(let y=-24;y<26;y+=7) ln(g, -44, y, 50, y, 'rgba(70,40,14,.5)', 1.4); g.restore();
+  boxy(g, 6, -13, 9, 26, 4, '#7cc4ea', o, 2); poly(g, [[8,-10],[11,-10],[11,4],[8,7]], 'rgba(255,255,255,.55)'); for(const y of [-9,9]){ boxy(g, -14, y-7, 14, 14, 4, '#2f6f8f', o, 2); boxy(g, -34, y-7, 13, 14, 4, '#2f6f8f', o, 2); } boxy(g, -64, -8, 15, 16, 4, '#39444d', o, 2); boxy(g, -61, -4, 8, 8, 2, '#d2453a'); }
 function drawVeh0(v){
   const V = VEH[v.k], bk = V.b || v.k, r = V.r, L = r*1.25, Wd = r*.82, ta = (v.gn===me.id || (v.drv===me.id && v.gn<0)) ? me.I.a : v.ta;
   cx.save(); cx.translate(v.x, v.y); cx.rotate(v.a);
   if(V.art && !V.two){ vehArt(v, V, r, L, Wd, ta); }
+  else if(V.fly && !V.hov && !v.dead) heliArt(v, L, Wd);
   else if(V.fly){ cx.fillStyle = 'rgba(0,0,0,.25)'; cx.beginPath(); cx.ellipse(8, 14, L*.9, Wd*.6, 0, 0, TAU); cx.fill(); cx.fillStyle = v.dead ? '#2b2b2b' : V.c; cx.strokeStyle = 'rgba(0,0,0,.55)'; cx.lineWidth = 2.5; cx.fillRect(-L*1.5, -4, L, 8); cx.fillRect(-L*1.5-4, -12, 8, 24); cx.beginPath(); cx.ellipse(0, 0, L*.8, Wd*.62, 0, 0, TAU); cx.fill(); cx.stroke(); cx.fillStyle = '#9fd0e6'; cx.beginPath(); cx.ellipse(L*.38, 0, L*.3, Wd*.4, 0, 0, TAU); cx.fill();
     if(V.hov){ for(const [x,y] of [[-L*.6,-Wd*.9],[L*.4,-Wd*.9],[-L*.6,Wd*.9],[L*.4,Wd*.9]]) glow(x, y, 13, v); } else {
     cx.strokeStyle = 'rgba(20,24,28,.75)'; cx.lineWidth = 5; const ra = v.drv>=0 ? G.t*26 : .6; cx.beginPath(); for(let i=0;i<2;i++){ cx.moveTo(Math.cos(ra+i*Math.PI/2)*L*1.5, Math.sin(ra+i*Math.PI/2)*L*1.5); cx.lineTo(-Math.cos(ra+i*Math.PI/2)*L*1.5, -Math.sin(ra+i*Math.PI/2)*L*1.5); } cx.stroke(); } }
@@ -2883,6 +2982,7 @@ function drawVeh0(v){
     }
     riders(v).forEach(e => { const q = artReady ? ATLAS.C[e.sp].stand : null, x = e.id===v.drv ? (V.art==='horse' ? -3 : 0) : -16; if(e===me){ cx.strokeStyle = 'rgba(255,122,26,.9)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, 0, ER+4, 0, TAU); cx.stroke(); } if(q) cx.drawImage(IMG.chars, q[0],q[1],q[2],q[3], x-11.5, -q[3]/2*.72, q[2]*.72, q[3]*.72); if(q){ cx.save(); cx.translate(x, 0); cx.scale(.75, .75); gearTop(e); cx.restore(); } if(!q) { cx.fillStyle = '#d8b48a'; cx.beginPath(); cx.arc(x, 0, 10, 0, TAU); cx.fill(); } }); }
   else if(V.fixed){ cx.restore(); fixedArt(v, V, bk, r, ta); cx.save(); cx.translate(v.x, v.y); }
+  else if(bk==='boat' && !v.dead && !V.art) cx.drawImage(spr('v_boat', 132, 76, boatArt), -66*L/42.5, -38*L/42.5, 132*L/42.5, 76*L/42.5);
   else if(bk==='boat'){ cx.fillStyle = v.dead ? '#2b2b2b' : V.c; cx.strokeStyle = 'rgba(0,0,0,.55)'; cx.lineWidth = 2.5; cx.beginPath(); cx.moveTo(L+8, 0); cx.quadraticCurveTo(L*.4, -Wd, -L, -Wd*.8); cx.lineTo(-L, Wd*.8); cx.quadraticCurveTo(L*.4, Wd, L+8, 0); cx.fill(); cx.stroke(); cx.fillStyle = '#8a5a2b'; cx.fillRect(-L*.5, -Wd*.5, L*.9, Wd); }
   else if(MODV[bk] && !V.art) MODV[bk](v, V, r, L, Wd, ta);
   else {
@@ -2920,7 +3020,7 @@ function drawEnt1(e){
   if(e.fury>G.t && !e.down){ const L = Math.min(1, (e.fury-G.t)/1.5), P1 = ['#fff3b0','#ffb52e','#ff5a1f']; cx.save(); for(let i=0;i<(SCQ<=.5 ? 7 : 14);i++){ const u = (G.t*1.9+i*.37)%1, a = i*2.4; puffAt(e.x+Math.cos(a)*(21-u*7), e.y+Math.sin(a)*(19-u*6)-u*30, 14*(1-u*.6), P1[u<.22 ? 0 : u<.55 ? 1 : 2], (1-u)*1.2*L, i+u*3); } lglow(e.x, e.y, 44, '#ff7a1f', .55*L); cx.restore(); }
   const W = WPN[e.w[e.cur].k], c = Math.cos(e.a), s = Math.sin(e.a);
   if(!e.zk) grAura(e); if(!e.veh && WPN[e.w[e.cur].k].leg) lwAura(e, WPN[e.w[e.cur].k]);
-  cx.fillStyle = 'rgba(0,0,0,.2)'; cx.beginPath(); cx.ellipse(e.x+3, e.y+5, ER, ER*.9, 0, 0, TAU); cx.fill();
+  shade0(cx, e.x+6, e.y+9, ER*1.28, ER*1.16, .5);
   if(e.nest){ avNest(e); return; } if(e.zk){ twDraw(e); return; } if(e.dc!==undefined) doomDraw(e);
   if(artReady){
     const pose = e.cur===3 ? 'stand' : e.rl>0 ? 'reload' : WPN[e.w[e.cur].k].wt<=3 ? 'gun' : 'machine', q = ATLAS.C[e.sp][pose], sc = .95;
@@ -2968,6 +3068,18 @@ function doorMat(cx, w){ cx.fillStyle = 'rgba(0,0,0,.25)'; cx.fillRect(-w+5, 9, 
 function doorLeaf(cx, w){ const [a, b, k] = [['#c98a4a','#5a3514','#ffe08a'],['#8a5426','#3a2008','#d8b060'],['#dfe8f8','#3d4c74','#5ff0ff']][G.era|0] || ['#c98a4a','#5a3514','#ffe08a']; cx.fillStyle = '#0d1114'; cx.fillRect(-w+4, -14, w*2-8, 21); for(const m of [-1,1]){ cx.fillStyle = b; cx.fillRect(m*(w-3)-5, -14, 10, 22); cx.fillStyle = a; cx.fillRect(m*(w-3)-4, 6, 8, 30); cx.strokeStyle = b; cx.lineWidth = 2; cx.strokeRect(m*(w-3)-4, 6, 8, 30); cx.fillStyle = k; cx.beginPath(); cx.arc(m*(w-3), 30, 2.6, 0, TAU); cx.fill(); cx.fillStyle = '#38ff8a'; cx.beginPath(); cx.arc(m*(w-3), -3, 3.6, 0, TAU); cx.fill(); } }
 /* 창문: 어느 시대든 파란 유리에 창살. 문과 헷갈리지 않게 얇고 튀어나오지 않는다 */
 function winGlass(cx, x, y, w, h){ const f = ['#3c464d','#4a3018','#34406a'][G.era|0] || '#3c464d', L = w>h; cx.fillStyle = f; cx.fillRect(x, y, w, h); cx.fillStyle = '#7cc4ea'; const n = 4, t = 2; for(let i=0;i<n;i++) if(L){ const q = (w-t)/n; cx.fillRect(x+t+i*q, y+t, q-t, h-t*2); } else { const q = (h-t)/n; cx.fillRect(x+t, y+t+i*q, w-t*2, q-t); } }
+/* 땅 위에 고운 결과 크고 옅은 얼룩을 얹어 밋밋한 단색을 없앤다 */
+let GRA = null;
+function grain(g, camX, camY, hw, hh){ if(!GRA){ const mk = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; }, a = mk(256), u = a.getContext('2d'), D = u.createImageData(256, 256), d = D.data; for(let i=0;i<d.length;i+=4){ const q = hsh(i, 77), v = q<.5 ? 0 : 255; d[i] = v; d[i+1] = v; d[i+2] = v ? 225 : 30; d[i+3] = Math.abs(q-.5)*(v ? 26 : 38); } u.putImageData(D, 0, 0);
+    const b = mk(1024), w = b.getContext('2d'); for(let i=0;i<46;i++){ const x = hsh(i,1)*1024, y = hsh(i,2)*1024, r = 90+hsh(i,3)*190, k = i%2 ? '255,238,190' : '40,44,90'; for(const ox of [-1024,0,1024]) for(const oy of [-1024,0,1024]){ if(x+ox+r<0 || x+ox-r>1024 || y+oy+r<0 || y+oy-r>1024) continue; const q = w.createRadialGradient(x+ox, y+oy, 0, x+ox, y+oy, r); q.addColorStop(0, 'rgba('+k+',.1)'); q.addColorStop(1, 'rgba('+k+',0)'); w.fillStyle = q; w.fillRect(x+ox-r, y+oy-r, r*2, r*2); } } GRA = [cx.createPattern(a, 'repeat'), cx.createPattern(b, 'repeat')]; }
+  for(const q of GRA){ g.fillStyle = q; g.fillRect(camX-hw, camY-hh, hw*2, hh*2); } }
+/* 건물이 땅에 드리우는 그림자: 오른쪽 아래로 길게, 끝으로 갈수록 옅게 */
+function castHouse(g, h){ const T = {apt:46, mall:38, ware:34, bunker:26}[h.type] || 28, x = h.x-6, y = h.y-6, w = h.w+12, k = h.h+12; for(const [m,a] of [[1,.1],[.86,.12],[.7,.14]]){ const dx = T*.8*m, dy = T*m; g.fillStyle = 'rgba(8,12,34,'+a+')'; g.beginPath(); g.moveTo(x, y); g.lineTo(x+w, y); g.lineTo(x+w+dx, y+dy); g.lineTo(x+w+dx, y+k+dy); g.lineTo(x+dx, y+k+dy); g.lineTo(x, y+k); g.closePath(); g.fill(); }
+  for(const q of [16,9,4]){ g.fillStyle = 'rgba(8,12,34,.07)'; g.beginPath(); g.roundRect(x-q, y-q, w+q*2, k+q*2, q); g.fill(); } }
+function roomDim(g, h){ const x = h.x, y = h.y, w = h.w, k = h.h, S = 40; for(const [a,b,c,d,X,Y,W,H,o] of [[0,y,0,y+S,x,y,w,S,.4],[x,0,x+S,0,x,y,S,k,.34],[0,y+k,0,y+k-S*.6,x,y+k-S*.6,w,S*.6,.2],[x+w,0,x+w-S*.6,0,x+w-S*.6,y,S*.6,k,.2]]){ const q = g.createLinearGradient(a, b, c, d); q.addColorStop(0, 'rgba(10,10,34,'+o+')'); q.addColorStop(1, 'rgba(10,10,34,0)'); g.fillStyle = q; g.fillRect(X, Y, W, H); } }
+/* 도시의 나무는 아스팔트가 아니라 잔디 화단에서 자란다 */
+function cityPark(g, vis){ const T = G.trees.filter(t => vis(t.x, t.y, t.r*2+10)), k = t => Math.floor(hsh(t.x, t.y)*89); for(const [m,c] of [[1.62,'rgba(44,52,48,.35)'],[1.56,'#c3c3b6'],[1.46,'#5b7a3c'],[1.32,'#6c9147']]){ g.fillStyle = c; for(const t of T){ lump(g, t.x, t.y, t.r*m, k(t), .1); g.fill(); } }
+  for(const t of T){ g.fillStyle = 'rgba(150,186,92,.45)'; lump(g, t.x-t.r*.3, t.y-t.r*.4, t.r*.8, k(t)+3, .2); g.fill(); for(let i=0;i<5;i++){ const a = hsh(i, k(t))*TAU, d = t.r*(1.02+hsh(k(t), i)*.3), x = t.x+Math.cos(a)*d, y = t.y+Math.sin(a)*d; if(i<3) tuft(g, x, y, i+k(t), '#86b052', '#4d7a36', .6); else { dot(g, x, y, 3, ['#fff4d8','#ffd76a','#f5a9c0'][k(t)%3]); dot(g, x, y, 1.2, '#d08a2a'); } } } }
 function paintGround(cx, camX, camY, hw, hh){
   const vis = (x,y,m) => x>camX-hw-m && x<camX+hw+m && y>camY-hh-m && y<camY+hh+m;
   if(artReady && (camX-hw<-30 || camY-hh<-30 || camX+hw>WORLD+30 || camY+hh>WORLD+30)){ cx.fillStyle = PAT.water; cx.fillRect(camX-hw, camY-hh, hw*2, hh*2); }
@@ -2975,7 +3087,7 @@ function paintGround(cx, camX, camY, hw, hh){
   cx.fillStyle = artReady ? PAT.grass : '#7dab58'; cx.fillRect(Math.max(0,camX-hw), Math.max(0,camY-hh), Math.min(WORLD,camX+hw)-Math.max(0,camX-hw), Math.min(WORLD,camY+hh)-Math.max(0,camY-hh));
   const BI = BIO[G.bi]; if(!BI) for(const b of G.bio) if(vis(b.x,b.y,b.r)){ cx.fillStyle = b.k==='desert' ? (artReady ? PAT.dirt : '#d9b877') : b.k==='snow' ? 'rgba(238,244,250,.8)' : b.k==='forest' ? 'rgba(8,70,38,.34)' : b.k==='rocky' ? 'rgba(128,128,120,.42)' : 'rgba(96,100,98,.62)'; cx.beginPath(); cx.arc(b.x,b.y,b.r,0,TAU); cx.fill();
     if(b.k==='desert'){ cx.fillStyle = 'rgba(240,214,140,.38)'; cx.fill(); } }
-  (BI ? bioGround : eraGround)(cx, camX, camY, hw, hh);
+  (BI ? bioGround : eraGround)(cx, camX, camY, hw, hh); if(!BI && !G.era) cityPark(cx, vis);
   for(const q of G.caches) if(vis(q.x, q.y, 160)){ const E = G.era|0, c = [['#7d8075','#6c6f65','#ffb347'],['#8a6238','#75512d','#d9b36a'],['#46557f','#3a4870','#6fe9ff']][E]; cx.save(); cx.translate(q.x, q.y); cx.fillStyle = 'rgba(0,0,0,.25)'; cx.fillRect(-104, -98, 216, 204); cx.fillStyle = c[0]; cx.fillRect(-108, -102, 216, 204); cx.fillStyle = c[1]; for(let i=0;i<6;i++) cx.fillRect(-108, -102+i*36, 216, 3); if(E!==1) for(let i=0;i<6;i++) cx.fillRect(-108+i*36, -102, 3, 204);
     cx.strokeStyle = c[2]; cx.lineWidth = 5; cx.strokeRect(-102, -96, 204, 192); cx.lineWidth = 9; cx.beginPath(); for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){ cx.moveTo(a*102, b*66); cx.lineTo(a*102, b*96); cx.lineTo(a*72, b*96); } cx.stroke(); cx.restore(); }
   for(const q of G.fields) if(vis(q.x+q.w/2, q.y+q.h/2, 420)){ cx.fillStyle = 'rgba(222,196,84,.72)'; cx.fillRect(q.x,q.y,q.w,q.h); cx.strokeStyle = 'rgba(150,120,40,.5)'; cx.lineWidth = 5; cx.beginPath();
@@ -2985,24 +3097,26 @@ function paintGround(cx, camX, camY, hw, hh){
   if(Math.abs(camY-G.riverY) < hh+300){
     cx.lineJoin = 'round'; cx.lineCap = 'butt'; const rv = () => { cx.beginPath(); G.river.forEach((p,i)=> i ? cx.lineTo(p.x,p.y) : cx.moveTo(p.x,p.y)); cx.stroke(); };
     if(BI) bioRiver(cx, vis, rv); else { const B = G.era===1 ? [['rgba(94,82,40,.4)',206],['#7b6a3e',178],['#5f5433',156]] : G.era===2 ? [['#7f8db6',176],['#46547f',164],['rgba(120,235,245,.75)',150]] : [['#8f9492',178],['#c3c6c2',170],['#7d8280',152]]; for(const [c,w] of B){ cx.strokeStyle = c; cx.lineWidth = w; rv(); }
-    cx.strokeStyle = artReady ? PAT.water : '#3f7fa8'; cx.lineWidth = 144; rv(); cx.strokeStyle = G.era===1 ? 'rgba(46,84,62,.34)' : G.era===2 ? 'rgba(18,36,130,.3)' : 'rgba(52,74,70,.42)'; rv(); if(G.era===1) riverWild(cx, vis); }
+    cx.strokeStyle = artReady ? PAT.water : '#3f7fa8'; cx.lineWidth = 144; rv(); cx.strokeStyle = G.era===1 ? 'rgba(46,84,62,.34)' : G.era===2 ? 'rgba(18,36,130,.3)' : 'rgba(52,74,70,.42)'; rv(); for(const [c,w] of [['rgba(170,226,236,.16)',128],['rgba(20,54,104,.2)',98],['rgba(14,38,92,.2)',58]]){ cx.strokeStyle = c; cx.lineWidth = w; rv(); } if(G.era===1) riverWild(cx, vis); }
     for(const b of G.bridges) eraBridge(cx, b);
   }
   cx.strokeStyle = artReady ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,.05)'; cx.lineWidth = 2; cx.beginPath();
   for(let x=Math.max(0,Math.floor((camX-hw)/130)*130); x<=Math.min(WORLD,camX+hw); x+=130){ cx.moveTo(x, Math.max(0,camY-hh)); cx.lineTo(x, Math.min(WORLD,camY+hh)); }
   for(let y=Math.max(0,Math.floor((camY-hh)/130)*130); y<=Math.min(WORLD,camY+hh); y+=130){ cx.moveTo(Math.max(0,camX-hw), y); cx.lineTo(Math.min(WORLD,camX+hw), y); }
   cx.stroke();
+  grain(cx, camX, camY, hw, hh);
+  for(const h of G.houses) if(!h.dead && vis(h.x+h.w/2, h.y+h.h/2, 480)) castHouse(cx, h);
   for(const h of G.houses) if(vis(h.x+h.w/2, h.y+h.h/2, 480)){
     cx.fillStyle = artReady ? PAT.floor : '#cdb48a'; cx.fillRect(h.x,h.y,h.w,h.h); eraFloor(cx, h);
     if(h.dead){ cx.fillStyle = 'rgba(40,34,28,.45)'; cx.fillRect(h.x,h.y,h.w,h.h); for(const q of h.rub||[]){ cx.fillStyle = q[3] ? '#6a5846' : '#8d8475'; cx.beginPath(); cx.arc(q[0], q[1], q[2], 0, TAU); cx.fill(); } }
-    for(const q of h.furn) if(q.k==='flr' || q.k==='tub' || q.k==='shelf') furnArt(cx, q); else if(artReady) tile(q.k, q.x, q.y, q.w, q.h, cx);
+    for(const q of h.furn) { if(q.k!=='flr' && q.k!=='rug') shade0(cx, q.x+q.w/2+4, q.y+q.h/2+6, q.w*.62, q.h*.62, .34); if(q.k==='flr' || q.k==='tub' || q.k==='shelf') furnArt(cx, q); else if(artReady) tile(q.k, q.x, q.y, q.w, q.h, cx); } if(!h.dead) roomDim(cx, h);
     cx.strokeStyle = artReady ? 'rgba(0,0,0,0)' : 'rgba(90,60,30,.25)'; cx.lineWidth = 1.5; cx.beginPath(); for(let y=h.y+24; y<h.y+h.h; y+=24){ cx.moveTo(h.x,y); cx.lineTo(h.x+h.w,y); } cx.stroke();
     cx.fillStyle = G.era===2 ? '#2f8fa6' : '#b9a27a'; for(const d of h.doors){ cx.fillRect(d.x,d.y,d.w,d.h); if(!h.dead) atDoor(cx, h, d, w => doorMat(cx, w)); }
   }
   for(const h of G.houses) if(h.scar && !h.dead && vis(h.x+h.w/2, h.y+h.h/2, 480)) rubble(cx, h);
   if(G.tw) twGround(cx, camX, camY, hw, hh);
   /* 움직이지 않는 벽, 상자, 바위도 땅 조각에 함께 그려 둔다 */
-  for(const r of G.rect) if(vis(r.x+r.w/2, r.y+r.h/2, 200)){ if(r.wall && r.win){ winGlass(cx, r.x, r.y, r.w, r.h); continue; } if(r.wall && G.era){ eraWall(r, cx); continue; } if(r.wall){ cx.fillStyle = r.win ? '#9fd8f0' : '#565c60'; cx.fillRect(r.x,r.y,r.w,r.h); if(!r.win){ cx.fillStyle = '#a6acac'; cx.fillRect(r.x+2.5, r.y+2.5, r.w-5, r.h-5); } if(r.win){ cx.strokeStyle = '#565c60'; cx.lineWidth = 2; cx.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2); } continue; } cx.fillStyle = 'rgba(0,0,0,.2)'; cx.fillRect(r.x+5,r.y+7,r.w,r.h); if(G.era || artReady){ if(G.era) eraCrate(r, cx); else tile('crate', r.x, r.y, r.w, r.h, cx); if(BI && !houseAt(r.x+r.w/2, r.y+r.h/2, 0)) bioCap(cx, r); continue; } cx.fillStyle = '#9b7447'; cx.fillRect(r.x,r.y,r.w,r.h); cx.strokeStyle = '#6e4f2e'; cx.lineWidth = 4; cx.strokeRect(r.x+2,r.y+2,r.w-4,r.h-4); cx.beginPath(); cx.moveTo(r.x,r.y); cx.lineTo(r.x+r.w,r.y+r.h); cx.moveTo(r.x+r.w,r.y); cx.lineTo(r.x,r.y+r.h); cx.stroke(); }
+  for(const r of G.rect) if(vis(r.x+r.w/2, r.y+r.h/2, 200)){ if(r.wall && r.win){ winGlass(cx, r.x, r.y, r.w, r.h); continue; } if(r.wall && G.era){ eraWall(r, cx); continue; } if(r.wall){ cx.fillStyle = r.win ? '#9fd8f0' : '#565c60'; cx.fillRect(r.x,r.y,r.w,r.h); if(!r.win){ cx.fillStyle = '#a6acac'; cx.fillRect(r.x+2.5, r.y+2.5, r.w-5, r.h-5); } if(r.win){ cx.strokeStyle = '#565c60'; cx.lineWidth = 2; cx.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2); } continue; } for(const q of [1,.6]){ cx.fillStyle = 'rgba(8,12,34,.17)'; cx.fillRect(r.x+11*q, r.y+15*q, r.w, r.h); } if(G.era || artReady){ if(G.era) eraCrate(r, cx); else tile('crate', r.x, r.y, r.w, r.h, cx); if(BI && !houseAt(r.x+r.w/2, r.y+r.h/2, 0)) bioCap(cx, r); continue; } cx.fillStyle = '#9b7447'; cx.fillRect(r.x,r.y,r.w,r.h); cx.strokeStyle = '#6e4f2e'; cx.lineWidth = 4; cx.strokeRect(r.x+2,r.y+2,r.w-4,r.h-4); cx.beginPath(); cx.moveTo(r.x,r.y); cx.lineTo(r.x+r.w,r.y+r.h); cx.moveTo(r.x+r.w,r.y); cx.lineTo(r.x,r.y+r.h); cx.stroke(); }
   for(const b of G.brk||[]) if(vis(b.x, b.y, b.r+30)) debris(b, cx);
   for(const c of G.circ) if(c.k==='rock' && vis(c.x,c.y,c.r)){ { (BI ? bioRock : eraRock)(c, cx); if(c.cr) crack(c, cx); continue; } if(!artReady){ cx.fillStyle = 'rgba(0,0,0,.2)'; cx.beginPath(); cx.arc(c.x+4,c.y+6,c.r,0,TAU); cx.fill(); } if(artReady){ const q = c.r*3.7; cx.fillStyle = 'rgba(0,0,0,.16)'; cx.beginPath(); cx.ellipse(c.x+4,c.y+c.r*.55,c.r*.95,c.r*.5,0,0,TAU); cx.fill(); tile('rock'+(1+Math.floor(c.x)%3), c.x-q/2, c.y-q/2, q, q, cx); continue; } cx.fillStyle = '#8b9196'; cx.beginPath(); cx.arc(c.x,c.y,c.r,0,TAU); cx.fill(); cx.fillStyle = '#a4aaae'; cx.beginPath(); cx.arc(c.x-c.r*.25,c.y-c.r*.25,c.r*.55,0,TAU); cx.fill(); }
 }
@@ -3419,16 +3533,16 @@ function draw0(){
   }
   drawParts();
   const E0 = G.era;
-  if(G.bi) for(const t of G.trees){ if(!vis(t.x,t.y,t.r+14)) continue; const under = (me.x-t.x)**2+(me.y-t.y)**2 < t.r*t.r; cx.globalAlpha = under ? .4 : .96; dot(cx, t.x+7, t.y+10, t.r*(G.bi===4 ? .5 : .95), 'rgba(0,0,0,.18)'); bioTree(t); }
-  else for(const t of G.trees) if(vis(t.x,t.y,t.r)) for(const [en, al] of eraMix(E0, t.x, t.y)){ G.era = en; const under = (me.x-t.x)**2+(me.y-t.y)**2 < t.r*t.r; cx.globalAlpha = (under ? .4 : .96)*al; if(G.era){ cx.fillStyle = 'rgba(0,0,0,.18)'; cx.beginPath(); cx.arc(t.x+7,t.y+10,t.r,0,TAU); cx.fill(); eraTree(t); continue; } if(artReady){ const q = t.r*2.5; cx.fillStyle = 'rgba(0,0,0,.18)'; cx.beginPath(); cx.arc(t.x+6,t.y+9,t.r,0,TAU); cx.fill(); tile(Math.floor(t.x)%5===0?'bush2':'bush', t.x-q/2, t.y-q/2, q, q); continue; } cx.fillStyle = '#2f6e3f'; cx.beginPath(); cx.arc(t.x,t.y,t.r,0,TAU); cx.fill(); cx.fillStyle = '#3d8550'; cx.beginPath(); cx.arc(t.x-t.r*.2,t.y-t.r*.2,t.r*.6,0,TAU); cx.fill(); } cx.globalAlpha = 1; G.era = E0;
+  if(G.bi) for(const t of G.trees){ if(!vis(t.x,t.y,t.r+14)) continue; const under = (me.x-t.x)**2+(me.y-t.y)**2 < t.r*t.r; cx.globalAlpha = under ? .4 : .96; { const q = G.bi===4 ? .6 : 1.08; shade0(cx, t.x+t.r*.26, t.y+t.r*.36, t.r*q, t.r*q, G.bi===1 ? .3 : .42); } bioTree(t); }
+  else for(const t of G.trees) if(vis(t.x,t.y,t.r)) for(const [en, al] of eraMix(E0, t.x, t.y)){ G.era = en; const under = (me.x-t.x)**2+(me.y-t.y)**2 < t.r*t.r; cx.globalAlpha = (under ? .4 : .96)*al; if(1){ shade0(cx, t.x+t.r*.26, t.y+t.r*.36, t.r*1.12, t.r*1.08, .42); eraTree(t); continue; } if(artReady){ const q = t.r*2.5; cx.fillStyle = 'rgba(0,0,0,.18)'; cx.beginPath(); cx.arc(t.x+6,t.y+9,t.r,0,TAU); cx.fill(); tile(Math.floor(t.x)%5===0?'bush2':'bush', t.x-q/2, t.y-q/2, q, q); continue; } cx.fillStyle = '#2f6e3f'; cx.beginPath(); cx.arc(t.x,t.y,t.r,0,TAU); cx.fill(); cx.fillStyle = '#3d8550'; cx.beginPath(); cx.arc(t.x-t.r*.2,t.y-t.r*.2,t.r*.6,0,TAU); cx.fill(); } cx.globalAlpha = 1; G.era = E0;
   for(const h of G.houses) if(vis(h.x+h.w/2, h.y+h.h/2, 480)){
     const inside = h.dead || (me.x>h.x-4 && me.x<h.x+h.w+4 && me.y>h.y-4 && me.y<h.y+h.h+4);
     h.ra = (h.ra===undefined ? 1 : h.ra) + ((inside?0:1)-(h.ra===undefined?1:h.ra))*.18;
     if(h.ra<.03) continue;
     cx.globalAlpha = h.ra;
-    cx.fillStyle = 'rgba(0,0,0,.22)'; cx.fillRect(h.x+8,h.y+10,h.w,h.h);
+    cx.fillStyle = 'rgba(8,12,30,.2)'; cx.fillRect(h.x+4,h.y+5,h.w+6,h.h+7);
     for(const [en, al] of eraMix(E0, h.x+h.w/2, h.y+h.h/2, 1)){ G.era = en; const A = h.ra*al; cx.globalAlpha = A;
-    { const rf = eraRoof(h); if(rf) cx.drawImage(rf, h.x-14, h.y-14); else if(al<1) continue; else { cx.fillStyle = ['#8b9193','#8a6636','#cfd6e4'][G.era|0]; cx.fillRect(h.x-6, h.y-6, h.w+12, h.h+12); } if(G.era===1 && SCQ>.5 && h.type!=='ware' && h.type!=='bunker'){ const c = {apt:[.4,.27], mall:[.2,.5]}[h.type]||[.78,.24], x = h.x-6+(h.w+12)*c[0], y = h.y-6+(h.h+12)*c[1]; for(let i=0;i<4;i++){ const q = (G.t*.35+i/4+hsh(h.x,h.y))%1; cx.globalAlpha = A*.38*(1-q); dot(cx, x+q*46+Math.sin(q*6+i)*5, y-q*62, 6+q*15, '#e9e4da'); } cx.globalAlpha = 1; } else if(G.era===2 && Math.sin(G.t*3+h.x)>.2){ dot(cx, h.x+h.w-6, h.y+6, 9, 'rgba(255,80,110,.3)'); dot(cx, h.x+h.w-6, h.y+6, 3.5, '#ff5470'); } else if(!G.era && SCQ>.5 && (h.type==='ware' || h.type==='mall')){ const [u,w] = CHIM(h.w+12, h.h+12), x = h.x-6+u, y = h.y-6+w; for(let i=0;i<5;i++){ const q = (G.t*.24+i/5+hsh(h.x,h.y))%1; cx.globalAlpha = A*.42*(1-q); dot(cx, x+q*74+Math.sin(q*6+i)*6, y-q*88, 9+q*25, i%2 ? '#c9cccb' : '#a9adad'); } } cx.globalAlpha = 1; }
+    { const rf = eraRoof(h); if(rf) cx.drawImage(rf, h.x-14, h.y-14, h.w+28, h.h+28); else if(al<1) continue; else { cx.fillStyle = ['#8b9193','#8a6636','#cfd6e4'][G.era|0]; cx.fillRect(h.x-6, h.y-6, h.w+12, h.h+12); } if(G.era===1 && SCQ>.5 && h.type!=='ware' && h.type!=='bunker'){ const c = {apt:[.4,.27], mall:[.2,.5]}[h.type]||[.78,.24], x = h.x-6+(h.w+12)*c[0], y = h.y-6+(h.h+12)*c[1]; for(let i=0;i<4;i++){ const q = (G.t*.35+i/4+hsh(h.x,h.y))%1; cx.globalAlpha = A*.38*(1-q); dot(cx, x+q*46+Math.sin(q*6+i)*5, y-q*62, 6+q*15, '#e9e4da'); } cx.globalAlpha = 1; } else if(G.era===2 && Math.sin(G.t*3+h.x)>.2){ dot(cx, h.x+h.w-6, h.y+6, 9, 'rgba(255,80,110,.3)'); dot(cx, h.x+h.w-6, h.y+6, 3.5, '#ff5470'); } else if(!G.era && SCQ>.5 && (h.type==='ware' || h.type==='mall')){ const [u,w] = CHIM(h.w+12, h.h+12), x = h.x-6+u, y = h.y-6+w; for(let i=0;i<5;i++){ const q = (G.t*.24+i/5+hsh(h.x,h.y))%1; cx.globalAlpha = A*.42*(1-q); dot(cx, x+q*74+Math.sin(q*6+i)*6, y-q*88, 9+q*25, i%2 ? '#c9cccb' : '#a9adad'); } } cx.globalAlpha = 1; }
     cx.globalAlpha = A; for(const r of h.wins){ if(r.w>r.h) winGlass(cx, r.x+3, r.y<h.y+h.h/2 ? r.y-7 : r.y+r.h-2, r.w-6, 9); else winGlass(cx, r.x<h.x+h.w/2 ? r.x-7 : r.x+r.w-2, r.y+3, 9, r.h-6); } 
     for(const d of h.doors) atDoor(cx, h, d, w => doorLeaf(cx, w));
     } cx.globalAlpha = 1;
@@ -3453,12 +3567,13 @@ function draw0(){
     cx.beginPath();
     for(const [ax,ay,bx,by] of ops){ const da = Math.hypot(ax-me.x, ay-me.y)||1, db = Math.hypot(bx-me.x, by-me.y)||1;
       cx.moveTo(ax,ay); cx.lineTo(bx,by); cx.lineTo(bx+(bx-me.x)/db*1400, by+(by-me.y)/db*1400); cx.lineTo(ax+(ax-me.x)/da*1400, ay+(ay-me.y)/da*1400); cx.closePath(); }
-    cx.clip();
+    cx.clip(); cx.save(); cx.beginPath(); cx.arc(me.x, me.y, d0+dep, 0, TAU); cx.clip();
     for(let j=Math.floor(h.y/CS);j<=Math.floor((h.y+h.h)/CS);j++) for(let i=Math.floor(h.x/CS);i<=Math.floor((h.x+h.w)/CS);i++){ const c = (G.wv && G.cn && eraAt(h.x+h.w/2, h.y+h.h/2)===G.era ? G.cn : G.ch).get(i*1000+j); if(c) cx.drawImage(c, i*CS-1, j*CS-1, CS+2, CS+2); }
     if(d0<90) for(const L of G.loot) if(L.x>h.x && L.x<h.x+h.w && L.y>h.y && L.y<h.y+h.h) lootIcon(L, L.x, L.y);
-    { const g = cx.createRadialGradient(me.x, me.y, d0, me.x, me.y, d0+dep); g.addColorStop(0, d0<90 ? 'rgba(14,16,20,.3)' : 'rgba(14,16,20,.55)'); g.addColorStop(1, 'rgba(14,16,20,.96)'); cx.fillStyle = g; cx.fillRect(h.x,h.y,h.w,h.h); }
+    { const g = cx.createRadialGradient(me.x, me.y, d0, me.x, me.y, d0+dep); g.addColorStop(0, d0<90 ? 'rgba(14,16,20,.3)' : 'rgba(14,16,20,.55)'); g.addColorStop(1, 'rgba(14,16,20,.8)'); cx.fillStyle = g; cx.fillRect(h.x,h.y,h.w,h.h); } roomShade(h);
+    { const rf = eraRoof(h); if(rf) for(let q=0;q<11;q++){ cx.save(); cx.beginPath(); cx.rect(h.x, h.y, h.w, h.h); cx.arc(me.x, me.y, d0+dep*(.4+q*.055), 0, TAU, true); cx.clip('evenodd'); cx.globalAlpha = [.1,.12,.14,.16,.19,.23,.29,.36,.46,.62,.85][q]; cx.drawImage(rf, h.x-14, h.y-14, h.w+28, h.h+28); cx.restore(); } } cx.restore();
     for(const e of G.ents) if(e.alive && e!==me && !e.air && e.x>h.x-ER && e.x<h.x+h.w+ER && e.y>h.y-ER && e.y<h.y+h.h+ER && los(me.x,me.y,e.x,e.y)) drawEnt(e);
-    drawBul(); drawParts(); roomShade(h);
+    drawBul(); drawParts();
     cx.restore();
   }
   if(me.alive && !me.air && !DU) for(const h of G.houses) if(!h.dead && me.x>h.x-4 && me.x<h.x+h.w+4 && me.y>h.y-4 && me.y<h.y+h.h+4) roomShade(h);
@@ -4296,7 +4411,7 @@ const TWA = (() => { const O = '#0b0a12', el = (g, x, y, a, b, c, s, w, r) => { 
 const twSpr = (th, r, k) => spr('tm'+th+r+k, 128, 128, g => TWA(g, th, r, k)), TWPI = {};
 /* 층 고르는 화면의 얼굴 그림 */
 function twPic(th, r){ const q = th*4+r; if(TWPI[q]) return TWPI[q]; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.translate(64, 64); g.lineJoin = g.lineCap = 'round'; const s = r===3 ? 1.2 : 1.55; g.scale(s, s); g.rotate(-Math.PI/2+.25); g.translate(-3, 0); TWA(g, th, r, 0); try{ return TWPI[q] = c.toDataURL(); }catch(e){ return ''; } }
-function twDraw(e){ const M = mobPose(e), Z = ZK[e.zk], T = M, big = M.big, s = Z.s*M.q, w = 20*Z.s, m = e.hpm||Z.hp, t = G.t+e.id*.37, fl = M.fl, k = Math.floor(t*(fl ? 5 : e.punch>0 ? 14 : M.sp))%4, up = fl ? 4+Math.sin(t*4)*2.5 : 0; cx.save(); cx.translate(e.x, e.y); cx.fillStyle = 'rgba(0,0,0,.3)'; cx.beginPath(); cx.ellipse(3, 6+up, ER*Z.s*(fl ? .85 : 1), ER*Z.s*(fl ? .7 : 1), 0, 0, TAU); cx.fill();
+function twDraw(e){ const M = mobPose(e), Z = ZK[e.zk], T = M, big = M.big, s = Z.s*M.q, w = 20*Z.s, m = e.hpm||Z.hp, t = G.t+e.id*.37, fl = M.fl, k = Math.floor(t*(fl ? 5 : e.punch>0 ? 14 : M.sp))%4, up = fl ? 4+Math.sin(t*4)*2.5 : 0; cx.save(); cx.translate(e.x, e.y); shade0(cx, 6, 9+up*1.6, ER*Z.s*(fl ? 1.1 : 1.35), ER*Z.s*(fl ? .9 : 1.25), fl ? .36 : .52);
   if(M.gl){ const R1 = (big ? 34 : 25)*Z.s*(1+Math.sin(t*3)*.05); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = big ? .5 : .26; cx.drawImage(spr('tmg'+M.key, 100, 100, g => { const q = g.createRadialGradient(0, 0, 4, 0, 0, 50); q.addColorStop(0, T.c[0]); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(-50, -50, 100, 100); }), -R1, -R1, R1*2, R1*2); cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1; }
   if(big){ cx.save(); cx.rotate(t*.6); cx.strokeStyle = T.c[0]; cx.globalAlpha = .75; cx.lineWidth = 2; const R2 = 27*Z.s; cx.beginPath(); for(let i=0;i<6;i++){ const a = i*TAU/6; cx.moveTo(Math.cos(a)*R2, Math.sin(a)*R2); cx.arc(0, 0, R2, a, a+.72); } cx.stroke(); cx.restore(); }
   cx.rotate(e.a+(fl ? 0 : Math.sin(t*9)*.05)); const q = 64*s, wu = e.wu>0 ? 1-e.wu/.45 : 0; cx.translate(e.punch>0 ? 6 : 0, 0); if(wu) cx.scale(1-wu*.16, 1+wu*.14); if(e.lg>0) cx.scale(1.14, .9); if(e.bk>0) cx.globalAlpha = Math.max(.15, 1-e.bk*2); cx.drawImage(M.s(k), -q, -q, q*2, q*2); if(e.hurt>0 || wu){ cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = wu ? wu*.5 : .75; cx.drawImage(M.s(k), -q, -q, q*2, q*2); } cx.restore();
@@ -4646,7 +4761,7 @@ function runCard(){ const m = runInfo(), note = runNote ? `<p class="note warn">
 function resumeRun(){ const m = runInfo(); if(!m){ veil(); return; } runNote = '';
   if(m.kd!=='solo' && !NET.ok && !(m.kd==='host' && NET.note)){ runNote = '연결을 준비하는 중입니다. 잠시 뒤 다시 눌러 주세요.'; veil(); return; }
   if(m.kd==='net'){ backJoin(m); return; }
-  try{ const g = unpackG(JSON.parse(runGet(RUND))), my = m.my|0, S = m.kd==='host' && Array.isArray(m.slots) ? m.slots : []; audioOn(); if(m.kd==='host' && NET.ok) hostRoom(m); else { roomReset(); lobbyLeave(); } useG(g, my); for(const q of S){ const e = G.ents[q.id]; if(e && !e.bot) e.bot = botOf(e); } if(NET.mode==='host') announce('play'); holdT = 3; }
+  try{ const g = unpackG(JSON.parse(runGet(RUND))), my = m.my|0, S = m.kd==='host' && Array.isArray(m.slots) ? m.slots : []; audioOn(); if(m.kd==='host' && NET.ok) hostRoom(m); else { roomReset(); } useG(g, my); for(const q of S){ const e = G.ents[q.id]; if(e && !e.bot) e.bot = botOf(e); } if(NET.mode==='host') announce('play'); holdT = 3; }
   catch(e){ console.error('resume', e); dropRun(); runNote = '저장된 판을 읽지 못했습니다. 새로 시작해 주세요.'; leaveRoom(); } }
 /* 손님: 끊긴 자리로 돌아간다. 방장이 지금 판 전체를 보내 준다 */
 function backJoin(m){ joinRoomId(m.room); NET.bk = m.tok; NET.bq = []; NET.hostName = String(m.host||'?').slice(0, 10); veil(); const room = NET.room, hi = () => { if(NET.room===room && NET.bk) netSend('hi', {name:P.name, bk:m.tok, ms:myMs(), tr:tierOf(P.rp).st}); }; hi(); room.onJoin(hi); setTimeout(hi, 2500); setTimeout(hi, 7000); setTimeout(() => { if(NET.room===room && NET.bk){ runNote = '방장을 찾지 못했습니다. 방장이 돌아온 뒤 다시 눌러 주세요.'; leaveRoom(); } }, 18000); }
@@ -4666,7 +4781,7 @@ function exitRun(){ saveRun(); pauseSet(false); homeTab = 'play'; leaveRoom(); $
 document.addEventListener('visibilitychange', () => { if(document.hidden && canRun()){ saveRun(); if(NET.mode==='solo') pauseSet(true); } });
 /* ---------- 첫 판 안내: 움직이기, 줍기, 쏘기, 치료, 자기장을 직접 해 본다 ---------- */
 const TUTN = ['움직이기','총 줍기','쏘기','치료하기','자기장'];
-function startTut(){ stickOff(); roomReset(); lobbyLeave(); audioOn(); newGame(7, null, 98, 0, 0); const c = G.tc; me.x = c.x; me.y = c.y; me.w = [null, null, null, {k:'fist', ammo:1}]; me.cur = 3; me.med = 0; me.bag = 0; G.veh = []; G.trL = []; G.loot = []; for(const e of G.ents) if(e.bot){ e.gone = 1; e.alive = false; } G.tut = {s:0, x:c.x, y:c.y, d:0, lx:me.x, ly:me.y, t:0}; state = 'play'; last = 0; endAt = 0; inp.fire = false; inp.hold = null; inp.arm = 0; inp.png = 0; hudKey = ''; bagOpen = false; mapOpen = false; veil(); $('big').classList.remove('show'); G.say = []; tutShow(); }
+function startTut(){ stickOff(); roomReset(); audioOn(); newGame(7, null, 98, 0, 0); const c = G.tc; me.x = c.x; me.y = c.y; me.w = [null, null, null, {k:'fist', ammo:1}]; me.cur = 3; me.med = 0; me.bag = 0; G.veh = []; G.trL = []; G.loot = []; for(const e of G.ents) if(e.bot){ e.gone = 1; e.alive = false; } G.tut = {s:0, x:c.x, y:c.y, d:0, lx:me.x, ly:me.y, t:0}; state = 'play'; last = 0; endAt = 0; inp.fire = false; inp.hold = null; inp.arm = 0; inp.png = 0; hudKey = ''; bagOpen = false; mapOpen = false; veil(); $('big').classList.remove('show'); G.say = []; tutShow(); }
 function tutShow(){ const el = $('tut'), q = G && G.tut; el.hidden = !(q && state==='play'); if(el.hidden) return; const T = TOUCH, n = q.s, L = [T ? '왼쪽 화면을 끌어서 노란 원까지 가세요' : 'W A S D로 노란 원까지 가세요', '노란 원 위의 총을 밟으면 줍습니다', T ? '오른쪽 화면을 누르고 있으면 표적에 쏩니다. 끌면 그 방향으로 쏩니다' : '마우스로 표적을 겨누고 왼쪽 버튼으로 쏩니다', T ? '체력이 줄었습니다. 구급상자 칸을 누르세요' : '체력이 줄었습니다. 4번 키로 구급상자를 쓰세요', '자기장이 좁혀 옵니다. 붉은 곳에서 체력이 줄어드니 원 안으로 들어가세요', '준비가 끝났습니다! 50명 중 마지막까지 살아남으세요'];
   el.innerHTML = `<div class="dots">${TUTN.map((t, i) => `<i class="${i<n ? 'ok' : i===n ? 'on' : ''}" title="${t}"></i>`).join('')}</div><b>${L[n]}</b><div class="row2">${n===5 ? '<button type="button" data-tut="go">바로 시작</button>' : ''}<button type="button" class="sub" data-tut="skip">${n===5 ? '처음 화면' : '건너뛰기'}</button></div>`; }
 function tutNext(){ const q = G.tut, c = G.tc; q.s++; q.t = 0; snd('pick', 1); const at = (dx, dy) => { let x = me.x+dx, y = me.y+dy; if(Math.hypot(x-c.x, y-c.y)>560){ x = c.x-dx*.3; y = c.y-dy*.3; } return {x, y}; };
@@ -4797,7 +4912,7 @@ function veil(){ tipHide();  lobShow();
   if(state==='home'){
     if(isWk(P.ts)) P.ts = wkNow(); const ts = P.ts||1, k = kind(ts), tab = homeTab;
     v.innerHTML = `<div class="hd"><h2 class="logo">CLASH OF <em>ERAS</em></h2><button type="button" class="rankchip" data-tab="mis" aria-label="내 티어 ${T.name}"><img alt="" src="${tierIcon(T.i, T.d)}"><span>${T.name}<small>${P.rp}점</small></span></button></div>
-      <div class="tabs">${[['play','플레이'],['mis','임무'],['fr','친구'],['shop','장비'],['help','도움말']].map(([t,n]) => `<button type="button" data-tab="${t}" class="${tab===t || tab==='dex' && t==='mis' ?'on':''}">${n}${t==='mis' && attInfo().can ? '<i class="new" title="받을 출석 보상이 있습니다"></i>' : ''}</button>`).join('')}</div>` + (tab==='play' ? `
+      <div class="tabs">${[['play','플레이'],['mis','임무'],['fr','친구'],['shop','장비'],['help','도움말']].map(([t,n]) => `<button type="button" data-tab="${t}" class="${tab===t || tab==='dex' && t==='mis' ?'on':''}">${n}${t==='fr' && SOC.req.some(q=>q.k==='fq') ? '<i class="new" title="받은 친구 신청이 있습니다"></i>' : ''}${t==='mis' && attInfo().can ? '<i class="new" title="받을 출석 보상이 있습니다"></i>' : ''}</button>`).join('')}</div>` + (tab==='play' ? `
       ${runCard()}
       ${cards(ts)}
       ${k==='br' || k==='fs' ? size(ts)+eraBtns()+mapBtns() : k==='wk' ? '<p class="note"><b>이번 주: '+wkOf2().n+'</b><br>'+wkOf2().d+'. 10명이 싸우고, 쓰러져도 다시 나옵니다. 먼저 '+GGWIN+'명을 처치하면 이깁니다.'+(P.wkw===weekStr() ? ' 이번 주 첫 승리 보상을 받았습니다.' : ' 이번 주 첫 승리에 코인 50을 받습니다.')+'</p>'+mapBtns() : k==='bc' || k==='tw' || k==='av' ? '' : k!=='tr' ? mapBtns() : mapBtns(1)+btns('날씨', [['맑음',0],['밤',1],[['안개','눈보라','모래바람','안개','화산재'][P.trM|0]||'안개',2],[['비','함박눈','회오리바람','비','불티'][P.trM|0]||'비',3]], 'trx', P.trX|0)+btns('시대', [['과거',1],['현대',0],['미래',2]], 'tre', P.trE|0)+'<p class="note">전설 무기까지 모든 무기와 탈것이 놓인 공터에서 표적을 쏘며 연습합니다. 시대는 훈련 중에도 왼쪽 위 버튼으로 바꿀 수 있습니다. 쓴 것은 다시 채워지고, 점수에는 영향이 없습니다.</p>'}
@@ -4805,7 +4920,7 @@ function veil(){ tipHide();  lobShow();
       ${k==='tr' || k==='bc' || k==='tw' || k==='av' ? '' : btns('봇 난이도', [['쉬움',0],['보통',1],['어려움',2]], 'diff', P.diff==null ? 1 : P.diff)+(T.i>3 && (k==='br' || k==='fs') ? '<p class="note">'+(T.i>4 ? T.base+' 티어에서는 어떤 난이도를 골라도 봇이 더 빠르고 정확합니다.' : '플래티넘 티어에서는 쉬움을 골라도 보통 봇이 나옵니다.')+'</p>' : '')}
       <div class="row2 go"><button type="button" data-go="start">${k==='tr' ? '훈련 시작' : k==='tw' ? twSel()+'층 도전' : k==='av' ? avName(avSel())+' 출발' : '혼자 하기'}</button>${k==='tr' || k==='tw' || k==='av' ? '' : `<button type="button" class="sub" id="mkRoom" ${NET.ok?'':'disabled'}>방 만들기</button>`}</div>
       ${bgBtn()}
-      <div class="rooms"><b>열린 방</b><div id="roomList" class="rooms"></div></div>` : tab==='fr' ? frView() : tab==='mis' ? `
+      <div class="rooms"><b>열린 방</b><div id="roomList" class="rooms"></div></div>` : tab==='fr' ? socView()+frView() : tab==='mis' ? `
       ${attView()}
       ${tier()}
       <div class="stats"><span><b>${P.games}</b>판</span><span><b>${P.wins}</b>승</span><span><b>${P.best}</b>최다 처치</span></div>
@@ -4846,6 +4961,7 @@ function veil(){ tipHide();  lobShow();
       ${NET.ts===99 ? btns('내 팀', [['1팀',0],['2팀',1]], 'tm', NET.tm|0) : ''}${vcRow()}
       ${bgBtn()}
       <div id="roster" class="rooms"></div>
+      <div class="row2"><button type="button" class="sub" data-soc="open">접속한 사람 초대하기</button></div>
       <div id="chat" class="mis"></div>
       <div class="row2"><input id="chatIn" maxlength="60" placeholder="채팅 입력 후 Enter" autocomplete="off" style="width:16em"><button type="button" class="sub" id="chatSend">보내기</button></div>
       <div class="row2 go">${host ? '<button type="button" id="startRoom">시작</button>' : '<p class="note">방장이 시작하기를 기다리는 중…</p>'}<button type="button" class="sub" id="leaveRoom">나가기</button></div>
@@ -4869,7 +4985,7 @@ function veil(){ tipHide();  lobShow();
 /* ---------- 입력 ---------- */
 const keys = {}, sticks = {L:null, R:null}; let bagOpen = false;
 function keyVec(){ if(sticks.L) return; inp.mx = (keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0); inp.my = (keys.s||keys.ArrowDown?1:0)-(keys.w||keys.ArrowUp?1:0); }
-addEventListener('keydown', ev=>{
+addEventListener('keydown', ev=>{ if(ev.target && ev.target.tagName==='INPUT' && ev.target.type!=='checkbox') return;
   if(ev.ctrlKey||ev.metaKey||ev.altKey) return;
   const k = ev.key.length===1 ? ev.key.toLowerCase() : ev.key;
   if(ev.target && ev.target.tagName==='INPUT') return;
@@ -4927,7 +5043,7 @@ cv.addEventListener('contextmenu', ev=>ev.preventDefault());
 cv.addEventListener('wheel', ev=>{ if(state==='play') swapWeapon(); }, {passive:true});
 function muteLabel(){ const b = $('muteBtn'), off = audioOff(), t = P.mute ? '소리 꺼짐' : off ? '눌러서 소리 켜기' : '소리'; if(b.textContent!==t){ b.textContent = t; b.style.background = P.mute || off ? '#b5332a' : ''; b.style.color = P.mute || off ? '#fff' : ''; } }
 setInterval(muteLabel, 700);
-function go(){ if(isWk(P.ts)) P.ts = wkNow(); if(P.ts!==98 && !P.games && !P.tut && !TESTNET){ startTut(); return; } runNote = ''; if(P.ts!==98) dropRun(); stickOff(); roomReset(); lobbyLeave(); audioOn(); newGame(0, null, P.ts||1, pickEra(P.ts||1), pickMap(P.ts||1)); state = 'play'; last = 0; endAt = 0; inp.fire = false; inp.hold = null; inp.arm = 0; inp.png = 0; hudKey = ''; veil(); }
+function go(){ if(isWk(P.ts)) P.ts = wkNow(); if(P.ts!==98 && !P.games && !P.tut && !TESTNET){ startTut(); return; } runNote = ''; if(P.ts!==98) dropRun(); stickOff(); roomReset(); audioOn(); newGame(0, null, P.ts||1, pickEra(P.ts||1), pickMap(P.ts||1)); state = 'play'; last = 0; endAt = 0; inp.fire = false; inp.hold = null; inp.arm = 0; inp.png = 0; hudKey = ''; veil(); }
 /* 폰은 한 손가락이 화면에 닿아 있으면 둘째 손가락의 click을 보내지 않는다. 그래서 판에서는 손을 떼는 순간 직접 누른 것으로 친다 */
 const BT = new Map(); let tapAt = -9e9, tapKey = '';
 const btKey = b => b.id+'|'+JSON.stringify(b.dataset), slotOff = q => { clearTimeout(q.tm); if(q.sl) q.sl.classList.remove('hold'), delete q.sl.dataset.h; };
@@ -4948,7 +5064,7 @@ document.addEventListener('click', ev=>{
   else if(b.id==='hornBtn') act('horn');
   else if(b.id==='voiceBtn'){ VC.open = VC.open ? 0 : 1; VC.openT = performance.now(); }
   else if(b.id==='envBtn'){ P.env = P.env===0 ? 1 : 0; saveP(); veilKeep(); }
-  else if(b.dataset.lbg){ P.lbg = +b.dataset.lbg; P.bgm = 1; saveP(); bgStep(); veilKeep(); }
+  else if(b.dataset.lbg){ P.lbv = 2; P.lbg = +b.dataset.lbg; P.bgm = 1; saveP(); bgStep(); veilKeep(); }
   else if(b.id==='bgmBtn'){ P.bgm = P.bgm===0 ? 1 : 0; saveP(); bgStep(); veilKeep(); }
   else if(b.id==='voHear'){ voiceHear(); if(state==='room') veilKeep(); } else if(b.id==='voMic') voiceMic();
   else if(b.id==='pingBtn') pingArm();
@@ -5025,7 +5141,7 @@ function start(saved){
   resize(); new ResizeObserver(resize).observe($('game'));
   IMG.chars.onload = IMG.tiles.onload = buildArt; IMG.chars.src = 'assets/chars2.png'; IMG.tiles.src = 'assets/tiles.png';
   newGame(); veil(); muteLabel(); requestAnimationFrame(frame);
-  setInterval(roomList, 2500);
+  setInterval(roomList, 2500); setInterval(socStep, 2500);
   if(TESTNET){ NET.ok = true; lobbyJoin(); veil(); }
   else { const sc = document.createElement('script'); sc.src = 'net.js'; sc.onload = () => { NET.ok = !!(window.Trystero && window.RTCPeerConnection); if(NET.ok){ lobbyJoin(); if(state==='home') veil(); } }; sc.onerror = () => { NET.note = '이 화면에서는 같이 하기를 쓸 수 없습니다.'; roomList(); }; document.head.appendChild(sc); }
 }
