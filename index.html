@@ -256,7 +256,7 @@ const POOL = {low:['pistol','pistol','deagle','smg','shotgun','knife','pan'], hi
 const WPN = {
   fist:   {name:'맨손',          dmg:14, cd:.42,  mag:1,  rl:.1,  sp:0,    range:50,   spd:1,    pel:0, len:0,  rank:0,   wt:0, melee:1},
   knife:  {name:'단검',          dmg:38, cd:.34,  mag:1,  rl:.1,  sp:0,    range:58,   spd:1,    pel:0, len:10, rank:.3,  wt:1, melee:1},
-  pan:    {name:'프라이팬',      dmg:55, cd:.6,   mag:1,  rl:.1,  sp:0,    range:60,   spd:1,    pel:0, len:12, rank:.4,  wt:3, melee:1},
+  pan:    {name:'대형 스패너',      dmg:55, cd:.6,   mag:1,  rl:.1,  sp:0,    range:60,   spd:1,    pel:0, len:12, rank:.4,  wt:3, melee:1},
   pistol: {name:'권총',          dmg:13, cd:.32,  mag:10, rl:1.1, sp:.04,  range:520,  spd:800,  pel:1, len:13, rank:1,   wt:2},
   deagle: {name:'대구경 권총',   dmg:41, cd:.5,   mag:7,  rl:1.4, sp:.03,  range:560,  spd:900,  pel:1, len:14, rank:2,   wt:3},
   shotgun:{name:'산탄총',        dmg:12,  cd:.7,   mag:6,  rl:1.9, sp:.2,   range:310,  spd:820,  pel:7, len:19, rank:2.5, wt:8},
@@ -2380,14 +2380,16 @@ function buildArt(){
 }
 
 const GUN = {smg:{l:24, c:'#e0a526', mag:1}, shotgun:{l:32, c:'#a4552f', mag:0}, rifle:{l:34, c:'#4d7a3a', mag:1}, sniper:{l:42, c:'#5b4a8a', mag:0, scope:1}, pistol:{l:14, c:'#555', mag:0}, deagle:{l:17, c:'#c9ced3', mag:0}, uzi:{l:19, c:'#e06a26', mag:1}, auto:{l:30, c:'#c23b3b', mag:1}, dmr:{l:38, c:'#2f8f8a', mag:1, scope:1}, lmg:{l:40, c:'#7a7f45', mag:1}, ak:{l:34, c:'#9a6a3a', mag:1}, rpg:{l:44, c:'#3f5a2c', mag:0, scope:1}, stinger:{l:46, c:'#7a8a9a', mag:0, scope:1}, knife:{l:16, c:'#c9ced3', mag:0}, pan:{l:20, c:'#444', mag:0}};
-/* 손에 든 칼과 프라이팬, 전설 무기 그림. 손잡이가 (28, 20)에 온다 */
+/* 손에 든 칼과 스패너, 전설 무기 그림. 손잡이가 (28, 20)에 온다 */
 const gunArt = k => WPN[k].mb ? mapSpr(k) : WPN[k].leg ? legSpr(k) : WPN[k].era ? eraGunSpr(k) : WPN[k].melee && k!=='fist' ? legSpr(k) : null;
 /* 숙련도 색: 원래 총 그림 위에 금속 빛깔을 입힌다. 무지개는 천천히 흐른다 */
 function masArt(k, art, lv){ if(!lv || !art || WPN[k].leg) return art; const ph = lv===4 ? Math.floor(((G && G.t)||0)*6)%8 : 0; return spr('mas'+lv+'_'+k+'_'+ph, 96, 40, g => { g.drawImage(art, -48, -20, 96, 40); g.globalCompositeOperation = 'source-atop'; const q = g.createLinearGradient(lv===4 ? -34 : -10, -12, lv===4 ? 46 : 10, 12); if(lv===4) for(let i=0;i<=8;i++) q.addColorStop(i/8, 'hsl('+((i+ph)%8*45)+',95%,62%)'); else [['#7a3f17','#e39a5c','#8a4a1e'],['#8fa0ae','#ffffff','#7d8d9a'],['#d18a12','#fff0a0','#e0a01c']][lv-1].forEach((c,i) => q.addColorStop(i/2, c)); g.globalAlpha = lv===4 ? .68 : .62; g.fillStyle = q; g.fillRect(-48, -20, 96, 40); }); }
 const famIcon = (i, lv) => { const k = MAS[i], a = gunArt(k) || nowGun(k); return masArt(k, a, lv).toDataURL(); }, FICO = {}, famImg = (i, lv) => FICO[i+'_'+lv] || (FICO[i+'_'+lv] = famIcon(i, lv));
 function legSpr(k){ const o = '#1c130c'; return spr('leg_'+k, 96, 40, g => { g.translate(-20, 0); g.lineJoin = 'round';
   if(k==='knife'){ poly(g, [[6,-3],[26,-3],[33,0],[28,3],[6,3]], '#dfe5e9', '#5d6266', 1.3); ln(g, 8, -1, 27, -1, '#fff', 1.2); boxy(g, 3, -5.5, 4, 11, 1.5, '#4a4f55', o, 1); boxy(g, -8, -3, 12, 6, 2.5, '#33291f', o, 1.2); return; }
-  if(k==='pan'){ boxy(g, -8, -2.5, 22, 5, 2.5, '#4a3222', o, 1.2); boxy(g, 12, -2, 8, 4, 1, '#6d7278', o, 1); dot(g, 31, 0, 13, o); dot(g, 31, 0, 11.6, '#4b5056'); dot(g, 31, 0, 8.6, '#33373c'); g.globalAlpha = .5; g.strokeStyle = '#aab2b8'; g.lineWidth = 1.6; g.beginPath(); g.arc(31, 0, 10, 3.5, 5); g.stroke(); g.globalAlpha = 1; return; }
+  if(k==='pan'){ boxy(g, -8, -3, 34, 6, 3, '#8d989f', o, 1.3); boxy(g, -4, -1, 26, 2, 1, '#6d787f'); boxy(g, -8, -3.6, 13, 7.2, 3, '#c8402f', o, 1.2);
+    g.beginPath(); g.moveTo(22, -4); g.quadraticCurveTo(25, -11, 34, -11.5); g.lineTo(41, -8); g.lineTo(39, -4.6); g.lineTo(31, -4.6); g.lineTo(28.5, 0); g.lineTo(31, 4.6); g.lineTo(39, 4.6); g.lineTo(41, 8); g.lineTo(34, 11.5); g.quadraticCurveTo(25, 11, 22, 4); g.closePath(); g.fillStyle = '#a9b4bb'; g.fill(); g.strokeStyle = o; g.lineWidth = 1.4; g.stroke();
+    g.globalAlpha = .7; g.strokeStyle = '#e6edf1'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(26, -7.4); g.quadraticCurveTo(29, -9.6, 35, -9.6); g.stroke(); g.globalAlpha = 1; return; }
   if(WPN[k].lg==='tide'){ waterGun(g, WPN[k].era|0, o); return; }
   if(WPN[k].lg==='doom'){ doomGun(g, WPN[k].era|0, o); return; }
   if(WPN[k].leg && WPN[k].era!==2){ legOld(g, WPN[k].lg, WPN[k].era===1, o); return; } const id = k; k = WPN[k].lg;
@@ -5011,7 +5013,8 @@ function veil(){ tipHide();  lobShow();
       <p><b>좀비 생존</b>: 모두 한편이 되어 ${ZWAVES}번의 습격을 버팁니다. 쓰러진 동료 바로 옆에 4초 서 있으면 일어나고, 습격을 막을 때마다 보급이 떨어집니다.</p>
       <p class="note"><b>초록 발판과 화살표</b>가 있는 곳이 출입문입니다. 파란 유리는 창문이라 지나갈 수 없고 총만 쏠 수 있습니다. 벽은 총알을 막습니다. 건물은 여러 방으로 나뉘어 있고, 벽 너머 다른 방은 보이지 않습니다. 포와 로켓은 벽과 바위, 나무, 상자를 부수고(큰 바위는 두 발), 여러 발 맞은 건물은 무너집니다. 탱크는 로켓포나 다른 포로 잡습니다. 군사 기지와 창고 단지에는 고정 대포가 있어 누구나 올라가 쏠 수 있습니다.</p>
       <p class="note"><b>PC</b><br>WASD 또는 방향키 이동 · 마우스 조준과 사격 · 스페이스 가까운 적 자동 조준 발사 · 1 2 3 무기 · R 장전 · E 줍기와 탈것 타기<br>4 구급상자 · F 붕대 · B 에너지 드링크 · N 진통제 · 8 수리 · 9 연료 · G 차량 호출 · H 클랙슨 · T 내 마이크<br>Tab 가방 · M 지도 · V 핑(누른 뒤 화면이나 지도에서 찍을 곳 클릭) · Z X C 감정 표현<br>들고 있는 무기 번호나 칸을 한 번 더 누르면 장전, 1초 꾹 누르면 버리기<br>5 수류탄 · 6 연막 · 7 지뢰 · 0 전설 폭탄: 손에 든 뒤 조준하고 놓으면 던집니다. 총을 고르면 취소</p>
-      <p class="note"><b>모바일</b><br>왼쪽을 끌어 이동합니다. 오른쪽을 톡 누르면 한 번, 누르고 있으면 계속 쏘고, 가까이 보이는 적을 알아서 겨눕니다. 오른쪽을 끌면 그 방향을 직접 겨누고 쏩니다. 무기 칸을 누르면 바뀌고, 한 번 더 누르면 장전합니다. 투척 칸을 누른 뒤 오른쪽을 끌어 조준하고 손을 떼면 던집니다.</p>`);
+      <p class="note"><b>모바일</b><br>왼쪽을 끌어 이동합니다. 오른쪽을 톡 누르면 한 번, 누르고 있으면 계속 쏘고, 가까이 보이는 적을 알아서 겨눕니다. 오른쪽을 끌면 그 방향을 직접 겨누고 쏩니다. 무기 칸을 누르면 바뀌고, 한 번 더 누르면 장전합니다. 투척 칸을 누른 뒤 오른쪽을 끌어 조준하고 손을 떼면 던집니다.</p>
+      <p class="note"><b>사용한 자료</b><br>그림: Kenney Topdown Shooter (CC0)<br>멀티플레이 연결: Trystero, © 2021 Dan Motzenbecker (MIT)<br>암호 서명: noble-secp256k1, © 2019 Paul Miller (MIT)<br><a href="https://github.com/gwlee93/last-circle/blob/main/LICENSES.txt" target="_blank" rel="noopener" style="color:inherit">라이선스 전문 보기</a></p>`);
     roomList();
   } else if(state==='room'){
     const host = NET.mode==='host';
