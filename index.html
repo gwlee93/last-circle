@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>시대의 결투</title>
-<meta name="claude:search" content="시대의 결투(Clash of Eras)는 브라우저에서 바로 하는 한국어 탑다운 배틀로얄 슈팅 게임입니다. 쉰 명이 섬에 뛰어내려 총과 방탄복, 구급상자를 줍고, 과거와 현대와 미래로 시대가 바뀌는 자기장 안에서 마지막 한 명이 되면 이깁니다. 모험, 무한의 탑, 보스 협동전, 좀비 생존, 거점 점령전도 있습니다. 순위와 처치 수에 따라 티어가 바뀝니다. 키보드와 마우스, 또는 터치 조이스틱 두 개로 조작합니다. 배틀로얄, 탑뷰 슈터, 서바이벌, io 게임. 예전 이름은 라스트 서클입니다.">
+<title>Clash of Eras</title>
+<meta name="claude:search" content="Clash of Eras(클래시 오브 에라스)는 브라우저에서 바로 하는 한국어 탑다운 배틀로얄 슈팅 게임입니다. 쉰 명이 섬에 뛰어내려 총과 방탄복, 구급상자를 줍고, 과거와 현대와 미래로 시대가 바뀌는 자기장 안에서 마지막 한 명이 되면 이깁니다. 모험, 무한의 탑, 보스 협동전, 좀비 생존, 거점 점령전도 있습니다. 순위와 처치 수에 따라 티어가 바뀝니다. 키보드와 마우스, 또는 터치 조이스틱 두 개로 조작합니다. 배틀로얄, 탑뷰 슈터, 서바이벌, io 게임. 예전 이름은 라스트 서클입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -189,7 +189,9 @@ button.slot:focus-visible,.bag button:focus-visible{outline:3px solid var(--text
 @media (max-width:760px){ .eq .slot.hl{flex:.5 1 0;min-width:34px;padding:2px 3px} .slot.hl img{width:25px;height:25px} button.slot.hl span{font-size:12.5px} }
 @media (max-height:430px){ .bag{top:60px;max-height:calc(100% - 130px)} }
 .veil .lks{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px} .veil .lks button{align-self:stretch;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 4px 9px;border-radius:14px;border:2px solid color-mix(in srgb,var(--g) 45%,transparent);background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--g) 26%,#141a30),#0b1020 78%);color:#fff;font-family:var(--font-body);font-size:13px} .veil .lks button.on{border-color:var(--g);box-shadow:0 0 20px -3px var(--g)} .lks img{width:100%;max-width:130px;aspect-ratio:1} .lks b{font-family:var(--font-display);font-weight:400;font-size:17px} .lks small{font-size:12px;color:#d5dde8} .lks .lock img{filter:saturate(.75) brightness(.72)} .lks .on small{color:#ffe39a}
-.logo small{display:block;font-family:var(--font-body);font-size:12px;font-weight:700;letter-spacing:.2em;line-height:1.3;color:var(--dim)}
+.veil h2.logo{white-space:nowrap;font-size:34px;min-width:0}
+@media (max-width:900px){ .veil h2.logo{font-size:24px!important} }
+@media (max-width:480px){ .veil h2.logo{font-size:clamp(20px,6.6vw,27px)!important} }
 </style>
 </head>
 <body>
@@ -533,65 +535,80 @@ function planeWant(want, dt){ const H = G.heli; if(!H || G.t<.05 || H.t>=H.T || 
   const vr = plD===null || !D ? 0 : Math.max(-1, Math.min(1, (D-plD)/dt/900)); plD = D; want.set('plane', [PLV[G.era|0], 1-vr*.09, (D ? .3 : .2)*(1-D/R0)**1.6*[1,1.15,.9][G.era|0]]); }
 /* ---------- 로비 음악: 16마디를 미리 한 번 그려 두고 되풀이한다 ---------- */
 let BG = null, bgBuf = null, bgBusy = 0, bgTrk = -1;   /* bgTrk: 지금 그려 둔 곡 */
-function bgScore(c, seg, trk){ const B = 60/LBG[trk][1], S0 = seg*8, IN = b => b>=S0 && b<S0+8, out = c.createGain(), dl = c.createDelay(1), fb = c.createGain(), wet = c.createGain(); out.connect(c.destination); dl.delayTime.value = B*.75; fb.gain.value = .34; wet.gain.value = .3; wet.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(out);
-  const hz = m => 440*2**((m-69)/12), nb = c.createBuffer(1, c.sampleRate, c.sampleRate), nd = nb.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i] = Math.random()*2-1;
-  const V = (b, len, m, type, g, o={}) => { if(!IN(b)) return; const t = (b-S0)*B, d = len*B, q = c.createOscillator(), e = c.createGain(), f = c.createBiquadFilter(), at = o.at||.01, rl = o.rl||.12; q.type = type; q.frequency.value = hz(m); q.detune.value = o.dt||0; f.type = 'lowpass'; f.Q.value = o.q||.7; f.frequency.setValueAtTime(o.f||2400, t); if(o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t+d); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t+at); e.gain.setValueAtTime(g, t+Math.max(at, d-rl)); e.gain.linearRampToValueAtTime(0, t+Math.max(at, d-rl)+rl); if(o.dec) e.gain.setTargetAtTime(0, t+at, o.dec); q.connect(f); f.connect(e); let n = e; if(c.createStereoPanner && o.pan){ n = c.createStereoPanner(); n.pan.value = o.pan; e.connect(n); } n.connect(out); if(o.wet) n.connect(wet); q.start(t); q.stop(t+d+rl+.05); return q; };
-  const hit = (b, f, g, d, type='bandpass', q=1) => { if(!IN(b)) return; const t = (b-S0)*B, n = c.createBufferSource(), l = c.createBiquadFilter(), e = c.createGain(); n.buffer = nb; l.type = type; l.frequency.value = f; l.Q.value = q; e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(.0008, t+d); n.connect(l); l.connect(e); e.connect(out); n.start(t, (b*.37)%.6); n.stop(t+d+.02); };
-  const drum = (b, g, f=92, d=.42) => { if(!IN(b)) return; const t = (b-S0)*B, q = c.createOscillator(), e = c.createGain(); q.frequency.setValueAtTime(f, t); q.frequency.exponentialRampToValueAtTime(f*.42, t+d*.7); e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(.001, t+d); q.connect(e); e.connect(out); q.start(t); q.stop(t+d+.02); hit(b, 420, g*.35, .07); };
-  LBG[trk][3]({V, hit, drum}); }
-/* 로비 음악 세 곡: [이름, 빠르기, 박 수, 그리는 함수, 음량] */
-const LBG = [['신나게', 126, 128, bgFun, 1.2], ['산뜻하게', 108, 96, bgFresh, .85], ['웅장하게', 96, 64, bgHero, 1]], lbg = () => LBG[P.lbg|0] ? P.lbg|0 : 0;
-/* 신나게: 다장조, 네 박 북과 통통 튀는 저음, 밝은 가락 */
-function bgFun({V, hit, drum}){
-  const C = [36,[60,64,67]], G = [31,[59,62,67]], Am = [33,[60,64,69]], F = [29,[60,65,69]], Em = [28,[59,64,67]], Dm = [38,[62,65,69]];
-  const CH = [C,G,Am,F, C,G,F,G, F,G,Em,Am, F,G,C,C, Dm,G,Em,Am, F,G,Am,G, F,G,Em,Am, F,G,C,G];
-  CH.forEach(([r,ch],i) => { const b = i*4, S = i>>3, full = S===1 || S===3, end = i%8===7;
-    for(const q of [.5,1.5,2.5,3.5]) ch.forEach((m,j) => { for(const dt of [-8,8]) V(b+q, .3, m, 'sawtooth', full ? .034 : .024, {f:full ? 3600 : 2400, f1:900, rl:.08, dt, pan:(j-1)*.6}); });
-    ch.forEach((m,j) => V(b, 3.9, m, 'triangle', .03, {f:1800, at:.2, rl:.3, pan:(1-j)*.4}));
-    for(let q=0;q<8;q++) V(b+q*.5, .34, r+(q%2 ? 12 : 0), 'triangle', q%2 ? .15 : .2, {f:1100, rl:.05}); for(const q of [0,1.5,2.5]) V(b+q, .4, r+12, 'sawtooth', .06, {f:700, f1:240, rl:.05});
-    for(let q=0;q<16;q++) if(S || q%2===0){ const m = ch[[0,1,2,1][q%4]]+(q%8>5 ? 24 : 12); V(b+q*.25, .2, m, 'square', full ? .017 : .013, {f:4200, dec:.07, wet:1, pan:q%2 ? .55 : -.55}); }
-    if(i>1 && !(S===2 && i<20)) for(let q=0;q<4;q++) drum(b+q, .5, 118, .24); if(i>3){ hit(b+1, 1900, .26, .13, 'bandpass', .8); hit(b+3, 1900, .26, .13, 'bandpass', .8); }
-    for(let q=0;q<4;q++) hit(b+q+.5, 8500, .085, .07, 'highpass'); if(full) for(let q=0;q<16;q++) hit(b+q*.25, 9500, .03, .03, 'highpass');
-    if(end) for(let q=0;q<8;q++) hit(b+2+q*.25, 1700, .08+q*.025, .09); if(i%8===0) hit(b, 6000, .14, 1.3, 'highpass', .3); });
-  const lead = (b, l, m, g) => { V(b, l, m, 'square', g*.42, {f:3400, at:.012, rl:.09, wet:1, pan:.1}); V(b, l, m, 'sawtooth', g*.4, {f:3000, at:.012, rl:.09, dt:7, wet:1, pan:-.1}); V(b, Math.min(l, .5), m+12, 'triangle', g*.4, {f:6000, dec:.14, wet:1}); };
-  const A = [[0,.75,72],[.75,.75,72],[1.5,.5,74],[2,1,76],[3,.5,74],[3.5,.5,72],[4,.75,74],[4.75,.75,74],[5.5,.5,76],[6,1.5,79],[8,.75,76],[8.75,.75,76],[9.5,.5,74],[10,1,71],[11,1,74],[12,1.5,72],[13.5,.5,71],[14,1.5,69], [16,.75,69],[16.75,.75,72],[17.5,.5,74],[18,1,77],[19,1,76],[20,.75,74],[20.75,.75,71],[21.5,.5,74],[22,1.5,79],[24,.75,76],[24.75,.75,79],[25.5,.5,76],[26,2,84],[29,.5,79],[29.5,.5,76],[30,1.5,72]];
-  for(let [b,l,m] of A){ lead(32+b, l, m, .1); if(b===30) m = 74; lead(96+b, l, m, .1); V(96+b, l, m+(({0:4,2:5,4:3,5:4,7:4,9:3,11:3})[m%12]), 'triangle', .035, {f:3000, rl:.09, pan:-.4, wet:1}); }
-  for(const [b,l,m] of [[0,2,76],[2,1,79],[3,1,76],[4,3,74],[8,2,72],[10,1,76],[11,1,72],[12,3,69],[16,1,76],[17,1,79],[18,2,84],[20,3,83],[24,1,81],[25,1,79],[26,1,76],[27,1,77],[28,3,74]]) for(const [h,g] of [[0,.06],[12,.022]]) V(b, l, m+h, 'sine', g, {dec:.5, wet:1, pan:.25});
-  for(const [b,l,m] of [[0,1.5,77],[1.5,.5,76],[2,2,74],[4,1.5,74],[5.5,.5,72],[6,2,71],[8,1.5,71],[9.5,.5,72],[10,2,74],[12,1,72],[13,1,71],[14,2,69],[16,1.5,69],[17.5,.5,71],[18,2,72],[20,1.5,71],[21.5,.5,72],[22,2,74],[24,1,72],[25,1,74],[26,2,76],[28,1,74],[29,1,76],[30,1,77],[31,1,79]]) lead(64+b, l, m, .066);
-}
-/* 산뜻하게: 사장조, 기타처럼 뜯는 화음과 마림바, 휘파람 */
-function bgFresh({V, hit, drum}){
-  const G = [43,[59,62,67,71]], D = [38,[57,62,66,69]], Em = [40,[59,64,67,71]], C = [36,[60,64,67,72]], Bm = [35,[59,62,66,71]], Am = [33,[60,64,69,72]];
-  const CH = [G,D,Em,C, G,D,C,D, G,Bm,C,D, Em,C,Am,D, C,D,Bm,Em, C,D,G,D];
-  CH.forEach(([r,ch],i) => { const b = i*4, S = i>>3;
-    for(const [q,up,g] of [[0,0,1],[1,0,.7],[1.5,1,.6],[2.5,1,.75],[3,0,.7],[3.5,1,.6]]) ch.forEach((m,j) => { const k = up ? 3-j : j; V(b+q+k*.022, .5, m, 'triangle', .062*g, {f:3600, f1:900, dec:.16, pan:(j-1.5)*.18}); V(b+q+k*.022, .12, m+12, 'sawtooth', .011*g, {f:4200, dec:.04}); });
-    for(const [q,h,l] of [[0,0,1.3],[1.5,0,.4],[2,7,1.2],[3.5,12,.4]]) V(b+q, l, r+h, 'triangle', .2, {f:800, rl:.07}), V(b+q, l, r+h, 'sine', .08, {rl:.07});
-    ch.forEach((m,j) => V(b, 3.9, m, 'sine', .018, {at:.5, rl:.5, pan:(j-1.5)*.3}));
-    if(i>1){ drum(b, .42, 105, .22); drum(b+2, .36, 105, .22); if(i%2) drum(b+3.5, .22, 105, .18); hit(b+1, 2300, .17, .11, 'bandpass', .8); hit(b+3, 2300, .17, .11, 'bandpass', .8); }
-    for(let q=0;q<8;q++) hit(b+q*.5+(q%2 ? .04 : 0), 8200, q%2 ? .055 : .03, .045, 'highpass');
-    if(S) for(let q=0;q<8;q++) if((q*5+i)%8<5){ const m = ch[(q*3+i)%4]+12; V(b+q*.5, .4, m, 'sine', .05, {dec:.1, wet:1, pan:q%2 ? .5 : -.5}); V(b+q*.5, .1, m+24, 'sine', .014, {dec:.03, pan:q%2 ? .5 : -.5}); } if(i%8===0) hit(b, 7000, .08, 1.2, 'highpass', .3); });
-  const wh = (b, l, m, g) => { V(b, l, m+12, 'sine', g, {at:.05, rl:.1, f:6000, wet:1}); V(b, l, m, 'triangle', g*.55, {at:.02, rl:.1, f:2600, wet:1, pan:-.15}); };
-  const H = [[0,1,71],[1,.5,74],[1.5,1,79],[3,.5,78],[3.5,.5,76],[4,1.5,74],[6,.5,69],[6.5,.5,71],[7,1,74],[8,1,76],[9,.5,79],[9.5,1,83],[11,.5,81],[11.5,.5,79],[12,2.5,76],[16,1,71],[17,.5,74],[17.5,1,79],[19,.5,78],[19.5,.5,79],[20,1.5,81],[22,.5,78],[22.5,.5,76],[23,1,74],[24,1,72],[25,.5,76],[25.5,1,79],[27,1,76],[28,1,74],[29,1,76],[30,1.5,78]];
-  for(const [b,l,m] of H) wh(b, l, m, .06);
-  for(const [b,l,m] of [[0,1,74],[1,1,79],[2,1.5,83],[3.5,.5,81],[4,1.5,78],[6,1,74],[7,1,78],[8,1,79],[9,1,76],[10,1.5,72],[11.5,.5,74],[12,2,69],[14,1,74],[15,1,78],[16,1,79],[17,1,83],[18,2,86],[20,1,84],[21,.5,83],[21.5,1.5,79],[24,1,76],[25,1,72],[26,1,76],[27,1,81],[28,2,78],[30,.5,74],[30.5,.5,76],[31,1,78]]) wh(32+b, l, m, .062);
-  for(const [b,l,m] of [[0,1.5,76],[1.5,.5,79],[2,2,84],[4,1.5,81],[5.5,.5,78],[6,2,74],[8,1.5,74],[9.5,.5,78],[10,2,83],[12,1.5,79],[13.5,.5,78],[14,2,76],[16,1,76],[17,1,79],[18,1,84],[19,1,83],[20,1,81],[21,1,78],[22,1,74],[23,1,78],[24,3,79],[28,.5,74],[28.5,.5,76],[29,.5,78],[29.5,1.5,81]]){ wh(64+b, l, m, .068); V(64+b, l, m-12, 'triangle', .035, {f:1800, rl:.1, pan:.3}); }
-}
-/* 웅장하게: 라단조, 북과 뿔피리 */
-function bgHero({V, hit, drum}){
-  const D = [38,[62,65,69]], Bb = [34,[62,65,70]], F = [41,[60,65,69]], C = [36,[60,64,67]], Gm = [31,[62,67,70]], A = [33,[61,64,69]];
-  const CH = [D,D,Bb,C, D,F,Gm,A, D,Bb,F,C, Gm,D,Bb,A];
-  CH.forEach(([r,ch],i) => { const b = i*4, big = i>=8, end = i%8===7;
-    ch.forEach((m,j) => { for(const dt of [-7,6]) V(b, 4, m, 'sawtooth', big ? .034 : .026, {f:big ? 1300 : 700, f1:big ? 900 : 1150, at:.5, rl:.6, dt, pan:(j-1)*.5}); });
-    for(let q=0;q<8;q++) if(big || i>1 || q%2===0) V(b+q*.5, .45, r+(q===3 || q===6 ? 12 : 0), 'sawtooth', q%4===0 ? .17 : .115, {f:520, f1:170, q:3, rl:.05}); V(b, 3.9, r, 'sine', .16, {at:.03, rl:.3});
-    if(i>=4) for(let q=0;q<16;q++){ const m = ch[[0,1,2,1,0,2,1,2][q%8]]+12; V(b+q*.25, .22, m, 'triangle', big ? .06 : .045, {f:3200, dec:.09, wet:1, pan:q%2 ? .45 : -.45}); }
-    if(i<4){ V(b+1, .3, ch[2]+12, 'triangle', .06, {dec:.2, wet:1, pan:-.4}); V(b+2.5, .3, ch[1]+12, 'triangle', .05, {dec:.2, wet:1, pan:.4}); }
-    drum(b, .5); drum(b+2.5, .3); if(big){ drum(b+1.5, .26); drum(b+3.25, .22, 120, .25); }
-    if(i>1){ hit(b+1, 1700, .2, .16); hit(b+3, 1700, .22, .18); if(big) for(const q of [3.5,3.75]) hit(b+q, 1900, .09, .07); } if(i>=4) for(let q=0;q<8;q++) hit(b+q*.5, 7500, q%2 ? .05 : .028, .05, 'highpass');
-    if(end) for(let q=0;q<8;q++) drum(b+2+q*.25, .16+q*.04, 110+q*5, .22); if(i===0 || i===8) hit(b, 5200, .16, 1.9, 'highpass', .3); });
-  /* 가락 [박, 길이, 음] */
-  const horn = (b, len, m, g) => { for(const [dt,ty,k] of [[-5,'sawtooth',1],[5,'sawtooth',.8],[0,'square',.3]]) V(b, len, m, ty, g*k, {f:900, f1:1900, at:.05, rl:.16, dt, wet:1}); };
-  for(const [b,l,m] of [[16,1.5,62],[17.5,.5,65],[18,2,69],[20,1.5,72],[21.5,.5,69],[22,2,65],[24,1.5,67],[25.5,.5,70],[26,1,69],[27,1,67],[28,3,64]]) horn(b, l, m, .05);
-  for(const [b,l,m] of [[32,1.5,69],[33.5,.5,74],[34,2,74],[36,1,77],[37,1,76],[38,2,74],[40,1.5,72],[41.5,.5,69],[42,2,72],[44,1,76],[45,1,74],[46,2,72],[48,1.5,70],[49.5,.5,74],[50,2,79],[52,1.5,77],[53.5,.5,74],[54,2,69],[56,1,70],[57,1,72],[58,2,74],[60,2,76],[62,1.75,73]]){ horn(b, l, m, .068); horn(b, l, m-12, .03); } }
+/* 로비 음악 세 곡: [이름, 빠르기, 박 수, 그리는 함수, 음량, [낮은 소리, 높은 소리] 조절(dB)]. 악기 소리는 처음 쓸 때 만들어 BGK에 둔다 */
+const LBG = [['질주', 112, 96, bgDrive, 1.6, [-11, 5]], ['노을', 84, 64, bgChill, 1.1, [-11, 5]], ['모험', 104, 96, bgQuest, 1.4, [-6, 4]]], lbg = () => LBG[P.lbg|0] ? P.lbg|0 : 0, BGK = {};
+/* 줄을 튕긴 소리(기타, 하프)와 건반 소리를 음 하나씩 계산해 둔다 */
+function bgTone(c, kind, m){ const key = kind+m; if(BGK[key]) return BGK[key]; const sr = c.sampleRate, f = 440*2**((m-69)/12), n = Math.round(sr*(kind==='harp' ? 2.4 : kind==='gtr' ? 1.8 : 2.2)), b = c.createBuffer(1, n, sr), d = b.getChannelData(0);
+  if(kind==='gtr' || kind==='harp'){ const N = sr/f-.5, L = Math.floor(N), fr = N-L, D = new Float32Array(L+2), damp = kind==='harp' ? .9985 : .9955; let lp = 0, av = 0; const br = kind==='harp' ? .5 : .32; for(let i=0;i<L+2;i++){ lp += (Math.random()*2-1-lp)*br; D[i] = lp; av += lp; } av /= L+2; for(let i=0;i<L+2;i++) D[i] -= av; const M = L+2; let w = 0, last = 0, bd = 0; for(let i=0;i<n;i++){ const a = D[(w+M-L)%M], a2 = D[(w+M-L-1)%M], x = a*(1-fr)+a2*fr, y = (x+last)*.5*damp; last = x; D[w] = y; w = (w+1)%M; bd += (x-bd)*.12; d[i] = (x*.8+bd*.5)*Math.min(1, i/40)*Math.min(1, (n-i)/2000); } }
+  else for(let h=1;h<=9;h++){ const q = f*h*Math.sqrt(1+.0004*h*h); if(q>sr*.42) break; const a = 1/h**1.45*(h===7 ? .4 : 1), k = 1.3+h*.75+f/500; for(const dt of [.9994,1.0006]) for(let i=0, s=TAU*q*dt/sr;i<n;i++) d[i] += a*Math.sin(s*i)*Math.exp(-k*i/sr)*Math.min(1, i/90)*Math.min(1, (n-i)/3000); }
+  let mx = .001; for(let i=0;i<n;i++) mx = Math.max(mx, Math.abs(d[i])); for(let i=0;i<n;i++) d[i] /= mx; return BGK[key] = b; }
+function bgNoise(c){ if(BGK.nz) return BGK.nz; const b = c.createBuffer(1, c.sampleRate*2, c.sampleRate), d = b.getChannelData(0); for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1; return BGK.nz = b; }
+function bgRoom(c){ if(BGK.ir) return BGK.ir; const sr = c.sampleRate, n = Math.round(sr*2.1), b = c.createBuffer(2, n, sr); for(const h of [0,1]){ const d = b.getChannelData(h); let l = 0; for(let i=0;i<n;i++){ const t = i/sr; l += (Math.random()*2-1-l)*(.75*Math.exp(-t*1.6)+.08); d[i] = l*Math.exp(-t*2.9)*Math.min(1, t/.012); } } return BGK.ir = b; }
+function bgScore(c, seg, trk){ const B = 60/LBG[trk][1], S0 = seg*8, IN = b => b>=S0-1e-6 && b<S0+8-1e-6, T = b => (b-S0)*B, hz = m => 440*2**((m-69)/12), G = (v, to) => { const g = c.createGain(); g.gain.value = v; if(to) g.connect(to); return g; };
+  const bq = (ty, f, g, to) => { const l = c.createBiquadFilter(); l.type = ty; l.frequency.value = f; l.gain.value = g; l.connect(to); return l; }, dst = bq('highpass', 42, 0, bq('lowshelf', 170, LBG[trk][5][0], bq('highshelf', 1600, LBG[trk][5][1], c.destination))), bus = G(1, dst), dr = G(1, dst), rv = c.createConvolver(), rg = G(.55, dst), dl = c.createDelay(2), fb = G(.36), dw = G(.5, dst); rv.buffer = bgRoom(c); rv.connect(rg); dl.delayTime.value = B*.75; dl.connect(fb); fb.connect(dl); dl.connect(dw); dl.connect(G(.25, rv));
+  const pan = (p, to) => { if(!p || !c.createStereoPanner) return to; const q = c.createStereoPanner(); q.pan.value = p; q.connect(to); return q; };
+  /* 소리 하나가 나가는 길: 음량 곡선 → 좌우 → 본선, 울림, 메아리 */
+  const chan = (t, d, g, at, rl, o) => { const e = c.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t+at); if(o.dec) e.gain.setTargetAtTime(g*(o.sus||0), t+at, o.dec); e.gain.setTargetAtTime(0, t+Math.max(at, d), rl/3); const p = pan(o.pan, bus); e.connect(p); if(o.rv) e.connect(G(o.rv, rv)); if(o.dl) e.connect(G(o.dl, dl)); return e; };
+  const osc = (ty, f, dt, t, end, to) => { const q = c.createOscillator(); q.type = ty; q.frequency.value = f; q.detune.value = dt; q.connect(to); q.start(t); q.stop(end); return q; };
+  const flt = (f, q, to, ty) => { const l = c.createBiquadFilter(); l.type = ty||'lowpass'; l.frequency.value = f; l.Q.value = q; l.connect(to); return l; };
+  const vib = (q, t, end, dep, del) => { const l = c.createOscillator(), g = c.createGain(); l.frequency.value = 5.3; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0, t+del); g.gain.linearRampToValueAtTime(dep, t+del+.35); l.connect(g); g.connect(q.detune); l.start(t); l.stop(end); };
+  const K = {
+    duck(L, dep){ const g = bus.gain; g.setValueAtTime(1, 0); const N = LBG[trk][2]; for(let r=-1;r<2;r++) for(const b of L){ const t = T(b+(seg*8+8>=N ? r : 0)*N); if(t<-.3 || t>8*B+3) continue; const t0 = Math.max(0, t); g.setTargetAtTime(1-dep, t0, .006); g.setTargetAtTime(1, t0+.05, .085); } },
+    pad(b, len, ms, g, f0, f1, o={}){ if(!IN(b)) return; const t = T(b), d = len*B, end = t+d+1.4, e = chan(t, d, g, o.at||.12, o.rl||.9, Object.assign({rv:.5}, o)), l = flt(f0, .8, e); l.frequency.setValueAtTime(f0, t); l.frequency.linearRampToValueAtTime(f1, t+d); ms.forEach((m, i) => { for(const dt of o.few ? [-7,7] : [-14,-5,6,13]) osc('sawtooth', hz(m), dt+i, t, end, l); }); },
+    ep(b, len, ms, g, o={}){ if(!IN(b)) return; const t = T(b), d = len*B; ms.forEach((m, i) => { const f = hz(m), t1 = t+i*.007, end = t1+d+.7, e = chan(t1, d, g*(1-i*.06), .004, .35, {dec:1.1, sus:.12, rv:.22, pan:(i-1.5)*.22}), q = osc('sine', f, 0, t1, end, e), md = c.createGain(), md2 = c.createGain(); md.gain.setValueAtTime(f*1.25*(o.br||1), t1); md.gain.setTargetAtTime(f*.18, t1, .28); osc('sine', f, 3, t1, end, md); md.connect(q.frequency); md2.gain.setValueAtTime(f*.9*(o.br||1), t1); md2.gain.setTargetAtTime(0, t1, .035); osc('sine', f*14, 0, t1, end, md2); md2.connect(q.frequency); }); },
+    tone(kind, b, m, g, o={}){ if(!IN(b)) return; const t = T(b), s = c.createBufferSource(), e = G(g); s.buffer = bgTone(c, kind, m); s.connect(e); if(o.len) e.gain.setTargetAtTime(0, t+o.len*B, .09), e.gain.setValueAtTime(g, t); const l = flt(o.f||9000, .5, pan(o.pan, bus)); e.connect(l); if(o.rv) l.connect(G(o.rv, rv)); if(o.dl) l.connect(G(o.dl, dl)); s.start(t); },
+    bass(b, len, m, g, br=600){ if(!IN(b)) return; const t = T(b), d = len*B, end = t+d+.25, e = chan(t, d, g, .006, .09, {}), l = flt(br, 2, e); l.frequency.setValueAtTime(br*2.2, t); l.frequency.setTargetAtTime(br*.55, t, .09); osc('sawtooth', hz(m), 4, t, end, G(.5, l)); osc('sawtooth', hz(m), -4, t, end, G(.5, l)); osc('sine', hz(m), 0, t, end, G(.8, e)); },
+    soft(b, len, m, g){ if(!IN(b)) return; const t = T(b), d = len*B, end = t+d+.3, e = chan(t, d, g, .012, .12, {dec:.7, sus:.5}), l = flt(420, .7, e); osc('triangle', hz(m), 0, t, end, l); osc('sine', hz(m), 0, t, end, G(.7, e)); },
+    pluck(b, m, g, f, o={}){ if(!IN(b)) return; const t = T(b), e = chan(t, .05, g, .003, .16, Object.assign({dl:.3, rv:.12}, o)), l = flt(f, 4, e); l.frequency.setValueAtTime(f, t); l.frequency.setTargetAtTime(f*.16, t, .06); for(const dt of [-6,7]) osc('sawtooth', hz(m), dt, t, t+.4, l); },
+    lead(b, len, m, g, from, o={}){ if(!IN(b)) return; const t = T(b), d = len*B, end = t+d+.4, e = chan(t, d, g, .018, .16, Object.assign({rv:.35, dl:.32}, o)), l = flt(o.f||2600, 1, e); for(const [ty,dt,k] of [['sawtooth',-8,.5],['sawtooth',8,.5],['triangle',0,.8]]){ const q = osc(ty, hz(m), dt, t, end, G(k, l)); if(from){ q.frequency.setValueAtTime(hz(from), t); q.frequency.exponentialRampToValueAtTime(hz(m), t+.045); } vib(q, t, end, 11, .22); } },
+    flute(b, len, m, g, o={}){ if(!IN(b)) return; const t = T(b), d = len*B, end = t+d+.4, e = chan(t, d, g, .05, .18, Object.assign({rv:.6}, o)); for(const [h,k] of [[1,1],[2,.22],[3,.07]]) vib(osc('sine', hz(m)*h, 0, t, end, G(k, e)), t, end, 14, .18); const s = c.createBufferSource(); s.buffer = bgNoise(c); s.loop = true; s.connect(flt(hz(m)*2, 3, G(.05, e), 'bandpass')); s.start(t, .3); s.stop(end); },
+    horn(b, len, m, g, o={}){ if(!IN(b)) return; const t = T(b), d = len*B, end = t+d+.5, e = chan(t, d, g, .055, .22, Object.assign({rv:.55}, o)), l = flt(500, .7, e); l.frequency.setValueAtTime(420, t); l.frequency.linearRampToValueAtTime(1500+hz(m), t+.11); l.frequency.setTargetAtTime(900+hz(m)*.7, t+.14, .3); for(const dt of [-9,0,8]) vib(osc('sawtooth', hz(m), dt, t, end, G(.4, l)), t, end, 6, .3); },
+    stac(b, m, g, p){ if(!IN(b)) return; const t = T(b), e = chan(t, .1, g, .014, .2, {rv:.4, pan:p}), l = flt(1900, .6, e); for(const dt of [-9,-2,8]) osc('sawtooth', hz(m), dt, t, t+.5, l); },
+    kick(b, g, f=150, len=.32){ if(!IN(b)) return; const t = T(b), e = c.createGain(), q = osc('sine', 46, 0, t, t+len+.05, e); q.frequency.setValueAtTime(f, t); q.frequency.exponentialRampToValueAtTime(46, t+.075); e.gain.setValueAtTime(g, t); e.gain.setTargetAtTime(g*.55, t+.02, .06); e.gain.setTargetAtTime(0, t+len*.45, len*.14); e.connect(dr); K.nz(b, 3200, g*.16, .012, 'lowpass'); },
+    nz(b, f, g, d, ty='bandpass', q=.8, o={}){ if(!IN(b)) return; const t = T(b), s = c.createBufferSource(), e = c.createGain(); s.buffer = bgNoise(c); e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(g*.002+1e-5, t+d); s.connect(flt(f, q, e, ty)); e.connect(pan(o.pan, dr)); if(o.rv) e.connect(G(o.rv, rv)); s.start(t, (b*.73)%1.2); s.stop(t+d+.02); },
+    snare(b, g, d=.17, rvb=.3){ if(!IN(b)) return; K.nz(b, 1500, g*.55, d, 'highpass', .5, {rv:rvb}); K.nz(b, 3800, g*.4, d*.7, 'bandpass', .7); const t = T(b), e = c.createGain(), q = osc('triangle', 185, 0, t, t+.16, e); q.frequency.setValueAtTime(250, t); q.frequency.exponentialRampToValueAtTime(175, t+.05); e.gain.setValueAtTime(g*.5, t); e.gain.exponentialRampToValueAtTime(.001, t+.13); e.connect(dr); },
+    clap(b, g){ for(const d of [0,.011,.024]) K.nz(b+d/B, 1500, g*.5, d ? .13 : .02, 'bandpass', 1.1, {rv:.3}); },
+    hat(b, g, d=.035, p=.2){ K.nz(b, 8200, g, d, 'highpass', .7, {pan:p}); },
+    timp(b, m, g){ if(!IN(b)) return; const t = T(b), e = c.createGain(), q = osc('sine', hz(m), 0, t, t+1.4, e); q.frequency.setValueAtTime(hz(m)*1.35, t); q.frequency.exponentialRampToValueAtTime(hz(m), t+.05); osc('sine', hz(m)*1.5, 0, t, t+1.4, G(.35, e)); e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(.001, t+1.3); e.connect(dr); e.connect(G(.5, rv)); K.nz(b, 500, g*.5, .06, 'lowpass'); }
+  }; LBG[trk][3](K); }
+/* 질주: 밤거리를 달리는 신스웨이브 */
+function bgDrive(K){
+  const F = [29,[57,60,65]], G = [31,[59,62,67]], Am = [33,[60,64,69]], C = [36,[60,64,67]], Em = [28,[59,64,67]], CH = [F,G,Am,C, F,G,Am,Am, F,G,Em,Am, F,G,C,C, Am,F,C,G, F,G,Am,G], kicks = [];
+  CH.forEach((_, i) => { for(const q of i%8===7 ? [0,1,2,2.75,3.5] : [0,1,2,3]) kicks.push(i*4+q); }); K.duck(kicks, .55); for(const b of kicks) K.kick(b, .62);
+  CH.forEach(([r, ch], i) => { const b = i*4, S = i>>3; K.pad(b, 3.95, ch.concat(ch[0]-12), S ? .05 : .042, S ? 1000 : 650, S ? 1700 : 1300, {at:.05, rl:.35});
+    for(let q=0;q<8;q++) K.bass(b+q*.5, .42, r+(q===7 && i%2 ? 12 : 0), q%2 ? .2 : .15, 520); K.snare(b+1, .42, .2, .5); K.snare(b+3, .42, .2, .5); if(i%4===3) K.snare(b+3.75, .2, .1);
+    for(let q=0;q<16;q++){ K.hat(b+q*.25, q%4===2 ? .13 : q%2 ? .035 : .06, q%4===2 ? .09 : .03, .25); const L = [0,1,2,3,2,1,3,2], m = [...ch, ch[0]+12][L[q%8]]+12; K.pluck(b+q*.25, m, q%4 ? .05 : .065, S===1 ? 2600 : 2000+900*Math.sin(i*.8), {pan:q%2 ? .4 : -.4}); }
+    if(i%8===0) K.nz(b, 5000, .16, 1.6, 'highpass', .4, {rv:.4}); if(i%8===7) for(let q=0;q<4;q++) K.snare(b+3+q*.25, .14+q*.07, .1); });
+  let pr = 0; for(const [b,l,m] of [[32,1.5,69],[33.5,1.5,72],[35,1,76],[36,3,74],[39,1,71],[40,1.5,71],[41.5,1.5,74],[43,1,79],[44,3,76],[47,.5,74],[47.5,.5,72],[48,1.5,69],[49.5,1.5,72],[51,1,77],[52,1.5,76],[53.5,1.5,74],[55,1,71],[56,3.5,72],[60,1.5,67],[61.5,1.5,72],[63,1,74],
+    [64,1,76],[65,.5,74],[65.5,2,72],[67.5,.5,74],[68,1,76],[69,.5,74],[69.5,2.5,69],[72,1,72],[73,.5,74],[73.5,2,76],[75.5,.5,79],[76,3.5,74],[80,1,72],[81,.5,74],[81.5,2.25,77],[84,1,79],[85,.5,77],[85.5,2.25,74],[88,3,76],[91,1,72],[92,2,74],[94,1.75,71]]){ K.lead(b, l*.95, m, .085, pr); if(b>=64) K.lead(b, l*.95, m-12, .035, 0, {pan:-.3}); pr = m; }
+  for(const [b,m] of [[2,76],[3.5,79],[6,74],[7.5,71],[10,72],[11.5,76],[14,79],[18,77],[19.5,81],[22,79],[23.5,74],[26,76],[27.5,72],[30,69]]) K.tone('key', b, m, .1, {rv:.5, dl:.45, pan:.2}); }
+/* 노을: 느긋한 로파이. 전기 건반과 기타 */
+function bgChill(K){
+  const F9 = [29,[57,60,64,67]], D9 = [26,[53,60,64,69]], G9 = [31,[58,62,65,69]], C13 = [24,[58,62,64,69]], A7 = [33,[55,60,64,67]], Bb = [34,[57,62,65,69]], CH = [F9,D9,G9,C13, F9,A7,Bb,C13, Bb,A7,G9,F9, Bb,A7,G9,C13], sw = b => { const q = Math.round(b*4); return q%2 && Math.abs(b*4-q)<.01 ? b+.055 : b; };
+  CH.forEach(([r, ch], i) => { const b = i*4; K.ep(b, 1.5, ch, .1); K.ep(sw(b+1.75), .45, ch.slice(1), .055, {br:.8}); K.ep(b+2.5, 1.35, ch, .08, {br:.9});
+    K.soft(b, 1.4, r+12, .3); K.soft(sw(b+1.75), .5, r+12, .2); K.soft(b+2.5, .9, r+(i%2 ? 19 : 12), .25); if(i%2) K.soft(b+3.5, .45, r+24-(i%4===3 ? 2 : 0), .16);
+    K.kick(b, .5, 110, .26); K.kick(sw(b+1.75), .3, 110, .2); K.kick(b+2.5, .42, 110, .24); K.snare(b+1.02, .22, .13, .25); K.snare(b+3.02, .24, .13, .25); if(i%4===3) K.snare(sw(b+3.75), .09, .07);
+    for(let q=0;q<8;q++) K.hat(b+q*.5, q%2 ? .055 : .035, .04, .3); K.hat(sw(b+2.75), .025, .03, .3); if(i%2) K.hat(b+3.5, .05, .16, .3);
+    for(let q=0;q<9;q++){ const u = Math.random(); K.nz(b+u*3.9, 3000+u*4000, .012+Math.random()*.02, .006, 'bandpass', 2, {pan:u*2-1}); }
+    K.pad(b, 3.9, ch.slice(1), .011, 700, 900, {at:.6, rl:1.2, few:1}); });
+  const gt = (L, g) => { for(const [b,m,l] of L){ K.tone('gtr', sw(b), m, g, {len:l||1, rv:.35, dl:.16, f:4200, pan:.16}); } };
+  gt([[2,72],[2.5,74,.5],[3,77,1.5],[6.5,72],[7,69,1.5],[10.5,74],[11,77,.5],[11.5,74,1],[14,72],[14.75,69,.5],[15.25,67,1]], .26);
+  gt([[16.5,72,.5],[17,74,.5],[17.5,77,1.5],[19,74,.5],[19.5,72,1.25],[21,69,.5],[21.5,72,1],[22.75,67,1.25],[24.5,74,.5],[25,77,.5],[25.5,79,1.5],[27,77,.5],[27.5,74,1.25],[29,72,1],[30,69,.5],[30.5,67,1.5]], .3);
+  for(const [b,m,l] of [[32,77,1],[33,76,.5],[33.5,74,1.5],[35.5,72,.5],[36,76,1.5],[37.5,72,1.5],[39,69,.5],[39.5,72,.5],[40,74,1],[41,72,.5],[41.5,70,1.75],[43.5,69,.5],[44,72,2.5]]) K.tone('key', sw(b), m, .22, {len:l, rv:.5, dl:.2, f:3600, pan:-.12});
+  for(const [b,m,l] of [[48,74,1],[49,77,.5],[49.5,81,1.75],[51.5,79,.5],[52,76,1.5],[53.5,72,2],[56,74,.5],[56.5,77,.5],[57,79,1],[58,77,.5],[58.5,74,1.5],[60,72,1.25],[61.5,74,1.25],[63,76,.9]]){ K.tone('key', sw(b), m, .2, {len:l, rv:.5, dl:.2, f:3600, pan:-.12}); K.tone('gtr', sw(b), m-12, .17, {len:l, rv:.35, f:3400, pan:.22}); } }
+/* 모험: 하프와 피리로 시작해 현악과 뿔피리로 커지는 밝은 관현악 */
+function bgQuest(K){
+  const D = [38,[57,62,66]], G = [31,[59,62,67]], A = [33,[57,61,64]], Bm = [35,[59,62,66]], Em = [40,[59,64,67]], CH = [D,D,G,A, Bm,G,D,A, D,G,Bm,A, G,D,Em,A, Bm,G,D,A, G,A,D,D];
+  CH.forEach(([r, ch], i) => { const b = i*4, S = i>>3; K.pad(b, 3.95, [ch[0]-12, ...ch, ch[1]+12], [.026,.034,.042][S], [700,1000,1300][S], [1000,1400,1900][S], {at:.3, rl:1, rv:.7}); K.pad(b, 3.9, [r, r+12], .05, 320, 380, {at:.08, rl:.5, few:1, rv:.3});
+    const H = [r+12, ch[0], ch[1], ch[2], ch[0]+12, ch[2], ch[1], ch[0]]; for(let q=0;q<8;q++) K.tone('harp', b+q*.5, H[q]+(S ? 12 : 0), S ? .09 : .17, {rv:.45, pan:q%2 ? .35 : -.2});
+    if(i>3) for(let q=0;q<16;q++) if(S || q%2===0) K.stac(b+q*.25, q%4 ? ch[(q>>1)%3] : r+(r<34 ? 24 : 12), (q%4 ? .035 : .06)*(S ? 1 : .8), q%2 ? -.35 : -.15);
+    if(S){ K.timp(b, r+(r<34 ? 12 : 0), .42); K.timp(b+2.5, r+(r<34 ? 12 : 0), .24); for(const [q,g] of [[1,.13],[1.75,.05],[2,.07],[3,.14],[3.5,.06],[3.75,.07]]) K.snare(b+q, g, .11, .5); K.kick(b, .34, 90, .4); K.kick(b+2.5, .22, 90, .3); for(let q=0;q<8;q++) K.hat(b+q*.5, .02, .05, -.3); }
+    if(i%8===7) for(let q=0;q<8;q++) K.timp(b+2+q*.25, 45, .08+q*.035); if(S && i%8===0) K.nz(b, 4200, .2, 2.2, 'highpass', .4, {rv:.5}); });
+  for(const [b,l,m] of [[0,1,74],[1,.5,76],[1.5,.5,78],[2,2.5,81],[8,1,83],[9,1,81],[10,1.75,78],[12,3,76],[16,1,74],[17,1,78],[18,2,76],[20,1.5,74],[22,1.5,71],[24,3,78],[28,2.5,76]]) K.flute(b, l, m, .13, {pan:.12});
+  const A1 = [[32,1.5,69],[33.5,.5,71],[34,2,74],[36,1.5,71],[37.5,.5,74],[38,2,79],[40,1.5,78],[41.5,.5,76],[42,1,74],[43,1,71],[44,3,73],[47,1,69],[48,1.5,71],[49.5,.5,73],[50,2,74],[52,1.5,78],[53.5,.5,76],[54,2,74],[56,1,76],[57,1,79],[58,1.5,78],[59.5,.5,76],[60,3.75,76]];
+  for(const [b,l,m] of A1){ K.horn(b, l*.96, m-12, .13); K.horn(b, l*.96, m, .05, {pan:.2}); }
+  for(const [b,l,m] of [[64,2,78],[66,1,74],[67,1,78],[68,2,79],[70,1,78],[71,1,74],[72,2,78],[74,1,76],[75,1,74],[76,3,76],[79,.5,73],[79.5,.5,76],[80,1.5,79],[81.5,.5,78],[82,2,74],[84,1.5,76],[85.5,.5,78],[86,2,81],[88,3.75,78],[92,2,74],[94,1.75,69]]){ K.horn(b, l*.96, m-12, .13); K.pad(b, l*.95, [m, m+12], .034, 2200, 2600, {at:.07, rl:.3, few:1, rv:.6, pan:-.15}); K.flute(b, l, m+12, .035, {pan:.25}); }
+  for(const [b,m] of [[36,86],[44,85],[52,90],[60,88],[68,91],[76,88],[84,88],[88,90],[89,93],[90,98]]) K.tone('key', b, m, .07, {rv:.7, dl:.3, pan:.4}); }
 function bgMake(){ const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if(!O || bgBusy) return; bgBusy = 1; const trk = lbg(), nseg = LBG[trk][2]/8, BGL = LBG[trk][2]*60/LBG[trk][1], sr = 32000, L = Math.round(BGL*sr), N = L/nseg, T = sr*3, all = [new Float32Array(L), new Float32Array(L)];
   const fail = () => { bgBusy = 2; }, part = k => { try{ const c = new O(2, Math.ceil(N)+T, sr); bgScore(c, k, trk); c.oncomplete = ev => { try{ for(const h of [0,1]){ const x = ev.renderedBuffer.getChannelData(h), d = all[h]; for(let i=0, o=Math.round(k*N);i<x.length;i++) d[(o+i)%L] += x[i]; } if(trk!==lbg()){ bgBusy = 0; return; } if(k<nseg-1) setTimeout(part, 0, k+1); else { let mx = .01; for(const d of all) for(let i=0;i<L;i++) mx = Math.max(mx, Math.abs(d[i])); const b = AC.createBuffer(2, L, sr); for(const h of [0,1]){ const d = b.getChannelData(h); for(let i=0;i<L;i++) d[i] = Math.tanh(all[h][i]/mx*1.6)*.92; } bgBuf = b; bgTrk = trk; bgBusy = 0; } }catch(e){ fail(); } }; const p = c.startRendering(); if(p && p.catch) p.catch(fail); }catch(e){ fail(); } }; part(0); }
 function bgStep(){ const run = AC && AC.state==='running' && !document.hidden, on = run && !P.mute && P.bgm!==0 && (state==='home' || state==='room'); if(BG && BG.ac!==AC) BG = null; const rdy = bgBuf && bgTrk===lbg();
@@ -4606,14 +4623,14 @@ async function makeCard(){ const r = result, T = tierOf(P.rp), W = 1080, H = 108
   const bg = g.createLinearGradient(0, 0, W, H), hot = r.rank===1; bg.addColorStop(0, hot ? '#4a2410' : '#17222c'); bg.addColorStop(1, '#0d1318'); g.fillStyle = bg; g.fillRect(0, 0, W, H); const sh = shots.length ? await load1(shots[shots.length-1]) : null, ic = await load1(tierIcon(T.i, T.d));
   if(sh){ const k = Math.max(W/sh.width, 620/sh.height), w = sh.width*k, h = sh.height*k; g.save(); g.beginPath(); g.rect(0, 0, W, 620); g.clip(); g.drawImage(sh, (W-w)/2, (620-h)/2, w, h); g.restore(); const s = g.createLinearGradient(0, 120, 0, 620); s.addColorStop(0, 'rgba(13,19,24,.15)'); s.addColorStop(1, 'rgba(13,19,24,1)'); g.fillStyle = s; g.fillRect(0, 0, W, 622); }
   else { g.strokeStyle = 'rgba(255,122,26,.35)'; g.lineWidth = 5; for(const q of [180, 290, 410]){ g.beginPath(); g.arc(W/2, 330, q, 0, TAU); g.stroke(); } }
-  g.textAlign = 'left'; g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 16; F(54); g.fillStyle = '#fff'; g.fillText('시대의', 60, 104); const w0 = g.measureText('시대의 ').width; g.fillStyle = '#ff7a1a'; g.fillText('결투', 60+w0, 104); F(30, 1); g.textAlign = 'right'; g.fillStyle = '#dfe6ea'; g.fillText(modeName()+' · '+MAPS[G.bi|0], W-60, 98);
+  g.textAlign = 'left'; g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 16; F(54); g.fillStyle = '#fff'; g.fillText('CLASH OF', 60, 104); const w0 = g.measureText('CLASH OF ').width; g.fillStyle = '#ff7a1a'; g.fillText('ERAS', 60+w0, 104); F(30, 1); g.textAlign = 'right'; g.fillStyle = '#dfe6ea'; g.fillText(modeName()+' · '+MAPS[G.bi|0], W-60, 98);
   g.textAlign = 'center'; const t = resTitle(); let fs = 230; F(fs); while(g.measureText(t).width>W-120){ fs -= 10; F(fs); } g.fillStyle = hot ? '#ffd35a' : '#fff'; g.fillText(t, W/2, 600); F(46, 1); g.fillStyle = '#ffb27a'; g.fillText(P.name, W/2, 372); g.shadowBlur = 0;
   const B = [[r.kills+'', G.zb ? '좀비 처치' : '처치'], [Math.floor(r.t/60)+':'+String(Math.floor(r.t%60)).padStart(2, '0'), '시간'], [T.name, '티어']]; B.forEach(([a, b], i) => { const x = 60+i*325; boxy(g, x, 665, 310, 210, 20, 'rgba(255,255,255,.07)', 'rgba(255,255,255,.16)', 2); g.textAlign = 'center'; if(i===2 && ic){ g.drawImage(ic, x+105, 676, 100, 100); let q = 44; F(q); while(g.measureText(a).width>280){ q -= 3; F(q); } g.fillStyle = '#fff'; g.fillText(a, x+155, 818); } else { F(88); g.fillStyle = '#fff'; g.fillText(a, x+155, 785); } F(28, 1); g.fillStyle = '#9fb0ba'; g.fillText(b, x+155, 855); });
   g.textAlign = 'center'; F(36, 1); g.fillStyle = '#fff'; g.fillText('같이 한 판 하실래요?', W/2, 958); F(30, 1); g.fillStyle = '#ff9a4a'; g.fillText(LINK.replace('https://', '').replace(/\/$/, ''), W/2, 1012); return c; }
 const modeName = () => G.wr ? '주간 특별전 · '+wkOf().n : G.gg ? '무기 랜덤전' : G.av ? '모험' : G.tw ? '무한의 탑' : G.bc ? '보스 협동전 '+bcLv()+'단계' : G.zb ? '좀비 생존' : G.cq ? '거점 점령전' : G.fast ? '빠른 판' : '서바이벌';
 async function cardShow(){ const box = $('card'), r = result; if(!box || box.dataset.on) return; box.dataset.on = 1; box.innerHTML = '<p class="note">카드를 만드는 중입니다…</p>'; const c = await makeCard(), blob = await new Promise(k => c.toBlob(k, 'image/png')); if(result!==r || !$('card')) return; const file = new File([blob], 'clash-of-eras.png', {type:'image/png'}), can = !!(navigator.canShare && navigator.canShare({files:[file]})); if(CARD) URL.revokeObjectURL(CARD.url); CARD = {file, url:URL.createObjectURL(blob)};
   $('card').innerHTML = `<img src="${CARD.url}" alt="결과 카드: ${esc(resTitle())}, ${r.kills}처치"><div class="row2">${can ? '<button type="button" id="cardSend">보내기</button>' : ''}<a class="sub" id="cardSave" href="${CARD.url}" download="clash-of-eras.png">그림 저장</a><button type="button" class="sub" id="cardLink">링크 복사</button></div><p class="note">${can ? '보내기를 누르면 카카오톡 같은 앱을 고를 수 있습니다.' : '그림을 저장한 뒤 메신저에 붙이면 됩니다.'} 저장이 안 되면 그림을 길게 누르세요.</p>`; }
-function cardSend(){ if(CARD) navigator.share({files:[CARD.file], text:'시대의 결투 '+resTitle()+' '+result.kills+'처치! 같이 해요 '+LINK}).catch(()=>{}); }
+function cardSend(){ if(CARD) navigator.share({files:[CARD.file], text:'Clash of Eras '+resTitle()+' '+result.kills+'처치! 같이 해요 '+LINK}).catch(()=>{}); }
 function cardLink(b){ const ok = () => b.textContent = '복사했습니다', no = () => { b.outerHTML = '<input readonly value="'+LINK+'" onfocus="this.select()">'; }; try{ navigator.clipboard.writeText(LINK).then(ok, no); }catch(e){ no(); } }
 let homeTab = 'play';
 /* 대기실에서 항목을 바꿔도 쓰던 채팅은 남긴다 */
@@ -4711,7 +4728,7 @@ function veil(){ tipHide();  lobShow();
   if(state==='over' && specOn){ const sv = specEnt(); v.innerHTML = `<b>관전 중: ${sv ? esc(sv.name) : '-'}</b><button type="button" id="specNext">다음 사람</button><button type="button" class="sub" id="specEnd">결과 화면</button>`; return; }
   if(state==='home'){
     if(isWk(P.ts)) P.ts = wkNow(); const ts = P.ts||1, k = kind(ts), tab = homeTab;
-    v.innerHTML = `<div class="hd"><h2 class="logo">시대의 <em>결투</em><small>CLASH OF ERAS</small></h2><button type="button" class="rankchip" data-tab="mis" aria-label="내 티어 ${T.name}"><img alt="" src="${tierIcon(T.i, T.d)}"><span>${T.name}<small>${P.rp}점</small></span></button></div>
+    v.innerHTML = `<div class="hd"><h2 class="logo">CLASH OF <em>ERAS</em></h2><button type="button" class="rankchip" data-tab="mis" aria-label="내 티어 ${T.name}"><img alt="" src="${tierIcon(T.i, T.d)}"><span>${T.name}<small>${P.rp}점</small></span></button></div>
       <div class="tabs">${[['play','플레이'],['mis','임무'],['fr','친구'],['shop','장비'],['help','도움말']].map(([t,n]) => `<button type="button" data-tab="${t}" class="${tab===t || tab==='dex' && t==='mis' ?'on':''}">${n}${t==='mis' && attInfo().can ? '<i class="new" title="받을 출석 보상이 있습니다"></i>' : ''}</button>`).join('')}</div>` + (tab==='play' ? `
       ${runCard()}
       ${cards(ts)}
