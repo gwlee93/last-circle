@@ -2304,7 +2304,7 @@ function fxStep(dt){ tipStep(dt); xtraFx(dt); for(const e of G.ents) if(e.bg>0 &
 /* ---------- 쉬운 조작: 늘 보이는 스틱과 발사 버튼, 자동 발사, 스페이스 간편 사격 ---------- */
 const kOf = ev => { const c = ev.code||''; if(!/^[\x20-\x7e]$/.test(ev.key||'')){ let m = /^Key([A-Z])$/.exec(c); if(m) return m[1].toLowerCase(); m = /^Digit(\d)$/.exec(c); if(m) return m[1]; } return ev.key && ev.key.length===1 ? ev.key.toLowerCase() : ev.key; };   /* 한글 입력 상태에서도 자판 위치로 알아듣는다 */
 const mAim = () => inp.mouse && (inp.fire || performance.now()-(inp.mAt||0)<6000);   /* 마우스를 한동안 안 쓰면 키보드만으로 하는 것으로 본다 */
-if(P.af==null) P.af = (P.games||0)<15 ? 1 : 0;   /* 새로 시작한 사람은 켜 두고, 익숙한 사람은 하던 대로 */
+const afOn = () => P.afU ? !!P.af : !P.games;   /* 직접 고른 적이 없으면 첫판에만 켜 준다 */
 const KE = matchMedia('(pointer:coarse)').matches ? '' : 'E · '; let TCHON = matchMedia('(pointer:coarse)').matches;
 /* 버튼 자리: [왼쪽 스틱 x,y, 발사 x,y] */
 function ctlPos(){ const up = ch>cw; return up ? [82, ch-238, cw-76, ch-250] : [104, ch-138, cw-150, ch-136]; }
@@ -2312,7 +2312,7 @@ function onFireBtn(x, y){ const q = ctlPos(); return TCHON && Math.hypot(x-q[2],
 /* 눈에 보이는 적인가: 나무 아래와 연막 속은 버튼이 대신 찾아 주지 않는다 */
 function eyeOk(x, y){ if(smoked(me.x, me.y, x, y)) return false; const d2 = (x-me.x)**2+(y-me.y)**2; if(d2>110*110) for(const t of G.trees) if(Math.abs(t.x-x)<t.r && Math.abs(t.y-y)<t.r && (t.x-x)**2+(t.y-y)**2<(t.r*.8)**2 && (me.x-t.x)**2+(me.y-t.y)**2>t.r*t.r) return false; return true; }
 /* 자동 발사: 쏠 수 있는 거리에 적이 보이고 조금 지나면 스스로 쏜다. 전설 무기는 아껴야 하므로 뺀다 */
-function autoFire(){ const w = me.w[me.cur], W = w && WPN[w.k], now = performance.now(); if(!P.af || !TCHON || !W || W.leg || W.ex || me.veh || me.down || me.air || !me.alive || me.heal>0 || me.rl>0 || sticks.R || (G.tut && G.tut.s!==5) || !(w.ammo>0 || W.melee)){ inp.afT = 0; return null; }
+function autoFire(){ const w = me.w[me.cur], W = w && WPN[w.k], now = performance.now(); if(!afOn() || !TCHON || !W || W.leg || W.ex || me.veh || me.down || me.air || !me.alive || me.heal>0 || me.rl>0 || sticks.R || (G.tut && G.tut.s!==5) || !(w.ammo>0 || W.melee)){ inp.afT = 0; return null; }
   if(now-(inp.afC||0)>90 || !inp.afT){ inp.afC = now; const q = {}; const a = tapAim(q, W.melee ? W.range+16 : W.range*.82); if(!q.hit){ inp.afT = 0; return null; } inp.afA = a; if(!inp.afT) inp.afT = now; } return now-inp.afT>260 ? inp.afA : null; }
 function drawCtl(){ if(state!=='play' || !me.alive || mapOpen || RP || result) return;
   const q = ctlPos(), on = me.air!==2, tx = (t, x, y, s) => { cx.font = "700 "+s+"px 'Noto Sans KR',sans-serif"; cx.textAlign = 'center'; cx.lineWidth = 3; cx.strokeStyle = 'rgba(0,0,0,.6)'; cx.fillStyle = '#fff'; cx.strokeText(t, x, y); cx.fillText(t, x, y); };
@@ -2326,7 +2326,7 @@ function drawCtl(){ if(state!=='play' || !me.alive || mapOpen || RP || result) r
   } else if(!TCHON && !me.air && !G.tut && P.games<4){ if(!G.kh) G.kh = G.t; const t = G.t-G.kh; if(t<40){ cx.globalAlpha = Math.min(1, (40-t)/3); const L = [['W A S D · 방향키', '이동'], ['마우스', '조준'], ['왼쪽 클릭', '발사'], ['스페이스', '가까운 적에게 자동 조준 발사']]; cx.font = "700 14px 'Noto Sans KR',sans-serif"; const W0 = L.map(r => [cx.measureText(r[0]).width+16, cx.measureText(r[1]).width+22]), w = W0.reduce((s, r) => s+r[0]+r[1], 0)+8; let x = cw/2-w/2; const y = ch-Math.min(200, ch*.3); if(w<cw-20){ cx.fillStyle = 'rgba(12,18,26,.78)'; cx.beginPath(); cx.roundRect(x-6, y-20, w+8, 40, 10); cx.fill(); cx.textAlign = 'left'; cx.textBaseline = 'middle'; L.forEach((r, i) => { cx.fillStyle = '#ffcf5a'; cx.beginPath(); cx.roundRect(x+2, y-12, W0[i][0]-4, 24, 6); cx.fill(); cx.fillStyle = '#1a2028'; cx.fillText(r[0], x+8, y+1); x += W0[i][0]; cx.fillStyle = '#fff'; cx.fillText(r[1], x+6, y+1); x += W0[i][1]; }); } } }
   { const s = sticks.R; if(TCHON && s && !inp.hold && Math.hypot(s.dx, s.dy)>.3){ const a = Math.atan2(s.dy, s.dx), c = Math.cos(a), n = Math.sin(a), x = s.x, y = s.y; cx.globalAlpha = .95; cx.fillStyle = '#ff9a3c'; cx.beginPath(); cx.moveTo(x+c*70, y+n*70); cx.lineTo(x+c*52-n*14, y+n*52+c*14); cx.lineTo(x+c*52+n*14, y+n*52-c*14); cx.fill(); cx.strokeStyle = '#ff9a3c'; cx.lineWidth = 3; cx.beginPath(); cx.arc(x, y, 46, 0, TAU); cx.stroke(); } }
   cx.textAlign = al; cx.restore(); }
-const afRow = () => TCHON ? `<div class="modes"><span>자동 발사</span><button type="button" id="afBtn" class="${P.af ? 'on' : ''}">${P.af ? '켬' : '끔'}</button></div>` : '';
+const afRow = () => TCHON ? `<div class="modes"><span>자동 조준 발사</span><button type="button" id="afBtn" class="${afOn() ? 'on' : ''}">${afOn() ? '켬' : '끔'}</button></div>` : '';
 /* 폰: 오른쪽을 끌지 않고 톡 누르면 한 번, 누르고 있으면 계속 쏜다. 끌면 그때부터 손가락 쪽을 겨눈다 */
 function tapFire(){ const s = sticks.R, now = performance.now(); if(s){ inp.tapU = 0; const m = Math.hypot(inp.ax||0, inp.ay||0); if(m>.45){ s.tf = 0; return false; } if(!s.tf && (s.btn || s.mx<.16 && now-s.t>130)) s.tf = 1; return !!s.tf; }
   if(!(inp.tapU>now)) return false; if(!inp.tapA && !(me.cd>0)) inp.tapA = now; return !inp.tapA || now-inp.tapA<120; }
@@ -5035,6 +5035,7 @@ function veil(){ tipHide();  lobShow();
       ${shots.length ? '<div class="row2">'+shots.map(u=>'<img src="'+u+'" alt="처치 장면" style="width:140px;border-radius:6px;border:1px solid var(--line)">').join('')+'</div><p class="note">이번 판 처치 장면</p>' : ''}
       <p style="color:#ffcf5a;font-weight:700">코인 +${r.coins||0}${(r.got||[]).map(g=>'<br>'+g).join('')}</p>
       <p class="note">${up ? W.name+'에서 '+T.name+'(으)로 승급했습니다.' : dn ? W.name+'에서 '+T.name+'(으)로 내려갔습니다. '+(T.i>3 ? '지금 티어에서는 5위 안에 드는 것이 가장 중요합니다.' : '10위 안에 들면 점수를 거의 지킬 수 있습니다.') : G.gg ? '처치하면 체력 30을 회복하고 무기가 바뀝니다. 먼저 '+GGWIN+'명을 처치하면 이깁니다.' : G.tw ? twNote() : G.bc ? '붉은 예고 표시를 먼저 피하고 쏘세요. 기절한 동료 곁에 4초 서 있으면 일으킬 수 있습니다.' : G.zb ? '막아 낸 습격이 많을수록 점수와 코인이 늡니다. 쓰러진 동료 곁에 4초 서 있으면 일으킬 수 있습니다.' : r.rank===1 ? '순위 점수 '+(G.fast ? 40 : 60)+'에 처치마다 8점.' : r.rank>(G.fast ? 5 : 10) ? '10위 밖은 점수가 깎입니다. 처음엔 싸움을 피해 총부터 주우세요.' : '5위 안에 들면 점수가 크게 오릅니다. 처치마다 8점이 더 붙습니다.'}${multi && NET.mode==='host' && G && !G.done ? ' 아직 다른 사람이 싸우고 있습니다. 방장이 나가면 판이 끝납니다.' : ''}</p>
+      ${TCHON && P.games===1 && !P.afU ? '<p class="note">첫판이라 가까운 적을 자동으로 겨눠 쏴 드렸습니다. 다음 판부터는 꺼집니다. 계속 쓰시려면 켜 주세요.</p>' : ''}${TCHON && P.games===1 ? afRow() : ''}
       ${multi && G && !G.done ? '<button type="button" class="sub" id="specBtn">관전하기</button>' : ''}
       ${multi ? '<div class="row2"><button type="button" id="toRoom"'+(NET.goRm ? ' disabled' : '')+'>'+(NET.goRm ? '판이 끝나면 방으로 돌아갑니다…' : '방으로 돌아가기')+'</button><button type="button" class="sub" id="leaveRoom">'+(NET.mode==='host' && G && !G.done ? '판을 끝내고 나가기' : '방 나가기')+'</button></div>' : '<div class="row2"><button type="button" data-go="start">'+(G.tw ? twNext() : '한 판 더')+'</button><button type="button" class="sub" id="leaveRoom">'+(G.tw ? twBack() : '처음 화면')+'</button></div>'}`;
     cerShow();
@@ -5122,7 +5123,7 @@ document.addEventListener('click', ev=>{
   else if(b.id==='callBtn') act('call');
   else if(b.id==='hornBtn') act('horn');
   else if(b.id==='voiceBtn'){ VC.open = VC.open ? 0 : 1; VC.openT = performance.now(); }
-  else if(b.id==='afBtn'){ P.af = P.af ? 0 : 1; saveP(); if(state==='play') pauseSet(true); else veilKeep(); } else if(b.id==='envBtn'){ P.env = P.env===0 ? 1 : 0; saveP(); veilKeep(); }
+  else if(b.id==='afBtn'){ P.af = afOn() ? 0 : 1; P.afU = 1; saveP(); if(state==='play') pauseSet(true); else veilKeep(); } else if(b.id==='envBtn'){ P.env = P.env===0 ? 1 : 0; saveP(); veilKeep(); }
   else if(b.dataset.lbg){ P.lbv = 2; P.lbg = +b.dataset.lbg; P.bgm = 1; saveP(); bgStep(); veilKeep(); }
   else if(b.id==='bgmBtn'){ P.bgm = P.bgm===0 ? 1 : 0; saveP(); bgStep(); veilKeep(); }
   else if(b.id==='voHear'){ voiceHear(); if(state==='room') veilKeep(); } else if(b.id==='voMic') voiceMic();
