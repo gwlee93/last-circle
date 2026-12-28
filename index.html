@@ -409,8 +409,8 @@ const MAPV = [null, {a:['snowmo','dogsled','icebike'], b:['snowcat','sleigh','ic
   for(const k in E){ const [b, ab, N, C, T] = E[k]; N.forEach((name, i) => { const q = VEH[b+['','O','F'][i]], id = k+['','O','F'][i]; VEH[id] = Object.assign({}, q, {xa:k, m0:k, el:1, ab, name, hp:[1350,1220,1300][i], r:72, spd:Math.round(q.spd*1.25), cd:q.cd*.78, cdmg:q.cdmg+6, c:C[i], t:T[i], nofuel:1}); if(i) ERAV[i][k] = id; }); }
   const B = {bsea:['warsh','해룡함',250,6,'#0f3d5e','#8ff0ff'], bsky:['airsh','주작함',330,0,'#a8161c','#ffd35a'], bspc:['star','성룡함',340,5,'#3a2378','#ffe9a0']}; for(const k in B){ const [b, name, spd, l, c, t] = B[k]; VEH[k] = Object.assign({}, VEH[b], {xa:k, m0:k, el:2, ab:'strk', bl:l, name, hp:1800, r:78, spd, cd:1.25, cdmg:122, c, t, nofuel:1}); } }
 /* 탈것 크기 맞추기: 사람과 화면에 견주어 너무 큰 것을 줄인다. 그림(vs)과 판정(r)을 함께 줄여 보이는 대로 맞는다 */
-{ const F = {heli:.85, gship:.85, ufo:.87, gunsh:.87, bombr:.87, miner:.87, hovc:.88, balloon:.88, tank:.9, otank:.9, htank:.9, mech:.9, sub:.9, pboat:.9, fight:.9, sfig:.9, wagon:.9, sleigh:.9, camcart:.9, oxcart:.9, ironcart:.9, ambO:.9, towO:.9, cata:.9};
-  for(const k in VEH){ const V = VEH[k], f = V.rail || V.fixed || V.two ? 0 : V.el===2 ? .74 : V.el===1 ? .76 : V.r>59 ? .78 : F[k] || F[k.replace(/[OF]$/, '')]; if(f){ const n = Math.round(V.r*f); V.vs = n/V.r; V.r = n; } } }
+{ const F = {heli:.85, gship:.85, ufo:.87, gunsh:.87, bombr:.87, miner:.87, hovc:.88, balloon:.88, tank:.9, otank:.9, htank:.9, mech:.9, sub:.9, pboat:.9, fight:.9, sfig:.9, wagon:.76, sleigh:.76, camcart:.76, oxcart:.76, ironcart:.76, ambO:.78, towO:.71, cata:.76};
+  for(const k in VEH){ const V = VEH[k], f = V.rail || V.fixed || V.two ? 0 : k==='bsea' ? .666 : V.el===2 ? .74 : V.el===1 ? .76 : V.r>59 ? .78 : F[k] || F[k.replace(/[OF]$/, '')]; if(f){ const n = Math.round(V.r*f); V.vs = n/V.r; V.r = n; } } }
 /* 맵 무기: 총 하나와 근접 무기 하나, 시대마다 다른 모습. mb가 현대의 이름이고 뒤에 1, 2가 붙으면 과거와 미래다 */
 const MAPW = [null, {g:'snowr', m:'icepick'}, {g:'desc', m:'scim'}, {g:'xbow', m:'axe'}, {g:'slag', m:'hammer'}, {g:'xbow', m:'axe'}, {g:'xbow', m:'axe'}, {g:'slag', m:'hammer'}];
 { const D = {
