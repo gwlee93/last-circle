@@ -8,6 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
+/* 그림을 꾹 눌러도 브라우저의 이미지 메뉴가 뜨지 않게 한다. 저장하는 결과 카드만 예외 */
+img{-webkit-user-drag:none;-webkit-touch-callout:none} @media (pointer:coarse){img{pointer-events:none} #card img{pointer-events:auto}}
 /* 단일 테마: 화면 전체가 섬. 글자는 네 귀퉁이의 어두운 판에만 얹고, 주황 하나로 내 것과 중요한 것을 표시한다. */
 :root{
   color-scheme: dark;
@@ -2158,6 +2160,8 @@ function holdStep(){
   if(inp.fire){ inp.arm = 1; inp.ta = A; } else if(inp.arm){ inp.arm = 0; if(sticks.R) return;   /* 손가락을 가운데로 되돌리면 던지지 않는다 */
     const q = inp.ta || A; me.I.a = q[0]; act(inp.hold, Math.round(q[1])*1000+Math.round((q[0]+TAU)%TAU*100)); dropHold(); }
 }
+addEventListener('contextmenu', ev => { const t = ev.target; if(!(t.closest && t.closest('input,textarea,#card'))) ev.preventDefault(); });
+addEventListener('dragstart', ev => { if(ev.target.tagName==='IMG' && !ev.target.closest('#card')) ev.preventDefault(); });
 /* 핑: 버튼을 누르면 켜지고, 화면이나 큰 지도에서 누른 자리에 찍힌다 */
 function pingArm(){ if(!me || !me.alive) return; if(inp.png){ inp.png = 0; hudKey = ''; return; } if(me.pg===0){ act('ping', 0); return; } inp.png = 1; hudKey = ''; big('핑을 찍을 곳을 누릅니다'); }
 function pingAt(x, y){ let wx, wy; if(mapOpen || me.air===2){ const S = Math.min(cw-28, ch-150), g = S/WORLD; wx = (x-(cw-S)/2)/g; wy = (y-66)/g; if(wx<0 || wy<0 || wx>WORLD || wy>WORLD) return; } else { const z = G.zm||zoom; wx = me.x+(x-cw/2)/z; wy = me.y+(y-ch/2)/z; }
