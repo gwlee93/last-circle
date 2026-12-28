@@ -1265,13 +1265,13 @@ function seatsOf(V){ if(V.sts) return V.sts; if(V.rail){ const L = V.cap ? [[.56
 /* 타고 있는 쪽의 대표: 운전자, 없으면 남은 사람. 운전석이 비어도(nd) 빈 차가 아니다 */
 function crew(v){ return v.drv>=0 ? G.ents[v.drv] : v.nd || VEH[v.k].rail || NET.mode==='client' ? G.ents.find(o => o.alive && o.veh===v.id+1) || null : null; }
 const crewAl = (by, v) => { const c = by && crew(v); return !!c && ally(by, c); };
-const shellV = V => !V.fixed && (V.gun==='cannon' || V.gun==='rock');
+const shellV = V => !V.fixed && !!V.gun;
 function drvGun(e, v){ if(!v || v.drv!==e.id || e.seat || !shellV(VEH[v.k])) return false; if(v.gn<0) return true; const o = G.ents[v.gn]; return !!o && !e.bot && (e.I.fire || v.dfT>G.t); }
 const drvCan = e => { const v = e.veh ? G.veh[e.veh-1] : null, o = v && v.gn>=0 ? G.ents[v.gn] : null; return !!v && !e.seat && shellV(VEH[v.k]) && (!o || !e.bot); };
 const drvOnly = e => { const v = e.veh ? G.veh[e.veh-1] : null; return !!v && !e.seat && !VEH[v.k].fixed && !VEH[v.k].twin && !drvCan(e); };
 function canBoard(e, v){ const V = VEH[v.k]; if(v.dead || !V.cap && !V.fixed || V.burn && v.fuel<12) return false; const c = crew(v); if(!c) return true; if(V.fixed && !e.bot && c.bot && ally(c, e)) return true; return G.ts>1 && ally(c, e) && riders(v).length < seatsOf(V).length; }
 function sitAt(e, v, i){ const q = seatsOf(VEH[v.k])[i]; if(v.drv===e.id) v.drv = -1; if(v.gn===e.id) v.gn = -1; e.sl = i; e.seat = q.s; if(q.s===0) v.drv = e.id; else if(q.s===1) v.gn = e.id; if(q.s!==2) e.heal = 0; e.rl = 0; v.nd = v.drv<0 ? 1 : 0; }
-const sitWhy = e => e.veh && VEH[G.veh[e.veh-1].k].twin ? ': 조준해서 두 발을 함께 쏩니다. 연료가 빨리 닳습니다' : e.seat===2 ? ': 내 총을 쏠 수 있습니다' : e.seat===3 ? ': 기관총을 쏩니다' : e.seat===1 ? (shellV(VEH[G.veh[e.veh-1].k]) ? ': 운전자가 쏘지 않을 때 포를 쏩니다' : ': 포탑을 맡습니다') : drvCan(e) ? ': 운전하면서 포를 쏩니다' : ': 운전만 합니다';
+const sitWhy = e => e.veh && VEH[G.veh[e.veh-1].k].twin ? ': 조준해서 두 발을 함께 쏩니다. 연료가 빨리 닳습니다' : e.seat===2 ? ': 내 총을 쏠 수 있습니다' : e.seat===3 ? ': 기관총을 쏩니다' : e.seat===1 ? (VEH[G.veh[e.veh-1].k].gun!=='mg' ? ': 운전자가 쏘지 않을 때 포를 쏩니다' : ': 기관총을 쏩니다') : drvCan(e) ? (VEH[G.veh[e.veh-1].k].gun==='mg' ? ': 운전하면서 기관총을 쏩니다' : ': 운전하면서 포를 쏩니다') : ': 운전만 합니다';
 function boardVeh(e, v){ const V = VEH[v.k], S = seatsOf(V); if(V.fixed && v.drv>=0){ const o = G.ents[v.drv]; exitVeh(o); if(o.bot){ o.bot.fxN = G.t+40; o.bot.vgo = null; } } const on = riders(v).filter(o=>o!==e); let i = S.findIndex((q, j) => !on.some(o => (o.sl|0)===j)); if(i<0) i = S.length-1; e.veh = v.id+1; sitAt(e, v, i); e.stT = G.t+.4; e.pick = null; e.x = v.x; e.y = v.y; }
 /* 자리 바꾸기. i가 없으면 다음 빈자리. 같은 편 봇이 앉은 자리는 서로 바꾼다 */
 function seatMove(e, i){ const v = e.veh ? G.veh[e.veh-1] : null; if(!v || v.dead) return; const V = VEH[v.k], S = seatsOf(V), me0 = e.sl|0, at = j => riders(v).find(o => o!==e && (o.sl|0)===j); if(S.length<2 || e.stT>G.t && e.stT<G.t+2) return;
@@ -1406,7 +1406,7 @@ function drive(e, dt){
 /* 차체 기관총: 포수와 따로 쏜다. 탄약은 차에 실린 것 */
 function subNo(e){ if(e.I.fire && !e.bot && !(e.sbN>G.t && e.sbN<G.t+4)){ e.sbN = G.t+3; tell(e, 'big:물속에서는 쏠 수 없습니다. 떠오른 뒤에 쏘세요'); } }
 function hullGun(e, v){ if(sunk(v)){ subNo(e); return; } if(!e.I.fire || e.cd>0 || v.dead) return; const V = VEH[v.k], a = e.I.a+(R()-.5)*.1, c = Math.cos(e.I.a), n = Math.sin(e.I.a), R0 = V.r+14; e.cd = .11; e.muz = .05; G.bul.push({x:v.x+c*R0, y:v.y+n*R0, vx:Math.cos(a)*900, vy:Math.sin(a)*900, life:.66, dmg:12*(e.bot ? .5 : 1), o:e.id, vo:v.id, fx:40}); sfx('shot:vmg', v.x, v.y, e); }
-function seatStep(e, dt){ const v = G.veh[e.veh-1]; e.x = v.x; e.y = v.y; e.wet = false; if(e.seat!==2) e.a = e.I.a; if(e.seat===1){ const d = v.drv>=0 ? G.ents[v.drv] : null; if(!(d && drvGun(d, v))) vGun(e, v, dt); } else if(e.seat===3) hullGun(e, v); }
+function seatStep(e, dt){ const v = G.veh[e.veh-1]; e.x = v.x; e.y = v.y; e.wet = false; if(e.seat!==2) e.a = e.I.a; if(e.seat===1){ const d = v.drv>=0 ? G.ents[v.drv] : null; if(!(d && drvGun(d, v))) vGun(e, v, dt); else if(VEH[v.k].gun==='mg') hullGun(e, v); } else if(e.seat===3) hullGun(e, v); }
 /* 제트팩: 양쪽 어깨의 포에서 두 발이 함께 나간다 */
 function twinShot(e, v, V){ const a = e.I.a, c = Math.cos(a), n = Math.sin(a), bm = e.bot ? .5 : 1; v.cd = V.cd; for(const m of [-1,1]) G.bul.push({x:v.x+c*30-n*17*m, y:v.y+n*30+c*17*m, vx:c*760, vy:n*760, life:.78, dmg:V.cdmg*bm, o:e.id, vo:v.id, big:2, ex:1}); sfx('shot:cannon', v.x, v.y, e); }
 /* 투석: 조준한 쪽에 보이는 적이 있으면 그 자리로, 없으면 적당히 멀리 던진다. 건물도 넘긴다 */
@@ -5036,7 +5036,7 @@ const TIPS = [
   ['nade2', () => inp.hold && inp.hold!=='mine' && !TCHON, () => TCHON ? '화면에서 누른 자리로 던집니다. 점선 안까지 닿고, 건물도 넘길 수 있습니다.' : '클릭한 자리로 던집니다. 점선 안까지 닿고, 건물도 넘길 수 있습니다.'],
   ['dfar', () => G.dfw>0, () => G.dfw>1 ? '저격총과 지정사수 소총은 가까우면 피해가 줄어듭니다. 거리를 벌리면 노란 숫자로 더 세게 들어갑니다.' : '이 총에는 너무 먼 거리라 피해가 줄었습니다. 알맞은 거리에서 맞히면 노란 숫자가 나옵니다.'],
   ['seat', () => drvOnly(me) && VEH[G.veh[me.veh-1].k].cap>1, () => '이 차의 운전자는 운전만 합니다. 총을 쏘려면 자리 버튼'+(TCHON ? '을' : '이나 J 키를')+' 눌러 다른 자리로 옮기세요.'],
-  ['v_dgun', () => me.veh && drvCan(me), () => '운전하면서 포도 쏠 수 있습니다. '+(TCHON ? '오른쪽 버튼을 끌어 겨누면' : '마우스로 겨누고 클릭하면')+' 나갑니다. 조수석에 탄 동료는 기관총을 쏩니다.'],
+  ['v_dgun', () => me.veh && drvCan(me), () => '운전하면서 '+(VEH[G.veh[me.veh-1].k].gun==='mg' ? '기관총도' : '포도')+' 쏠 수 있습니다. '+(TCHON ? '오른쪽 버튼을 끌어 겨누면' : '마우스로 겨누고 클릭하면')+' 나갑니다.'+(VEH[G.veh[me.veh-1].k].gun==='rock' ? '' : ' 두 번째로 탄 동료도 기관총을 쏩니다.')],
   ['v_amb', () => me.veh && VEH[G.veh[me.veh-1].k].ab==='amb', '구급차 환자석에 타면 체력이 천천히 찹니다. 쓰러진 동료 가까이 가면 태워서 달리면서 살릴 수 있습니다.'],
   ['v_sub', () => me.veh && VEH[G.veh[me.veh-1].k].ab==='dive', '잠수하면 10초 동안 총에 맞지 않지만 쏠 수도 없습니다. 수류탄에 맞으면 떠오릅니다.'],
   ['v_ramp', () => me.veh && !VEH[G.veh[me.veh-1].k].fly && (G.ramps||[]).some(q => Math.hypot(q.x-me.x, q.y-me.y)<420), '점프대를 빠르게 밟으면 강과 철길, 벽을 뛰어넘습니다.'],
