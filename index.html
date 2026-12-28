@@ -2581,6 +2581,9 @@ function fxStep(dt){ trnFx(dt); sumStep(); tipStep(dt); xtraFx(dt); for(const e 
   G.shake = Math.max(0, G.shake-dt*30); G.flash = Math.max(0, G.flash-dt);
 }
 /* ---------- 쉬운 조작: 늘 보이는 스틱과 발사 버튼, 자동 발사, 스페이스 간편 사격 ---------- */
+/* 총구 방향: 쏘지 않을 때도 짧은 점선과 화살촉이 늘 보이고, 겨누는 동안에는 사거리 쪽으로 길어진다 */
+function aimLine(){ const v = me.veh ? G.veh[me.veh-1] : null, W = WPN[(me.w[me.cur]||{k:'fist'}).k], own = !v || me.seat===2, on = me.I.fire || Math.hypot(inp.ax||0, inp.ay||0)>.15 || mAim(), a = own && !v ? me.a : me.I.a, r0 = v ? VEH[v.k].r+22 : 42, R1 = own ? W.range*.6 : 430, mel = own && W.melee, L = mel ? r0+26 : Math.max(r0+50, on ? R1 : Math.min(R1, r0+120)); if(v && sunk(v)) return;
+  cx.save(); cx.translate(me.x, me.y); cx.rotate(a); cx.lineCap = 'round'; const al = on ? .62 : .5; if(!mel) for(const [c, w] of [['rgba(0,0,0,'+al*.55+')', 4.5], ['rgba(255,255,255,'+al+')', 2]]){ cx.strokeStyle = c; cx.lineWidth = w; cx.setLineDash([7, 9]); cx.beginPath(); cx.moveTo(r0, 0); cx.lineTo(L-12, 0); cx.stroke(); } cx.setLineDash([]); cx.globalAlpha = on ? .95 : .8; poly(cx, [[L+7,0],[L-7,-7],[L-3,0],[L-7,7]], '#ffd35a', 'rgba(20,14,4,.8)', 1.5); cx.restore(); }
 const kOf = ev => { const c = ev.code||''; if(!/^[\x20-\x7e]$/.test(ev.key||'')){ let m = /^Key([A-Z])$/.exec(c); if(m) return m[1].toLowerCase(); m = /^Digit(\d)$/.exec(c); if(m) return m[1]; } return ev.key && ev.key.length===1 ? ev.key.toLowerCase() : ev.key; };   /* 한글 입력 상태에서도 자판 위치로 알아듣는다 */
 const mAim = () => inp.mouse && (inp.fire || performance.now()-(inp.mAt||0)<6000);   /* 마우스를 한동안 안 쓰면 키보드만으로 하는 것으로 본다 */
 const afOn = () => P.afU ? !!P.af : !P.games;   /* 직접 고른 적이 없으면 첫판에만 켜 준다 */
@@ -4282,7 +4285,7 @@ function draw0(){ mobWarm();
   for(const q of G.rect) if(q.ck && !q.inr && vis(q.x+q.w/2, q.y+q.h/2, 200)){ cx.save(); wallCrack(q, cx); cx.restore(); }
   G.era = E0;
   if(inp.hold) ;
-  else if(me.alive && !me.air && !drvOnly(me)){ if(inp.mouse || Math.hypot(inp.ax||0,inp.ay||0)>.15){ cx.strokeStyle = 'rgba(255,255,255,.4)'; cx.lineWidth = 1.5; cx.setLineDash([6,8]); cx.beginPath(); cx.moveTo(me.x+Math.cos(me.a)*40, me.y+Math.sin(me.a)*40); cx.lineTo(me.x+Math.cos(me.a)*WPN[me.w[me.cur].k].range*.6, me.y+Math.sin(me.a)*WPN[me.w[me.cur].k].range*.6); cx.stroke(); cx.setLineDash([]); } }
+  else if(me.alive && !me.air && !me.down && !drvOnly(me)) aimLine();
   /* 밖에서 문과 창문 너머로 보이는 만큼만 실내가 드러난다: 내 위치에서 개구부 양 끝을 지나는 부채꼴 */
   if(me.alive && !me.air) for(const h of G.houses){
     if((h.ra||0)<.5 || !vis(h.x+h.w/2, h.y+h.h/2, 720) || Math.hypot(h.x+h.w/2-me.x, h.y+h.h/2-me.y)>(BIGB[h.type] ? 1250 : 950)) continue;
