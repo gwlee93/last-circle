@@ -1,0 +1,16 @@
+{
+  "name": "centuryfall-toss",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "python3 make.py && vite build && ait build",
+    "deploy": "ait deploy"
+  },
+  "dependencies": {
+    "@apps-in-toss/web-framework": "^3.13.0",
+    "@fontsource/black-han-sans": "^6.0.1",
+    "@fontsource/noto-sans-kr": "^6.0.1",
+    "vite": "^8.4.6"
+  }
+}
