@@ -2203,8 +2203,8 @@ const APP = 'last-circle.gwlee93.v1', MAXH = 10, TESTNET = location.search.inclu
 const WK = Object.keys(WPN);
 const RELAYS = ['relay.nostrhub.fr','nostrelay.circum.space','relay.ditto.pub','nostr.azzamo.net','relay.primal.net','nostr-01.yakihonne.com','yabu.me','relay.nostr.net'].map(h => 'wss://'+h);
 const WSL = new Set(), PFL = new Set(), WS0 = performance.now(), wsUp = () => { let n = 0; for(const w of WSL){ if(w.readyState===1) n++; else if(w.readyState>1) WSL.delete(w); } return n; };
-/* 목록이 비었을 때 까닭을 알려 준다: 중계 서버에 닿았는지, 찾았지만 직접 이어지지 않은 사람이 있는지 */
-const netWhy = () => { if(TESTNET || !NET.ok) return ''; const n = wsUp(); return n ? '연결 서버 '+n+'곳에 접속했습니다.'+(PFL.size ? ' <b>찾았지만 아직 연결하지 못한 사람이 '+PFL.size+'명 있습니다.</b> 자동으로 다시 시도하고 있습니다. 1분이 지나도 안 되면 두 사람이 같은 와이파이를 쓰거나 와이파이와 데이터를 바꿔 보세요.' : ' 서로 보일 때까지 10초쯤 걸릴 수 있습니다.') : performance.now()-WS0<9000 ? '연결 서버를 찾는 중입니다…' : '<b>연결 서버에 접속하지 못했습니다.</b> 인터넷 연결을 확인하거나 와이파이와 데이터를 바꿔 보세요.'; };
+/* 목록이 비었을 때, 손님이 할 일이 있을 때만 짧게 알려 준다 */
+const netWhy = () => TESTNET || !NET.ok ? '' : !wsUp() ? performance.now()-WS0<9000 ? '' : '<br><b>인터넷 연결을 확인해 주세요.</b>' : PFL.size ? '<br><b>다른 사람과 연결하는 중입니다.</b> 오래 걸리면 와이파이와 데이터를 바꿔 보세요.' : '';
 Object.assign(NET, {lobby:null, room:null, rooms:{}, roomId:'', hostName:'', roster:[], peers:{}, hostPeer:null, acc:0, inAcc:0, annT:0, ok:false, note:''});
 function openRoom(name){
   if(TESTNET){   /* 같은 브라우저의 탭끼리 잇는 시험용 통로 */
@@ -2306,7 +2306,7 @@ function socHtml(mode){ const M = socOn(), F = fdL(), q = SOC.q.trim().toLowerCa
   const row = o => { const live = !!o.st, here = live && o.r && o.r===NET.roomId, fr = isFd(o.u), R1 = live && !here && o.r && NET.rooms[o.r], jn = R1 && R1.st==='open' && R1.n<MAXH && now-R1.ts<7000, sent = SOC.inv[o.u]>now;
     const s = !live ? '접속 안 함'+(o.t ? ' · '+agoT(o.t) : '') : here ? '이 방에 있음' : o.st==='play' ? '게임 중' : o.st==='room' ? '다른 방에 있음' : '접속 중', T = live ? stTier(o.tr) : null;
     return `<div class="rm sc ${live ? o.st : 'off'}">${T ? `<img alt="${T.name}" src="${tierIcon(T.i, T.d)}">` : '<i class="em"></i>'}<b>${fr ? '<em title="친구">★</em> ' : ''}${esc(o.n)}<small>${s}</small></b>${jn && state==='home' ? `<button type="button" class="sub" data-soc="join:${o.u}">방 참가</button>` : live && o.st==='home' ? `<button type="button" data-soc="inv:${o.u}" ${sent ? 'disabled' : ''}>${sent ? '초대 보냄' : '초대'}</button>` : ''}${fr ? (mode==='fr' ? `<button type="button" class="sub" data-soc="del:${o.u}">${SOC.del===o.u ? '정말 삭제' : '삭제'}</button>` : '') : `<button type="button" class="sub" data-soc="add:${o.u}" ${SOC.out[o.u] ? 'disabled' : ''}>${SOC.out[o.u] ? '신청함' : '친구 추가'}</button>`}</div>`; };
-  const non = !NET.ok ? '이 화면에서는 같이 하기를 쓸 수 없습니다.' : q ? '그 이름으로 접속한 사람이 없습니다.' : '지금 접속한 다른 사람이 없습니다. 누가 들어오면 여기에 바로 뜹니다.<br>'+netWhy();
+  const non = !NET.ok ? '이 화면에서는 같이 하기를 쓸 수 없습니다.' : q ? '그 이름으로 접속한 사람이 없습니다.' : '지금 접속한 다른 사람이 없습니다. 누가 들어오면 여기에 바로 뜹니다.'+netWhy();
   if(mode==='inv'){ on.sort((a, b) => isFd(b.u)-isFd(a.u)); return `<h3>접속한 사람 ${on.length}명</h3>`+(on.length ? on.map(row).join('') : `<p class="note">${non}</p>`); }
   const fl = F.filter(hit).map(f => M[f.u] || {u:f.u, n:f.n, t:f.t}).sort((a, b) => !a.st-!b.st || a.n.localeCompare(b.n)), et = on.filter(o => !isFd(o.u)), rq = SOC.req.filter(r => r.k==='fq');
   return (rq.length ? `<h3>받은 친구 신청 ${rq.length}</h3>`+rq.map(r => `<div class="rm sc"><i class="em"></i><b>${esc(r.n)}</b><button type="button" data-soc="ok:fq:${r.u}">수락</button><button type="button" class="sub" data-soc="no:fq:${r.u}">거절</button></div>`).join('') : '')+`<h3>내 친구 ${F.length}명</h3>`+(fl.length ? fl.map(row).join('') : `<p class="note">${q && F.length ? '그 이름의 친구가 없습니다.' : '아직 친구가 없습니다. 아래 접속한 사람에게 친구를 신청해 보세요.'}</p>`)+`<h3>접속한 사람 ${et.length}명</h3>`+(et.length ? et.map(row).join('') : `<p class="note">${non}</p>`); }
@@ -2338,7 +2338,7 @@ function announce(st){ if(NET.mode==='host' && NET.lobby) NET.lobby.send('rm', {
 const TSN = {1:'개인전', 2:'2인 팀전', 4:'4인 팀전', 11:'빠른 판', 12:'빠른 판 2인', 14:'빠른 판 4인', 96:'무기 랜덤전', 95:'보스 협동전', 99:'거점 점령전', 97:'좀비 생존'};
 function roomList(){
   const el = $('roomList'); if(!el) return; const now = Date.now(), L = Object.values(NET.rooms).filter(r => now-r.ts<7000);
-  el.innerHTML = !NET.ok ? `<p class="note">${esc(NET.note || '이 화면에서는 같이 하기를 쓸 수 없습니다.')}</p>` : L.length ? L.map(r => `<div class="rm"><b>${esc(r.name)}의 방</b><span>${TSN[r.m] ? TSN[r.m]+' · ' : isWk(r.m) ? '주간 특별전 · ' : ''}${r.n} / ${MAXH}명</span>${r.st==='open' && r.n<MAXH ? `<button type="button" data-join="${esc(r.id)}">참가</button>` : `<span>${r.st==='open'?'가득 참':'게임 중'}</span>`}</div>`).join('') : '<p class="note">열린 방이 없습니다. 누가 방을 만들면 새로 고치지 않아도 여기에 바로 뜹니다.<br>'+netWhy()+'</p>';
+  el.innerHTML = !NET.ok ? `<p class="note">${esc(NET.note || '이 화면에서는 같이 하기를 쓸 수 없습니다.')}</p>` : L.length ? L.map(r => `<div class="rm"><b>${esc(r.name)}의 방</b><span>${TSN[r.m] ? TSN[r.m]+' · ' : isWk(r.m) ? '주간 특별전 · ' : ''}${r.n} / ${MAXH}명</span>${r.st==='open' && r.n<MAXH ? `<button type="button" data-join="${esc(r.id)}">참가</button>` : `<span>${r.st==='open'?'가득 참':'게임 중'}</span>`}</div>`).join('') : '<p class="note">열린 방이 없습니다. 누가 방을 만들면 새로 고치지 않아도 여기에 바로 뜹니다.'+netWhy()+'</p>';
 }
 function roomView(){
   const el = $('roster'); if(!el) return; const host = NET.mode==='host';
