@@ -2204,7 +2204,7 @@ const WK = Object.keys(WPN);
 const RELAYS = ['relay.nostrhub.fr','nostrelay.circum.space','relay.ditto.pub','nostr.azzamo.net','relay.primal.net','nostr-01.yakihonne.com','yabu.me','relay.nostr.net'].map(h => 'wss://'+h);
 const WSL = new Set(), PFL = new Set(), WS0 = performance.now(), wsUp = () => { let n = 0; for(const w of WSL){ if(w.readyState===1) n++; else if(w.readyState>1) WSL.delete(w); } return n; };
 /* 목록이 비었을 때 까닭을 알려 준다: 중계 서버에 닿았는지, 찾았지만 직접 이어지지 않은 사람이 있는지 */
-const netWhy = () => { if(TESTNET || !NET.ok) return ''; const n = wsUp(); return n ? '연결 서버 '+n+'곳에 접속했습니다.'+(PFL.size ? ' <b>찾았지만 연결하지 못한 사람이 '+PFL.size+'명 있습니다.</b> 인터넷 환경 때문일 수 있으니, 두 사람이 같은 와이파이를 쓰거나 와이파이와 데이터를 바꿔 보세요.' : ' 서로 보일 때까지 10초쯤 걸릴 수 있습니다.') : performance.now()-WS0<9000 ? '연결 서버를 찾는 중입니다…' : '<b>연결 서버에 접속하지 못했습니다.</b> 인터넷 연결을 확인하거나 와이파이와 데이터를 바꿔 보세요.'; };
+const netWhy = () => { if(TESTNET || !NET.ok) return ''; const n = wsUp(); return n ? '연결 서버 '+n+'곳에 접속했습니다.'+(PFL.size ? ' <b>찾았지만 아직 연결하지 못한 사람이 '+PFL.size+'명 있습니다.</b> 자동으로 다시 시도하고 있습니다. 1분이 지나도 안 되면 두 사람이 같은 와이파이를 쓰거나 와이파이와 데이터를 바꿔 보세요.' : ' 서로 보일 때까지 10초쯤 걸릴 수 있습니다.') : performance.now()-WS0<9000 ? '연결 서버를 찾는 중입니다…' : '<b>연결 서버에 접속하지 못했습니다.</b> 인터넷 연결을 확인하거나 와이파이와 데이터를 바꿔 보세요.'; };
 Object.assign(NET, {lobby:null, room:null, rooms:{}, roomId:'', hostName:'', roster:[], peers:{}, hostPeer:null, acc:0, inAcc:0, annT:0, ok:false, note:''});
 function openRoom(name){
   if(TESTNET){   /* 같은 브라우저의 탭끼리 잇는 시험용 통로 */
@@ -2216,7 +2216,7 @@ function openRoom(name){
     bc.postMessage({f:id, t:'_hi'});
     return {send:(t,d,to)=>bc.postMessage({f:id, to, t, d}), on:(t,fn)=>{ h[t] = fn; }, onJoin:fn=>{ onJ = fn; }, onLeave:fn=>{ onL = fn; }, leave:()=>{ bc.postMessage({f:id, t:'_bye'}); bc.close(); }};
   }
-  const room = window.Trystero.joinRoom({appId:APP, relayConfig:{urls:RELAYS}}, name), acts = {};
+  const room = window.Trystero.joinRoom({appId:APP, relayConfig:{urls:RELAYS}, trickleIce:false}, name), acts = {};
   if(name==='lobby'){ PFL.clear(); try{ room.onError(e => { if(e && e.code==='peer-connect-failed'){ if(PFL.size<99) PFL.add(e.peerId); roomList(); } }); }catch(e){} }
   const A = t => acts[t] || (acts[t] = room.makeAction(t));
   /* 위치 정보는 순서를 기다리지 않는 별도 통로로 보낸다. 하나가 늦어도 다음 것이 바로 도착한다 */
@@ -7117,7 +7117,7 @@ function start(saved){
   newGame(); veil(); muteLabel(); requestAnimationFrame(frame);
   setInterval(roomList, 2500); setInterval(socStep, 2500);
   if(TESTNET){ NET.ok = true; lobbyJoin(); veil(); }
-  else { try{ const W = window.WebSocket; window.WebSocket = class extends W { constructor(...a){ super(...a); WSL.add(this); } }; }catch(e){} const sc = document.createElement('script'); sc.src = 'net.js'; sc.onload = () => { NET.ok = !!(window.Trystero && window.RTCPeerConnection); if(NET.ok){ lobbyJoin(); if(state==='home') veil(); } }; sc.onerror = () => { NET.note = '이 화면에서는 같이 하기를 쓸 수 없습니다.'; roomList(); }; document.head.appendChild(sc); }
+  else { try{ const W = window.WebSocket; window.WebSocket = class extends W { constructor(...a){ super(...a); WSL.add(this); } }; }catch(e){} const sc = document.createElement('script'); sc.src = 'net.js?2'; sc.onload = () => { NET.ok = !!(window.Trystero && window.RTCPeerConnection); if(NET.ok){ lobbyJoin(); if(state==='home') veil(); } }; sc.onerror = () => { NET.note = '이 화면에서는 같이 하기를 쓸 수 없습니다.'; roomList(); }; document.head.appendChild(sc); }
 }
 /* 새 버전이 올라오면 전적만 이어받는다. 진행 중이던 판은 새로 시작한다 */
 const hot = window.claude && window.claude.hot;
