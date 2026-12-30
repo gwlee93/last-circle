@@ -209,7 +209,7 @@ button.slot:focus-visible,.bag button:focus-visible{outline:3px solid var(--text
 .gear{display:flex;gap:5px} .gear:empty{display:none} .gear span{display:flex;align-items:center;gap:4px;background:var(--panel);border-radius:7px;padding:2px 7px 2px 4px;border-bottom:2px solid #c9ced3} .gear .l2{border-color:#5b8def} .gear .l3{border-color:#b06ad6} .gear .lg{border-color:#ffcf5a} .gear img{width:24px;height:24px;object-fit:contain} .gear b{font-size:13px;font-variant-numeric:tabular-nums}
 .bag .row:has(.gi){flex-wrap:wrap;gap:4px 8px} .bag .row:has(.gi) b{flex:1 1 calc(100% - 110px);word-break:keep-all} .bag .row:has(.gi) span{flex:1 1 120px} .bag .row button{white-space:nowrap} .bag .row .gi{width:46px;height:28px;object-fit:contain;flex:none;filter:drop-shadow(0 0 1px rgba(255,255,255,.6))}
 @media (max-width:380px){ .slot.wp b>u{letter-spacing:-.9px} } @media (max-width:760px),(max-height:430px){ .slot.wp{padding:2px 4px} .slot.wp img{height:23px;max-width:100%;margin-bottom:0} .slot.wp b{font-size:11px;line-height:1.25;letter-spacing:-.3px} .slot.wp span{font-size:13px;line-height:1.2} .slot.wp{position:relative} .slot.wp b>i{position:absolute;right:2px;top:2px;writing-mode:vertical-rl;text-orientation:upright;font-size:9px!important;line-height:1;letter-spacing:0} .gear{gap:3px} .gear span{padding:1px 5px 1px 3px} .gear img{width:19px;height:19px} .gear b{font-size:12px} }
-.rooms.socl,.socv{max-width:440px;width:100%} .socv{display:flex;flex-direction:column;gap:8px} .socl h3{margin:8px 0 0;font-size:14px;color:var(--dim);font-family:var(--font-body);font-weight:700} .socq{width:100%;font-size:16px;padding:9px 12px;box-sizing:border-box}
+.rooms.socl,.socv{max-width:440px;width:100%} .socv{display:flex;flex-direction:column;gap:8px} .socl h3{margin:8px 0 0;font-size:14px;color:var(--dim);font-family:var(--font-body);font-weight:700} .chr{align-items:center;gap:8px;flex-wrap:wrap} .chr[hidden]{display:none} .chr button{min-width:44px} .cdr{gap:8px;flex-wrap:nowrap} .cdr input{flex:1;min-width:0;max-width:15em;font-size:16px} .rno{margin:2px 0} .rno b{font-size:1.35em;letter-spacing:.06em;color:#ffcf5a} .socq{width:100%;font-size:16px;padding:9px 12px;box-sizing:border-box}
 .rooms .sc{gap:8px;padding:7px 10px} .rooms .sc b{min-width:0;overflow-wrap:anywhere;line-height:1.25} .rooms .sc small{display:block;font-weight:400;font-size:12px;color:var(--dim)} .rooms .sc.home small{color:#7fe08f} .rooms .sc.play small{color:#ffb347} .rooms .sc em{color:#ffcf5a;font-style:normal} .rooms .sc img,.rooms .sc .em{width:26px;height:26px;flex:none} .rooms .sc.off{opacity:.65} .rooms .sc button{flex:none;padding:7px 11px;font-size:13px;white-space:nowrap} .rooms .sc button:disabled{opacity:.55}
 .socp{position:absolute;z-index:7;inset:0;margin:auto;width:min(430px,calc(100% - 24px));height:min(560px,calc(100% - 24px));display:flex;flex-direction:column;gap:10px;padding:14px;box-sizing:border-box;background:#141c2cf7;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 60px #000a} .socp[hidden],.socc[hidden]{display:none} .socp .hd{display:flex;justify-content:space-between;align-items:center;font-size:19px} .socp .hd button{padding:7px 14px;font-size:14px} .socp .socl{flex:1;min-height:0;overflow-y:auto;flex-wrap:nowrap} .socp .socl>*{flex:none}
 .socc{position:absolute;z-index:8;top:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;padding:12px 18px;background:#1a2740f5;border:2px solid #ff8a2a;border-radius:12px;box-shadow:0 10px 34px #0009;font-size:16px;text-align:center} .socc small{display:block;color:var(--dim);font-size:13px} .socc div{display:flex;gap:8px;justify-content:center;margin-top:9px} .socc button{padding:8px 20px;font-size:15px}
@@ -1384,11 +1384,16 @@ function smoked(x1,y1,x2,y2){ for(const q of G.smokes) if(q.t>1 && segD(q.x,q.y,
 const gunB = V => V.b || (V.gun==='aa' ? 'aa' : V.gun==='cannon' ? 'gunp' : 'mgun'), gunR = V => V.gun==='aa' ? 900 : V.gun==='cannon' ? 700 : 590;
 /* 하늘끼리는 건물에 가리지 않는다: 날고 있는 사람과 탈것, 하늘과 우주 맵에서 떠 있는 사람 */
 const airb = e => !!(e.veh ? G.veh[e.veh-1] && VEH[G.veh[e.veh-1].k].fly : G.bi>5 && e.id!==undefined && !e.air && inWater(e.x, e.y));
-const losF = (e, o) => airb(e) && airb(o) || los(e.x, e.y, o.x, o.y);
+const inFly = e => !!(e && e.veh && G.veh[e.veh-1] && VEH[G.veh[e.veh-1].k].fly);
+/* 비행기와 멀쩡한 건물 안 사람은 서로 겨눌 수 없다. 건물이 무너지면 inLive가 -1이 되어 저절로 풀린다 */
+const roofed = (e, o) => inFly(e) && !inFly(o) && inLive(o.x, o.y)>=0, roofSep = (e, o) => roofed(e, o) || roofed(o, e) && inLive(o.x, o.y)===inLive(e.x, e.y);
+/* 지붕 위에서 밖을 볼 때는 그 건물 벽에 막히지 않는다 */
+function skyLos(e, o){ const h = inFly(e) ? G.houses[inLive(e.x, e.y)] : null; let x = e.x, y = e.y; if(h){ const dx = o.x-x, dy = o.y-y, d = Math.hypot(dx, dy)||1; for(let q=0;q<d && x>h.x-8 && x<h.x+h.w+8 && y>h.y-8 && y<h.y+h.h+8;q+=8){ x += dx/d*8; y += dy/d*8; } } return los(x, y, o.x, o.y); }
+const losF = (e, o) => airb(e) && airb(o) || !roofSep(e, o) && skyLos(e, o);
 function skyAim(b, by){ if(!by || b.home || b.fx===64 || !(b.aa || by.veh && airb(by))) return 0; const a = Math.atan2(b.vy, b.vx), on = (o, w) => { const dx = o.x-b.x, dy = o.y-b.y, d = Math.hypot(dx, dy); return d<1000 && Math.abs(angDiff(a, Math.atan2(dy, dx)))<w+60/Math.max(60, d); };
   for(const v of G.veh) if(!v.dead && VEH[v.k].fly && v.id!==b.vo && crew(v) && !crewAl(by, v) && on(v, .3)) return 1; if(G.bi>5) for(const o of G.ents) if(o.alive && !o.veh && o!==by && !ally(by, o) && airb(o) && on(o, .12)) return 1; return 0; }
 function airFoe(e, x, y, R0){ let g = null, m = R0; for(const q of G.veh){ if(q.dead || !VEH[q.k].fly || !crew(q) || crew(q).team===e.team) continue; const d = Math.hypot(q.x-x, q.y-y); if(d<m){ m = d; g = q; } } return g; }
-function gunFoe(e, v, V){ const R0 = gunR(V), aa = V.gun==='aa', a = airFoe(e, v.x, v.y, aa ? R0 : R0*.8); if(a && (aa || V.fly || !(V.gun==='cannon'))) return a; let g = null, m = Math.min(R0, 560); for(const o of G.ents){ if(!o.alive || o.air || o.team===e.team || o.veh && VEH[G.veh[o.veh-1].k].fly) continue; const d = Math.hypot(o.x-v.x, o.y-v.y)+(o.down ? 200 : 0); if(d<m && d>55 && (!o.bot || d<330 || G.cq || G.bc || zOn()) && los(v.x, v.y, o.x, o.y) && !smoked(v.x, v.y, o.x, o.y)){ m = d; g = o; } } const B = bossNear(v.x, v.y); if(B && B.alive && Math.hypot(B.x-v.x, B.y-v.y)<R0 && los(v.x, v.y, B.x, B.y) && (!g || m>220)) g = B; return g; }
+function gunFoe(e, v, V){ const R0 = gunR(V), aa = V.gun==='aa', a = airFoe(e, v.x, v.y, aa ? R0 : R0*.8); if(a && (aa || V.fly || !(V.gun==='cannon'))) return a; let g = null, m = Math.min(R0, 560); for(const o of G.ents){ if(!o.alive || o.air || o.team===e.team || o.veh && VEH[G.veh[o.veh-1].k].fly) continue; const d = Math.hypot(o.x-v.x, o.y-v.y)+(o.down ? 200 : 0); if(d<m && d>55 && (!o.bot || d<330 || G.cq || G.bc || zOn()) && losF(e, o) && !smoked(v.x, v.y, o.x, o.y)){ m = d; g = o; } } const B = bossNear(v.x, v.y); if(B && B.alive && Math.hypot(B.x-v.x, B.y-v.y)<R0 && los(v.x, v.y, B.x, B.y) && (!g || m>220)) g = B; return g; }
 function botFix(e, out){ const b = e.bot; if(out || b.res || e.zk || G.t<Math.max(8, b.fxN||0) || G.gg || e.hp<25) return null; let best = null, m = 1e9; for(const v of G.veh){ const V = VEH[v.k]; if(!V.fixed || v.dead || v.drv>=0 || v.hp<V.hp*.35) continue; const d = Math.hypot(v.x-e.x, v.y-e.y); if(d>520 || d>=m || Math.hypot(v.x-G.zone.x, v.y-G.zone.y)>G.zone.r-140) continue; if(G.ents.some(o => o!==e && o.bot && o.alive && o.bot.vgo===v)) continue;
     const f = gunFoe(e, v, V), fd = f ? Math.hypot(f.x-e.x, f.y-e.y) : 0, big = f && (bossAll().includes(f) || VEH[f.k] && f.k!==undefined && f.drv!==undefined || f.zk); if(f ? d<(big ? 520 : Math.min(260, fd*.8)) : d<(G.cq ? 420 : 330) && e.id%3===1 && !b.tg && G.t>30 && !G.tw){ best = v; m = d; } } return best; }
 function botGun(e, dt, v, V){ const b = e.bot, I = e.I, z = G.zone, off = n => { I.fire = false; b.gI = 0; b.fxN = G.t+n; b.tg = null; exitVeh(e); }; I.mx = I.my = 0; I.fire = false; b.t -= dt; b.react = Math.max(0, b.react-dt); if(v.hp<V.hp*.2){ off(30); return; }
@@ -1881,7 +1886,7 @@ function slowOf(e){ return sfOn(e, 8) || sfOn(e, 6) ? 0 : Math.min(sfOn(e, 3) ? 
 function shove(e, dx, dy){ const q = e.sf; e.sf = null; moveEnt(e, dx, dy); e.sf = q; }
 function setSf(e, k, by){ if(hasLp(e) && setImm(e, k)) return; if(((e.sf && e.sf[k]) || 0)-G.t > SFD[k]*.6) return; const ev = {k:'st', i:k, x:Math.round(e.x), y:Math.round(e.y), e:e.id, o:by ? by.id : -1}; if(NET.mode==='host') G.ev.push(ev); playEv(ev); }
 /* 전설 무기에 맞은 사람에게 속성을 건다 */
-function inflict(e, fx, by, b){ if(!e.alive || e.down || e.veh || e.air || e===by || (by && ally(by, e))) return; const el = lel(fx), boss = e.zk && ZK[e.zk].s>2; if(el===2 && e.wet && G.bi!==4) return; if(SFDOT[el]){ e.dby = by ? by.id : -1; e.dfx = fx; } if(el!==6) setSf(e, lsf(fx), by); if(el===0 && !(e.blI>G.t)){ e.blI = G.t+3.6; setSf(e, 9, by); if(e.bot && !e.bot.dm){ e.bot.react = Math.max(e.bot.react||0, 1); e.bot.err = R()<.5 ? -.27 : .27; } }
+function inflict(e, fx, by, b){ if(by && by!==e && inFly(by) && roofed(by, e)) return; if(!e.alive || e.down || e.veh || e.air || e===by || (by && ally(by, e))) return; const el = lel(fx), boss = e.zk && ZK[e.zk].s>2; if(el===2 && e.wet && G.bi!==4) return; if(SFDOT[el]){ e.dby = by ? by.id : -1; e.dfx = fx; } if(el!==6) setSf(e, lsf(fx), by); if(el===0 && !(e.blI>G.t)){ e.blI = G.t+3.6; setSf(e, 9, by); if(e.bot && !e.bot.dm){ e.bot.react = Math.max(e.bot.react||0, 1); e.bot.err = R()<.5 ? -.27 : .27; } }
   if(el===9){ if(e.sf) e.sf[2] = 0; if(!boss){ const v = b ? Math.hypot(b.vx, b.vy)||1 : 1, c = b ? b.vx/v : Math.cos(by.a), n = b ? b.vy/v : Math.sin(by.a); shove(e, c*5, n*5); } }
   if(el===3 && !boss){ e.fzc = G.t-(e.fzT||-9)<1.5 ? e.fzc+1 : 1; e.fzT = G.t; if(e.fzc>=14 && !(e.fzI>G.t)){ e.fzc = 0; e.fzI = G.t+5; setSf(e, 8, by); } }
   if(el===6 && !boss && !(e.rtI>G.t)){ e.rtI = G.t+3; setSf(e, 6, by); }
@@ -2070,7 +2075,7 @@ function feed(t, a, b){ G.feed.push({t, ids:[a?a.id:-1, b?b.id:-1], life:5}); if
 /* 맞힌 사람에게만 피해 숫자를 보낸다 */
 const dfC = () => !G.kw || !G.df ? 0 : G.df>1.06 ? 5 : G.df<.84 ? 6 : 0;   /* 5 유리한 거리, 6 불리한 거리 */
 function dmgNum(by, at, o, d, c){ if(!by || by.bot || by===at || d<.5) return; const ev = {k:'dn', z:G.kw ? 0 : 1, p:1, e:by.id, x:Math.round(at.x), y:Math.round(at.y), i:Math.round(d), o, c}; if(NET.mode==='host' && by!==me) G.ev.push(ev); playEv(ev); }
-function damage(e, d, by){
+function damage(e, d, by){ if(by && by!==e && inFly(by) && roofed(by, e)) return;
   if(!e.alive || e.inv>G.t || e.du && (G.t<e.du.t0 || !by || by.du!==e.du)) return; if(!by) e.env = G.env;
   if(by && by!==e && ally(by, e)) return;   /* 같은 편은 다치지 않는다 */
   if(by && by.bot && e.bot && !G.zb && !e.zk && !by.zk) d *= G.cq || G.gg ? .55 : G.isl ? .17 : .28;   /* 봇끼리는 천천히 줄어들어 한 판이 3분쯤 이어진다 */
@@ -2236,17 +2241,17 @@ function openRoom(name){
       if(t==='_bye'){ if(peers.delete(f)) onL(f); return; }
       if(h[t]) h[t](d, f); };
     bc.postMessage({f:id, t:'_hi'});
-    return {send:(t,d,to)=>bc.postMessage({f:id, to, t, d}), on:(t,fn)=>{ h[t] = fn; }, onJoin:fn=>{ onJ = fn; }, onLeave:fn=>{ onL = fn; }, leave:()=>{ bc.postMessage({f:id, t:'_bye'}); bc.close(); }};
+    return {ps:peers, send:(t,d,to)=>bc.postMessage({f:id, to, t, d}), on:(t,fn)=>{ h[t] = fn; }, onJoin:fn=>{ onJ = fn; }, onLeave:fn=>{ onL = fn; }, leave:()=>{ bc.postMessage({f:id, t:'_bye'}); bc.close(); }};
   }
   const room = window.Trystero.joinRoom({appId:APP, relayConfig:{urls:RELAYS}, trickleIce:false}, name), acts = {};
-  if(name==='lobby'){ PFL.clear(); try{ room.onError(e => { if(e && e.code==='peer-connect-failed'){ if(PFL.size<99) PFL.add(e.peerId); roomList(); } }); }catch(e){} }
-  const A = t => acts[t] || (acts[t] = room.makeAction(t));
+  if(name.startsWith('lobby')){ PFL.clear(); try{ room.onError(e => { if(e && e.code==='peer-connect-failed'){ if(PFL.size<99) PFL.add(e.peerId); roomList(); } }); }catch(e){} }
+  const A = t => acts[t] || (acts[t] = room.makeAction(t)), ps = new Set();
   /* 위치 정보는 순서를 기다리지 않는 별도 통로로 보낸다. 하나가 늦어도 다음 것이 바로 도착한다 */
   const fast = {}, FH = {}, pcOf = id => { try{ const q = room.getPeers()[id]; return q && (q.connection || (q.createDataChannel ? q : null)); }catch(e){ return null; } };
-  const open = id => { if(name==='lobby') return; const pc = pcOf(id); if(pc && pc.fastDc && pc.fastDc.readyState!=='closed' && pc.fastDc.readyState!=='closing'){ if(!fast[id] || fast[id].dc!==pc.fastDc || pc.fastBy!==fast){ pc.fastBy = fast; fast[id] = {pc, dc:pc.fastDc}; pc.fastDc.onmessage = m => { try{ const q = JSON.parse(m.data); if(FH[q[0]]) FH[q[0]](q[1], id); }catch(e){} }; } return; } if(!pc || (fast[id] && fast[id].pc===pc && fast[id].dc.readyState!=='closed')) return; try{ const dc = pc.createDataChannel('fast', {negotiated:true, id:900, ordered:false, maxRetransmits:0}); pc.fastDc = dc; pc.fastBy = fast; fast[id] = {pc, dc}; dc.onmessage = m => { try{ const q = JSON.parse(m.data); if(FH[q[0]]) FH[q[0]](q[1], id); }catch(e){} }; }catch(e){ fast[id] = null; } };
-  return {fast:(t,d,to)=>{ open(to); const q = fast[to]; if(q && q.dc.readyState==='open'){ if(q.dc.bufferedAmount<24000) q.dc.send(JSON.stringify([t,d])); return true; } return false; }, onFast:(t,fn)=>{ FH[t] = fn; }, prep:open, live:() => Object.keys(room.getPeers()).length>0,
-    send:(t,d,to)=>{ try{ const p = A(t).send(d, to ? {target:to} : undefined); if(p && p.catch) p.catch(()=>{}); }catch(e){} },
-    on:(t,fn)=>A(t).onMessage((d,c)=>fn(d, c.peerId)), onJoin:fn=>room.onPeerJoin(c=>{ PFL.delete(c.peerId); open(c.peerId); fn(c.peerId); }), onLeave:fn=>room.onPeerLeave(c=>fn(c.peerId)), leave:()=>{ try{ return room.leave(); }catch(e){} },
+  const open = id => { if(name.startsWith('lobby')) return; const pc = pcOf(id); if(pc && pc.fastDc && pc.fastDc.readyState!=='closed' && pc.fastDc.readyState!=='closing'){ if(!fast[id] || fast[id].dc!==pc.fastDc || pc.fastBy!==fast){ pc.fastBy = fast; fast[id] = {pc, dc:pc.fastDc}; pc.fastDc.onmessage = m => { try{ const q = JSON.parse(m.data); if(FH[q[0]]) FH[q[0]](q[1], id); }catch(e){} }; } return; } if(!pc || (fast[id] && fast[id].pc===pc && fast[id].dc.readyState!=='closed')) return; try{ const dc = pc.createDataChannel('fast', {negotiated:true, id:900, ordered:false, maxRetransmits:0}); pc.fastDc = dc; pc.fastBy = fast; fast[id] = {pc, dc}; dc.onmessage = m => { try{ const q = JSON.parse(m.data); if(FH[q[0]]) FH[q[0]](q[1], id); }catch(e){} }; }catch(e){ fast[id] = null; } };
+  return {ps, fast:(t,d,to)=>{ open(to); const q = fast[to]; if(q && q.dc.readyState==='open'){ if(q.dc.bufferedAmount<24000) q.dc.send(JSON.stringify([t,d])); return true; } return false; }, onFast:(t,fn)=>{ FH[t] = fn; }, prep:open, live:() => Object.keys(room.getPeers()).length>0,
+    send:(t,d,to)=>{ try{ const p = A(t).send(d, to ? {target:to} : undefined); return p && p.catch ? p.catch(()=>{}) : undefined; }catch(e){} },
+    on:(t,fn)=>A(t).onMessage((d,c)=>fn(d, c.peerId)), onJoin:fn=>room.onPeerJoin(c=>{ ps.add(c.peerId); PFL.delete(c.peerId); open(c.peerId); fn(c.peerId); }), onLeave:fn=>room.onPeerLeave(c=>{ ps.delete(c.peerId); fn(c.peerId); }), leave:()=>{ try{ return room.leave(); }catch(e){} },
     voice:{add:(st,to)=>room.addStream(st, {target:to}), del:(st,to)=>room.removeStream(st, {target:to}), on:fn=>room.onPeerStream((st,c)=>fn(st, c.peerId))}};
 }
 function netSend(t, d, to){ if(NET.room) NET.room.send(t, d, to); }
@@ -2297,7 +2302,7 @@ function voiceTeams(){ const all = [[null, 0]].concat(Object.entries(NET.peers))
 function voiceSolo(){ if(state!=='room' && VC.on && !vcMates().length){ VC.on = 0; voiceSync(); } }
 function lobbyJoin(){
   if(!NET.ok || NET.lobby) return;
-  try{ NET.lobby = openRoom('lobby'); }catch(e){ NET.ok = false; NET.note = '같이 하기 연결에 실패했습니다'; return; }
+  LCH.at = Date.now(); LCH.al = 0; try{ NET.lobby = openRoom(LCH.n>1 ? 'lobby'+LCH.n : 'lobby'); }catch(e){ NET.ok = false; NET.note = '같이 하기 연결에 실패했습니다'; return; }
   NET.rooms = {};
   NET.lobby.on('rm', (d) => { if(!d || !d.id) return; if(d.st==='gone') delete NET.rooms[d.id]; else NET.rooms[d.id] = {id:String(d.id).slice(0,8), name:String(d.name||'').slice(0,12), n:d.n|0, st:d.st, m:d.ts|0, ts:Date.now()}; roomList(); });
   socHook(NET.lobby); NET.lobby.onJoin(p => { announce(); socSend('me', socMe(), p); }); socStep();
@@ -2306,12 +2311,27 @@ function lobbyJoin(){
 const SOC = {on:{}, q:'', out:{}, inv:{}, req:[], mute:{}, del:'', open:0, sig:'', at:0, room:''}, UIDR = /^[a-z0-9]{6,14}$/;
 const myUid = () => { if(TESTNET) return SOC.me || (SOC.me = new URLSearchParams(location.search).get('u') || 't'+Math.random().toString(36).slice(2,10)); if(!UIDR.test(P.uid||'')){ P.uid = (Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,8)).padEnd(8, '0'); saveP(); } return P.uid; };
 const fdL = () => { if(!Array.isArray(P.fd)) P.fd = []; return P.fd = P.fd.filter(q => q && UIDR.test(q.u||'')); }, isFd = u => fdL().some(q => q.u===u), nm10 = t => nmClean(t) || '이름 없음';
-const socMe = () => ({u:myUid(), n:P.name, tr:tierOf(P.rp).st, st:state==='play' || state==='over' && NET.mode!=='solo' ? 'play' : NET.roomId ? 'room' : 'home', r:NET.roomId||''});
+/* 로비는 채널로 나뉜다. 한 채널에 서른 명이 차면 나중에 온 사람부터 아래 채널(두 배, 두 배+1)로 옮긴다. 1번에서 두 갈래로 퍼지므로 몇 번 만에 빈 곳을 찾는다.
+   방이나 게임 안에 있는 사람은 옮기지 않는다. 아무도 없는 채널에 혼자 있으면 1번으로 돌아오고, 그때는 마흔 명까지 받아 준다. 직접 고른 채널에는 그대로 머문다 */
+const LCAP = TESTNET && +new URLSearchParams(location.search).get('cap') || 30, LCMAX = 63, LCH = {n:1, at:0, al:0, soft:0, own:0, mv:0};
+async function lobGo(n, own){ n = Math.max(1, Math.min(LCMAX, n|0)); if(LCH.mv || !NET.ok || n===LCH.n && NET.lobby) return; LCH.mv = 1; LCH.n = n; LCH.own = own ? 1 : 0; const L = NET.lobby; NET.lobby = null; NET.rooms = {}; SOC.on = {}; chDraw(); roomList(); try{ if(L) await Promise.race([Promise.resolve(L.leave()), new Promise(q => setTimeout(q, 1500))]); }catch(e){} await new Promise(q => setTimeout(q, 250)); LCH.mv = 0; lobbyJoin(); socStep(); chDraw(); roomList(); }
+function lobBeat(){ if(!NET.lobby || LCH.mv || rejB || state!=='home' || NET.room || LCH.own) return; const now = Date.now(), V = Object.values(SOC.on), up = V.filter(o => o.jt<LCH.at).length, cap = LCH.soft>now ? Math.ceil(LCAP*4/3) : LCAP;
+  if(up>=cap){ if(now-LCH.at<1500) return; LCH.soft = 0; lobGo(LCH.n*2+1>LCMAX ? 1+Math.floor(Math.random()*LCMAX) : LCH.n*2+(Math.random()<.5 ? 0 : 1)); return; }
+  if(LCH.n>1 && !V.length){ LCH.al = LCH.al||now; if(now-LCH.al>(LCAP<9 ? 5000 : 20000)){ LCH.soft = now+120000; lobGo(1); } } else LCH.al = 0; }
+setInterval(() => { try{ lobBeat(); }catch(e){ if(!errN++) console.error('ch', e); } }, 1000);
+/* 혼자 쓰는 1번 채널뿐일 때는 채널을 보여 주지 않는다 */
+function chDraw(){ const el = $('chRow'); if(!el) return; const on = NET.ok && (LCH.n>1 || Object.keys(SOC.on).length>=LCAP*.6 || LCH.own), h = on ? `<button type="button" class="sub" data-ch="-1" aria-label="앞 채널" ${LCH.n<2 ? 'disabled' : ''}>‹</button><b>채널 ${LCH.n}</b><button type="button" class="sub" data-ch="1" aria-label="다음 채널" ${LCH.n>=LCMAX ? 'disabled' : ''}>›</button><span class="note">${LCH.mv ? '옮기는 중입니다…' : '친구와 같은 채널이면 서로 보입니다'}</span>` : ''; if(el.sh!==h){ el.sh = h; el.innerHTML = h; el.hidden = !h; } }
+/* 방 번호: 다른 채널에 있어도 번호만 알면 들어간다 */
+const rmNo = id => /^\d{6}$/.test(id) ? id.slice(0, 3)+' '+id.slice(3) : String(id).toUpperCase();
+function codeGo(){ const el = $('rmCode'); if(!el) return; const c = el.value.replace(/[^0-9a-z]/gi, '').toLowerCase(); if(c.length<4 || c.length>8){ socSay('방 번호 6자리를 적어 주세요'); el.focus(); return; } const R1 = NET.rooms[c]; if(R1){ socJoin(c); return; } joinRoomId(c); }
+document.addEventListener('click', ev => { const t = ev.target.closest && ev.target.closest('[data-ch],#codeGo'); if(!t || t.disabled) return; if(t.id==='codeGo') codeGo(); else lobGo(LCH.n+ +t.dataset.ch, 1); });
+document.addEventListener('keydown', ev => { if(ev.target.id==='rmCode' && ev.key==='Enter'){ ev.preventDefault(); codeGo(); } });
+const socMe = () => ({ag:Date.now()-LCH.at, u:myUid(), n:P.name, tr:tierOf(P.rp).st, st:state==='play' || state==='over' && NET.mode!=='solo' ? 'play' : NET.roomId ? 'room' : 'home', r:NET.roomId||''});
 function socSend(t, d, to){ if(NET.lobby) NET.lobby.send(t, d, to); }
 /* 상태가 바뀌면 바로, 아니면 20초마다 알린다 */
-function socStep(){ if(!NET.lobby) return; const d = socMe(), k = JSON.stringify(d), now = Date.now(); if(k!==SOC.sig || now-SOC.at>20000){ SOC.sig = k; SOC.at = now; socSend('me', d); } for(const p in SOC.on) if(now-SOC.on[p].at>130000) delete SOC.on[p]; socDraw(); socCard(); }
+function socStep(){ if(!NET.lobby) return; const d = socMe(), k = JSON.stringify({...d, ag:0}), now = Date.now(); if(k!==SOC.sig || now-SOC.at>20000){ SOC.sig = k; SOC.at = now; socSend('me', d); } for(const p in SOC.on) if(now-SOC.on[p].at>130000) delete SOC.on[p]; socDraw(); socCard(); }
 function socHook(L){ SOC.on = {}; SOC.sig = '';
-  L.on('me', (d, p) => { if(!d || !UIDR.test(d.u||'') || d.u===myUid()) return; if(!SOC.on[p] && Object.keys(SOC.on).length>300) return; const o = SOC.on[p] = {u:d.u, n:nm10(d.n), tr:stTier(d.tr).st, st:['home','room','play'].includes(d.st) ? d.st : 'home', r:String(d.r||'').slice(0, 8), at:Date.now()}; const f = fdL().find(q => q.u===d.u); if(f){ const nw = f.n!==o.n || !(Date.now()-f.t<6e4); f.n = o.n; f.t = Date.now(); if(nw) saveP(); } socDraw(); });
+  L.on('me', (d, p) => { if(!d || !UIDR.test(d.u||'') || d.u===myUid()) return; if(!SOC.on[p] && Object.keys(SOC.on).length>300) return; const o = SOC.on[p] = {u:d.u, n:nm10(d.n), tr:stTier(d.tr).st, st:['home','room','play'].includes(d.st) ? d.st : 'home', r:String(d.r||'').slice(0, 8), jt:Number.isFinite(d.ag) ? Date.now()-Math.max(0, d.ag) : 0, at:Date.now()}; const f = fdL().find(q => q.u===d.u); if(f){ const nw = f.n!==o.n || !(Date.now()-f.t<6e4); f.n = o.n; f.t = Date.now(); if(nw) saveP(); } socDraw(); });
   L.on('iv', (d, p) => { const o = SOC.on[p]; if(!d || !o || P.noInv || SOC.mute[o.u]>Date.now()) return; SOC.req = SOC.req.filter(q => !(q.k==='iv' && q.u===o.u)); if(SOC.req.length<20) SOC.req.push({k:'iv', u:o.u, n:o.n, p, r:String(d.r||'').slice(0, 8), h:nm10(d.h), m:d.m|0, at:Date.now()}); socCard(); });
   L.on('fq', (d, p) => { const o = SOC.on[p]; if(!o) return; if(isFd(o.u) || SOC.out[o.u]){ fdAdd(o); socSend('fa', {}, p); return; } if(P.noInv || SOC.mute[o.u]>Date.now() || SOC.req.some(q => q.k==='fq' && q.u===o.u) || SOC.req.length>=20) return; SOC.req.push({k:'fq', u:o.u, n:o.n, p, at:Date.now()}); socCard(); socDraw(); });
   L.on('fa', (d, p) => { const o = SOC.on[p]; if(!o || !SOC.out[o.u]) return; fdAdd(o); socSay(o.n+'님과 친구가 되었습니다'); });
@@ -2358,7 +2378,7 @@ document.addEventListener('visibilitychange', () => { if(document.hidden){ hidAt
 addEventListener('pagehide', () => socSend('bx', {})); addEventListener('pageshow', ev => { if(ev.persisted) SOC.sig = ''; });
 function announce(st){ if(NET.mode==='host' && NET.lobby) NET.lobby.send('rm', {ts:NET.ts|0, id:NET.roomId, name:P.name, n:NET.roster.length+1, st:st || (state==='room' ? 'open' : 'play')}); }
 const TSN = {1:'개인전', 2:'2인 팀전', 4:'4인 팀전', 11:'빠른 판', 12:'빠른 판 2인', 14:'빠른 판 4인', 96:'무기 랜덤전', 95:'보스 협동전', 99:'거점 점령전', 97:'좀비 생존'};
-function roomList(){
+function roomList(){ chDraw();
   const el = $('roomList'); if(!el) return; const now = Date.now(), L = Object.values(NET.rooms).filter(r => now-r.ts<7000);
   el.innerHTML = !NET.ok ? `<p class="note">${esc(NET.note || '이 화면에서는 같이 하기를 쓸 수 없습니다.')}</p>` : L.length ? L.map(r => `<div class="rm"><b>${esc(r.name)}의 방</b><span>${TSN[r.m] ? TSN[r.m]+' · ' : isWk(r.m) ? '주간 특별전 · ' : ''}${r.n} / ${MAXH}명</span>${r.st==='open' && r.n<MAXH ? `<button type="button" data-join="${esc(r.id)}">참가</button>` : `<span>${r.st==='open'?'가득 참':'게임 중'}</span>`}</div>`).join('') : '<p class="note">열린 방이 없습니다. 누가 방을 만들면 새로 고치지 않아도 여기에 바로 뜹니다.'+netWhy()+'</p>';
 }
@@ -2367,26 +2387,30 @@ function roomView(){
   const mst = [host ? myMs() : NET.hms].concat(NET.roster.map(r=>r.ms)).map(masT), trs = [host ? tierOf(P.rp).st : NET.htr|0].concat(NET.roster.map(r=>r.tr|0)), names = [NET.hostName].concat(NET.roster.map(r=>r.name)), tms = [host ? NET.tm|0 : NET.htm|0].concat(NET.roster.map(r=>r.tm|0)), cq = NET.ts===99;
   el.innerHTML = names.map((n,i) => `<div class="rm who"><img alt="${stTier(trs[i]).name}" title="${stTier(trs[i]).name}" src="${tierIcon(stTier(trs[i]).i, stTier(trs[i]).d)}"><b>${esc(n)}${mst[i] ? ' <small style="color:#ffcf5a">'+mst[i]+'</small>' : ''}</b><i class="vcm"></i>${i===0?'<i>방장</i>':NET.roster[i-1] && NET.roster[i-1].out ? '<i>'+(!host && NET.hst==='play' ? '게임 중' : '결과 보는 중')+'</i>':''}${cq ? `<i style="color:${tms[i] ? '#ffb347' : '#8fbcff'}">${tms[i] ? '2팀' : '1팀'}</i>` : ''}</div>`).join('');
   if(host){ NET.wait = (NET.wait||[]).filter(q => Date.now()-q.at<25000); el.innerHTML += NET.wait.map(q => `<div class="rm who"><b>${esc(q.n)}</b><i>들어오는 중…</i></div>`).join(''); }
-  else if(!NET.in){ const late = Date.now()-NET.inT>12000; el.innerHTML = `<div class="rm who"><b>${late ? '아직 방장과 연결되지 않았습니다. 계속 시도하고 있습니다.' : '방에 들어가는 중입니다…'}</b></div>`+(late ? '<p class="note">방장이 다른 앱을 보고 있으면 연결되지 않습니다. 방장에게 게임 화면을 켜 두라고 알려 주세요.</p><div class="row2"><button type="button" class="sub" id="reJoin">다시 연결</button></div>' : ''); const c = $('roomCount'); if(c) c.textContent = ''; return; }
+  else if(!NET.in){ const late = Date.now()-NET.inT>12000; el.innerHTML = `<div class="rm who"><b>${late ? '아직 방장과 연결되지 않았습니다. 계속 시도하고 있습니다.' : '방에 들어가는 중입니다…'}</b></div>`+(late ? '<p class="note">방 번호가 맞는지 확인해 주세요. 방장이 다른 앱을 보고 있으면 연결되지 않으니 게임 화면을 켜 두라고 알려 주세요.</p><div class="row2"><button type="button" class="sub" id="reJoin">다시 연결</button></div>' : ''); const c = $('roomCount'); if(c) c.textContent = ''; return; }
   { const w = $('rmWait'); if(w) w.textContent = NET.hst==='play' ? '아직 다른 사람들이 싸우고 있습니다. 끝나면 이 방에서 함께 다시 시작할 수 있습니다.' : '방장이 시작하기를 기다리는 중…'; }
   const c = $('roomCount'); if(c) c.textContent = (({1:'개인전', 2:'2인 팀전', 4:'4인 팀전', 11:'빠른 판 · 개인전', 12:'빠른 판 · 2인 팀전', 14:'빠른 판 · 4인 팀전', 96:'무기 랜덤전', 95:'보스 협동전 '+(host ? bcSel() : NET.bl||1)+'단계', 99:'거점 점령전', 97:'좀비 생존'})[NET.ts||1]||(isWk(NET.ts) ? '주간 특별전 · '+WKR[NET.ts-70].n : ''))+(NET.ts<20 || !NET.ts ? ' · 시대 '+(ERAS[host ? eraSel() : NET.er]||'랜덤') : '')+' · 맵 '+(NET.ts===95 ? bcMap(host ? bcSel() : NET.bl) : MAPS[host ? (P.map==null ? 9 : P.map) : NET.mp]||'랜덤')+' · '+names.length+' / '+MAXH+'명 · '+(NET.ts===97 || NET.ts===95 ? (names.length<4 ? '시작하면 동료 봇 '+(4-names.length)+'명이 함께합니다' : '모두 한편입니다') : (q => q>0 ? '시작하면 나머지 '+q+'자리는 봇이 채웁니다' : '바로 시작할 수 있습니다')((NET.ts===96 || isWk(NET.ts) ? GGN : NET.ts>10 && NET.ts<20 ? FASTN : TOTAL)-names.length));
 }
 function chatView(){ const el = $('chat'); if(el){ el.innerHTML = (NET.chat||[]).slice(-8).map(c => `<div><span><b>${esc(c.n)}</b> ${esc(c.t)}</span></div>`).join(''); } }
 function chatAdd(d){ if(!d || !d.t) return; (NET.chat = NET.chat || []).push({n:String(d.n).slice(0,10), t:String(d.t).slice(0,60)}); if(NET.chat.length>30) NET.chat.shift(); chatView(); }
 function chatSend(){ const el = $('chatIn'); if(!el) return; const t = el.value.trim(); if(!t) return; el.value = ''; const d = {n:P.name, t}; netSend('ch', d); chatAdd(d); }
-function roomReset(){ frRec(); NET.chat = []; voiceEnd(); if(NET.room){ NET.room.leave(); NET.room = null; } NET.mode = 'solo'; NET.myEnt = 0; NET.roster = []; NET.tm = P.tm ? 1 : 0; NET.goRm = 0; NET.dn = 0; NET.hst = ''; NET.pid = ''; NET.gn = 0; VC.tr = ''; NET.htm = 0; NET.peers = {}; NET.hostPeer = null; NET.roomId = ''; NET.tok = ''; NET.bk = ''; NET.bq = null; pauseSet(false); holdT = 0; }
+function roomReset(){ frRec(); NET.chat = []; voiceEnd(); if(NET.room){ NET.room.leave(); NET.room = null; } NET.mode = 'solo'; NET.myEnt = 0; NET.roster = []; NET.tm = P.tm ? 1 : 0; NET.goRm = 0; NET.dn = 0; NET.hst = ''; NET.pid = ''; NET.gn = 0; VC.tr = ''; NET.htm = 0; NET.peers = {}; NET.hostPeer = null; NET.roomId = ''; NET.tok = ''; NET.bk = ''; NET.bq = null; NET.mv = null; NET.hd = null; NET.nh = null; NET.sk = null; NET.tk = 0; NET.ep = 0; NET.htok = ''; NET.hdN = 0; NET.hdT = 0; NET.nhU = 0; NET.snT = 0; pauseSet(false); holdT = 0; }
 function hostRoom(back){
   if(!NET.ok) return; roomReset();
-  NET.mode = 'host'; NET.at = Date.now(); NET.roomId = back ? String(back.room) : Math.random().toString(36).slice(2,7); NET.hostName = P.name; NET.link = {}; NET.acc = NET.acc||0; NET.annT = 0; NET.sq = 0; NET.slots = back && back.slots || [];
+  NET.mode = 'host'; NET.at = Date.now(); NET.roomId = back ? String(back.room) : String(100000+Math.floor(Math.random()*9e5)); NET.hostName = P.name; NET.link = {}; NET.acc = NET.acc||0; NET.annT = 0; NET.sq = 0; NET.slots = back && back.slots || [];
   const rm = NET.room = openRoom('r'+NET.roomId);
   if(isWk(P.ts)) P.ts = wkNow(); NET.ts = back ? back.ts : P.ts===98 || P.ts===94 || P.ts===93 ? P.sz||1 : P.ts||1;
-  const roster = NET.sendRoster = () => netSend('ro', {at:NET.at, host:P.name, tr:tierOf(P.rp).st, ms:myMs(), list:NET.roster.map(r=>({n:r.name, p:r.peer, o:r.out ? 1 : 0, tm:r.tm|0, tr:r.tr|0, ms:r.ms})), htm:NET.tm|0, st:state==='room'?'open':'play', ts:NET.ts, er:eraSel(), mp:P.map==null ? 9 : P.map, bl:bcSel()});
+  hostHooks(rm); state = 'room'; veil(); announce();
+}
+function hostHooks(rm){ for(const t of ['hok','no','bk','go','vc','ev','iv','hd','ha','hx','hf']) rm.on(t, () => {}); netOn(rm, 'sn', (d, peer) => { if(NET.ep>0 && G && !G.done && d && d.sd===G.seed && performance.now()-(NET.nhA||0)>900){ NET.nhA = performance.now(); nhSend(peer); } });
+  rm.on('hq', (d, peer) => netSend('ha', {a:performance.now()-(NET.adT||0)<1500 ? 1 : 0}, peer)); rm.on('nh', (d, peer) => nhHost(d, peer));
+  const roster = NET.sendRoster = () => netSend('ro', {ep:NET.ep|0, at:NET.at, host:P.name, tr:tierOf(P.rp).st, ms:myMs(), list:NET.roster.map(r=>({n:r.name, p:r.peer, o:r.out ? 1 : 0, pf:r.pf|0, tm:r.tm|0, tr:r.tr|0, ms:r.ms})), htm:NET.tm|0, st:state==='room'?'open':'play', ts:NET.ts, er:eraSel(), mp:P.map==null ? 9 : P.map, bl:bcSel()});
   rm.on('ro', d => twoHosts(d));
   rm.on('bkok', (d, peer) => backOk(peer));
-  rm.on('hi', (d, peer) => { if(!d) return; if(typeof d.bk==='string'){ backHost(d, peer); return; } if(NET.roster.find(r=>r.peer===peer)){ netSend('hok', {p:peer}, peer); roster(); return; } if(state!=='room'){ netSend('no', {why:'이미 게임을 시작한 방입니다'}, peer); return; } if(NET.roster.length+1>=MAXH){ netSend('no', {why:'방이 가득 찼습니다'}, peer); return; }
-    NET.roster.push({peer, name:String(d && d.name || '손님').slice(0,10), sp:Math.max(0, Math.min(SPR.length-1, d.sp|0)), ch:Math.max(0, Math.min(CHUTE.length-1, d.ch|0)), gx:grClean(d.gx), ms:cleanMs(d.ms), tr:stTier(d.tr).st, tm:d.tm ? 1 : 0}); netSend('hok', {p:peer}, peer); if(NET.wait) NET.wait = NET.wait.filter(q => q.n!==nm10(d.name)); roster(); voiceRoom(); roomView(); announce(); });
+  rm.on('hi', (d, peer) => { if(!d) return; if(typeof d.bk==='string'){ backHost(d, peer); return; } if(NET.roster.find(r=>r.peer===peer)){ netSend('hok', {p:peer}, peer); roster(); return; } if(state!=='room' && !(d.wt && NET.ep>0)){ netSend('no', {why:'이미 게임을 시작한 방입니다'}, peer); return; } if(NET.roster.length+1>=MAXH){ netSend('no', {why:'방이 가득 찼습니다'}, peer); return; }
+    NET.roster.push({peer, name:String(d && d.name || '손님').slice(0,10), sp:Math.max(0, Math.min(SPR.length-1, d.sp|0)), ch:Math.max(0, Math.min(CHUTE.length-1, d.ch|0)), gx:grClean(d.gx), ms:cleanMs(d.ms), tr:stTier(d.tr).st, pf:d.pf ? 1 : 0, tm:d.tm ? 1 : 0}); netSend('hok', {p:peer}, peer); if(NET.wait) NET.wait = NET.wait.filter(q => q.n!==nm10(d.name)); roster(); voiceRoom(); roomView(); announce(); });
   rm.on('set', (d, peer) => { const r = NET.roster.find(r=>r.peer===peer); if(!r || !d) return; if(d.rm){ r.out = 0; r.tr = stTier(d.tr).st; r.ms = cleanMs(d.ms); } r.tm = d.tm ? 1 : 0; roster(); roomView(); });
-  rm.onJoin(peer => { roster(); VC.sent.delete(peer); voiceSync(); });
+  rm.onJoin(peer => { roster(); if(NET.ep>0 && G && !G.done && state!=='room') nhSend(peer); VC.sent.delete(peer); voiceSync(); });
   voiceHook(rm);
   rm.onLeave(peer => { VC.sent.delete(peer); voiceDrop(peer); if(NET.vc) NET.vc = NET.vc.filter(q=>q[0]!==peer); NET.roster = NET.roster.filter(r=>r.peer!==peer); const id = NET.peers[peer];
     if(id!==undefined && G){ const e = G.ents[id]; delete NET.peers[peer]; if(e && !e.bot && (e.alive || !brOnly())){ if(e.veh) exitVeh(e); e.bot = botOf(e); feed(e.name+' 나감 (봇이 이어받음)', e); } }
@@ -2394,29 +2418,83 @@ function hostRoom(back){
   netOn(rm, 'in', (d, peer) => { const id = NET.peers[peer]; if(id===undefined || !G || !d) return; const L = NET.link[peer] || (NET.link[peer] = {ack:0, v:{}, n:0}), I = G.ents[id].I; if(d.j) I.jump = true; if((d.q|0)<=L.ack) return; L.ack = d.q|0; L.at = performance.now(); I.mx = Math.max(-1, Math.min(1, +d.mx||0)); I.my = Math.max(-1, Math.min(1, +d.my||0)); I.a = +d.a||0; I.fire = !!d.f; });
   rm.on('ch', d => chatAdd(d));
   rm.on('act', (d, peer) => { const id = NET.peers[peer]; if(id===undefined || !G || !d || !/^[a-z]{1,9}$/.test(d.k)) return; doAct(G.ents[id], d.k, d.i|0); });
-  state = 'room'; veil(); announce();
 }
 function joinRoomId(id, back){
   if(!NET.ok) return; roomReset();
   NET.mode = 'client'; NET.roomId = id; NET.hostName = (NET.rooms[id]||{}).name || '?';
-  const rm = NET.room = openRoom('r'+id); const hi = () => { if(!back && !NET.bk) netSend('hi', {name:P.name, sp:P.skin|0, ch:P.chute|0, gx:grMine(), tr:tierOf(P.rp).st, ms:myMs(), tm:NET.tm|0}); };
+  const rm = NET.room = openRoom('r'+id); guestHooks(rm, back); state = 'room'; veil(); NET.hi(); setTimeout(()=>{ if(state==='room' && NET.mode==='client' && NET.room===rm) NET.hi(); }, 1500);
+}
+const pcKind = () => { try{ return matchMedia('(pointer:fine)').matches ? 1 : 0; }catch(e){ return 0; } };
+function guestHooks(rm, back){ for(const t of ['hi','bkok','set','in','act']) rm.on(t, () => {}); if(rm.onFast) rm.onFast('in', () => {});
+  const hi = NET.hi = () => { if(!back && !NET.bk) netSend('hi', {pf:pcKind(), wt:NET.hst==='play' ? 1 : 0, name:P.name, sp:P.skin|0, ch:P.chute|0, gx:grMine(), tr:tierOf(P.rp).st, ms:myMs(), tm:NET.tm|0}); };
   NET.in = 0; NET.inT = Date.now(); rm.on('hok', d => { if(d && d.p) NET.pid = String(d.p); if(NET.in) return; NET.in = 1; roomView(); });
   { const kn = setInterval(() => { if(NET.room!==rm || NET.in || state!=='room' || NET.bk){ clearInterval(kn); return; } hi(); roomView(); }, 1500); }
   rm.onJoin(peer => { if(state==='room') hi(); VC.sent.delete(peer); voiceSync(); });
-  rm.on('ro', (d, peer) => { NET.hostPeer = peer; NET.hostName = String(d.host).slice(0,10); NET.roster = (d.list||[]).map(q=>({name:String(q && q.n || '손님').slice(0,10), p:String(q && q.p || ''), out:q && q.o ? 1 : 0, tm:q && q.tm ? 1 : 0, tr:stTier(q && q.tr).st, ms:cleanMs(q && q.ms)})); NET.htr = stTier(d.tr).st; if(NET.roster.some(q => q.name===P.name)) NET.in = 1; NET.hms = cleanMs(d.ms); NET.htm = d.htm ? 1 : 0; { const st = d.st==='play' ? 'play' : 'open'; if(st==='open' && NET.hst==='play' && G && (state==='play' || state==='over')) G.done = true; NET.hst = st; } const was = NET.ts; NET.ts = d.ts||1; NET.er = d.er; NET.mp = d.mp; NET.bl = Math.max(1, Math.min(BCMAX, d.bl|0)); if(state==='room'){ if(was!==NET.ts) veil(); else roomView(); } });
+  rm.on('ro', (d, peer) => { if(!d || NET.hostPeer && peer!==NET.hostPeer && (NET.mv || NET.hst==='play' && rm.ps.has(NET.hostPeer))) return; NET.ep = Math.max(NET.ep|0, d.ep|0); NET.hostPeer = peer; NET.hostName = String(d.host).slice(0,10); NET.roster = (d.list||[]).map(q=>({name:String(q && q.n || '손님').slice(0,10), p:String(q && q.p || ''), out:q && q.o ? 1 : 0, pf:q && q.pf ? 1 : 0, tm:q && q.tm ? 1 : 0, tr:stTier(q && q.tr).st, ms:cleanMs(q && q.ms)})); NET.htr = stTier(d.tr).st; if(NET.roster.some(q => q.name===P.name)) NET.in = 1; NET.hms = cleanMs(d.ms); NET.htm = d.htm ? 1 : 0; { const st = d.st==='play' ? 'play' : 'open'; if(st==='open' && NET.hst==='play' && G && (state==='play' || state==='over')) G.done = true; NET.hst = st; } const was = NET.ts; NET.ts = d.ts||1; NET.er = d.er; NET.mp = d.mp; NET.bl = Math.max(1, Math.min(BCMAX, d.bl|0)); if(state==='room'){ if(was!==NET.ts) veil(); else roomView(); } });
   rm.on('ch', d => chatAdd(d));
   rm.on('no', d => { NET.note = d.why; if(state==='room' && !NET.bk) socSay(String(d.why).slice(0, 60)); if(d.x && NET.bk){ dropRun(); runNote = String(d.why).slice(0, 60); } leaveRoom(); });
   rm.on('bk', (d, peer) => { backLoad(d, peer, rm); });
-  rm.on('go', (d, peer) => { NET.hostPeer = peer; NET.sq = 0; NET.iq = 0; NET.off = null; NET.hist = []; NET.hst = 'play'; NET.gn = (NET.gn|0)+1; specOn = false; NET.myEnt = d.you|0; NET.tok = String(d.tok||''); NET.bk = ''; NET.bq = null; audioOn(); newGame(d.seed, (d.hs||[]).map(h=>({name:String(h.name).slice(0,10), sp:Math.max(0, Math.min(SPR.length-1, h.sp|0)), ch:Math.max(0, Math.min(CHUTE.length-1, h.ch|0)), gx:grClean(h.gx), ms:cleanMs(h.ms), tm:h.tm ? 1 : 0, tr:stTier(h.tr).st})), [1,2,4,11,12,14,95,96,97,99].includes(d.ts) || isWk(d.ts) ? d.ts : 1, [1,2,3,4].includes(d.era) ? d.era : 0, BIO[d.bi|0] ? d.bi|0 : 0); state = 'play'; last = 0; endAt = 0; inp.fire = false; inp.hold = null; inp.arm = 0; inp.png = 0; hudKey = ''; bagOpen = false; veil(); dropRun(); saveRun(); });
-  netOn(rm, 'sn', d => { if((state==='play' || state==='over') && d && d.q>NET.sq && d.sd===G.seed){ NET.sq = d.q; applySnap(d); } });
+  rm.on('go', (d, peer) => { if(NET.mv) return; NET.hd = null; NET.nh = null; NET.snT = performance.now(); NET.hostPeer = peer; NET.sq = 0; NET.iq = 0; NET.off = null; NET.hist = []; NET.hst = 'play'; NET.gn = (NET.gn|0)+1; specOn = false; NET.myEnt = d.you|0; NET.tok = String(d.tok||''); NET.bk = ''; NET.bq = null; audioOn(); newGame(d.seed, (d.hs||[]).map(h=>({name:String(h.name).slice(0,10), sp:Math.max(0, Math.min(SPR.length-1, h.sp|0)), ch:Math.max(0, Math.min(CHUTE.length-1, h.ch|0)), gx:grClean(h.gx), ms:cleanMs(h.ms), tm:h.tm ? 1 : 0, tr:stTier(h.tr).st})), [1,2,4,11,12,14,95,96,97,99].includes(d.ts) || isWk(d.ts) ? d.ts : 1, [1,2,3,4].includes(d.era) ? d.era : 0, BIO[d.bi|0] ? d.bi|0 : 0); state = 'play'; last = 0; endAt = 0; inp.fire = false; inp.hold = null; inp.arm = 0; inp.png = 0; hudKey = ''; bagOpen = false; veil(); dropRun(); saveRun(); });
+  netOn(rm, 'sn', (d, peer) => { if(peer!==NET.hostPeer) return; NET.snT = performance.now(); if((state==='play' || state==='over') && d && d.q>NET.sq && d.sd===G.seed){ NET.sq = d.q; applySnap(d); } });
   voiceHook(rm);
   rm.on('vc', (L, peer) => { if(peer!==NET.hostPeer || !Array.isArray(L)) return; NET.vc = L.slice(0, MAXH).map(q=>[q[0]===null ? NET.hostPeer : String(q[0]), q[1]|0]); voiceSync(); voiceSolo(); });
-  rm.on('ev', d => { if(NET.bq){ NET.bq.push(['ev', d]); return; } if((state==='play' || state==='over') && G) applyEv(d); });
-  rm.on('iv', d => { if(NET.bq){ NET.bq.push(['iv', d]); return; } if(G && me && (state==='play' || state==='over')) applyInv(d); });
-  rm.onLeave(peer => { VC.sent.delete(peer); voiceDrop(peer); if(NET.vc) NET.vc = NET.vc.filter(q=>q[0]!==peer); if(peer===NET.hostPeer && !NET.bk && NET.roster.length && (state==='room' && NET.hst==='open' || G && G.done && (state==='over' || state==='play'))){ hostGone(); return; } if(peer===NET.hostPeer){ NET.note = '방장이 나가서 방이 닫혔습니다'; if(state==='play' && !result && me && (me.alive || !brOnly())){ if(saveRun()) runNote = '방장이 나갔습니다. 방장이 돌아오면 이어하기로 다시 들어갈 수 있습니다.'; leaveRoom(); } else if(state==='room') leaveRoom(); else { roomReset(); if(state==='over') veil(); } } });
-  state = 'room'; veil(); hi(); setTimeout(()=>{ if(state==='room' && NET.mode==='client') hi(); }, 1500);
+  rm.on('ev', (d, peer) => { if(peer!==NET.hostPeer) return; if(NET.bq){ NET.bq.push(['ev', d]); return; } if((state==='play' || state==='over') && G) applyEv(d); });
+  rm.on('iv', (d, peer) => { if(peer!==NET.hostPeer) return; if(NET.bq){ NET.bq.push(['iv', d]); return; } if(G && me && (state==='play' || state==='over')) applyInv(d); });
+  rm.onLeave(peer => { VC.sent.delete(peer); voiceDrop(peer); if(NET.vc) NET.vc = NET.vc.filter(q=>q[0]!==peer); if(peer===NET.hostPeer && !NET.bk && NET.roster.length && (state==='room' && NET.hst==='open' || G && G.done && (state==='over' || state==='play'))){ hostGone(); return; } if(NET.nh && NET.nh.p===peer) NET.nh = null; if(peer===NET.hostPeer){ if(NET.mv && NET.bk){ NET.bk = ''; NET.bq = null; NET.mv.old = peer; NET.mv.q = 0; return; } if(NET.hst==='play' && !NET.bk && (state==='room' ? NET.roster.length>1 : G && !G.done)) hostLost(); else if(!NET.mv) hostQuit(); } });
+  rm.on('hd', (d, peer) => { if(peer===NET.hostPeer) NET.hd = d; });
+  rm.on('hf', (d, peer) => { if(peer!==NET.hostPeer) return; netSend('hfk', {}, peer); hostLost(1); });
+  rm.on('hq', (d, peer) => netSend('ha', {a:!NET.mv && NET.hostPeer && rm.ps.has(NET.hostPeer) && performance.now()-(NET.snT||0)<2500 ? 1 : 0}, peer));
+  rm.on('ha', d => { if(d && d.a && NET.mv) NET.mv.lv = 1; }); rm.on('hx', (d, peer) => { (NET.sk = NET.sk||new Set()).add(peer); });
+  rm.on('nh', (d, peer) => { if(!d || peer===NET.hostPeer || !((d.ep|0)>(NET.ep|0)) || NET.tok && G && d.sd!==G.seed) return; NET.nh = {p:peer, ep:d.ep|0, n:String(d.n).slice(0, 10)}; if(NET.mv) mvTo(); });
 }
-function leaveRoom(){ if(NET.mode==='host') announce('gone'); roomReset(); state = 'home'; result = null; NET.myEnt = 0; newGame(); lobbyJoin(); veil(); }
+/* ---------- 방장 넘겨받기: 방장은 가끔 판 전체를 다음 차례에게 보내 둔다. 방장이 사라지면 그 사람이 방장이 되고 나머지는 그쪽으로 옮긴다 ---------- */
+const gzOut = async t => window.CompressionStream ? new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()) : t;
+const gzIn = async d => { if(typeof d==='string') return d; const b = d instanceof ArrayBuffer ? d : d.buffer ? d.slice() : new Uint8Array(Object.values(d)); return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); };
+/* 넘겨받을 차례: 판에 있는 사람 가운데 컴퓨터가 먼저, 그다음 들어온 순서. 모두가 같은 명단으로 같은 답을 얻는다 */
+const nextL = () => { const L = NET.roster.filter(q => q.out).map(q => ({p:q.peer||q.p, f:q.pf|0})); return L.filter(q => q.f).concat(L.filter(q => !q.f)).map(q => q.p); };
+const hdCan = () => NET.mode==='host' && !!NET.room && !!G && !G.done && !G.tut && !G.tr && (state==='play' || state==='over') && NET.roster.some(q => q.out);
+const hdPack = () => JSON.stringify({v:GVER, g:packG(G), sl:(NET.slots||[]).concat({id:NET.myEnt|0, tok:NET.htok}), ts:NET.ts, ep:NET.ep|0});
+async function hdTick(dt){ if(!hdCan()){ NET.hdT = 0; return; } NET.hdT = (NET.hdT||0)+dt; if(NET.hdB || NET.hdT<(NET.hdN ? 6 : 1.5)) return; NET.hdT = 0; NET.hdB = 1; const rm = NET.room; try{ const to = nextL().filter(p => rm.ps.has(p)).slice(0, (NET.hdN = (NET.hdN|0)+1)%3===1 ? 2 : 1), d = await gzOut(hdPack()); if(NET.room===rm && NET.mode==='host') for(const p of to) rm.send('hd', d, p); }catch(e){ console.error('hd', e); } finally { NET.hdB = 0; } }
+/* 스스로 나가는 방장: 마지막 판을 넘긴 뒤에 방을 떠난다. 내 자리는 봇이 맡고, 살아 있으면 이어하기로 돌아올 수 있다 */
+function hdLeave(){ const rm = NET.room, L = nextL().filter(p => rm.ps.has(p)); if(!L.length) return false; let t; try{ if(canRun() && me.alive) runPut(JSON.stringify({v:GVER, at:Date.now(), n:modeName(), t:Math.floor(G.t), hp:Math.ceil(me.hp), k:me.kills|0, kd:'net', room:NET.roomId, tok:NET.htok, host:(NET.roster.find(q => q.peer===L[0])||{}).name||'?'}), ''); else dropRun(); if(me.veh) exitVeh(me); t = hdPack(); }catch(e){ console.error('hd', e); return false; }
+  voiceEnd(); NET.room = null; for(const k of ['hi','bkok','set','in','ch','act','ro','hq','nh']) rm.on(k, () => {}); rm.onJoin(() => {}); rm.onLeave(() => {}); let ok; const got = new Promise(q => ok = q); rm.on('hfk', ok);
+  NET.lvP = (async () => { try{ const d = await gzOut(t); await Promise.race([rm.send('hd', d, L[0]), new Promise(q => setTimeout(q, 4000))]); for(const p of L) rm.send('hf', {}, p); await Promise.race([got, new Promise(q => setTimeout(q, 4000))]); await new Promise(q => setTimeout(q, 700)); await rm.leave(); }catch(e){ console.error('hf', e); try{ rm.leave(); }catch(_){} } NET.lvP = null; })(); return true; }
+/* 이어받을 때도 내 몫의 기록(현상금, 주간 임무, 숙련도)과 이미 나온 결과는 내 것을 지킨다 */
+const MYG = {btyH:0, btyC:0, bossC:0, masG:undefined, dexC:undefined, bsG:undefined, wc:undefined};
+function useGK(g, my){ const o = G && G.seed===g.seed && NET.mv ? G : null, R0 = result, st = state, en = endAt, sp = specOn, wc = g.wc && Object.fromEntries(Object.keys(g.wc).map(k => [k, 0])); for(const k in MYG) g[k] = o ? o[k] : MYG[k]; if(!g.wc) g.wc = wc||{}; useG(g, my); if(o && R0){ result = R0; state = st; endAt = en; specOn = sp; veil(); } return o; }
+function deadMark(e){ if(!e || !e.alive) return; if(e.veh) exitVeh(e); e.alive = false; e.hp = 0; e.down = 0; e.rank = e.rank||teamsLeft()+1; }
+function hostLost(fin){ if(NET.mode!=='client' || NET.bk || NET.mv) return; NET.mv = {at:performance.now(), old:NET.hostPeer, fin:fin ? 1 : 0, n:NET.roster.length}; NET.sk = new Set(); if(state!=='room') big('방장이 나갔습니다. 게임을 이어받는 중입니다…'); if(NET.nh) mvTo(); else mvStep(); }
+/* 이어받지 못했을 때: 예전처럼 첫 화면으로 간다 */
+function hostQuit(){ NET.mv = null; NET.bk = ''; NET.note = '방장이 나가서 방이 닫혔습니다'; if(state==='play' && !result && me && (me.alive || !brOnly())){ if(saveRun()) runNote = '방장과 연결이 끊겼습니다. 방장이 돌아오면 이어하기로 다시 들어갈 수 있습니다.'; leaveRoom(); } else if(state==='room') leaveRoom(); else { roomReset(); if(state==='over') veil(); } }
+function mvStep(){ const M = NET.mv, rm = NET.room; if(!M || !rm || NET.mode!=='client' || NET.tk) return; const now = performance.now(), age = now-M.at; if(age>(state==='room' ? 24000 : 20000)){ hostQuit(); return; } if(NET.bk) return;
+  const on = p => p===NET.pid || rm.ps.has(p) && p!==M.old; if(M.n>1 && ![...rm.ps].some(p => p!==M.old)){ if(age>2500) hostQuit(); return; }   /* 모두와 끊겼으면 내 인터넷 문제다 */
+  const L = nextL().filter(p => on(p) && !NET.sk.has(p)); if(L[0]!==NET.pid || !NET.tok || state==='room') return;
+  if(!NET.hd){ NET.sk.add(NET.pid); netSend('hx', {}); if(M.n<2) hostQuit(); return; }
+  if(M.fin || M.n<2 && !(now-(NET.gpT||-1e9)<4e4)){ takeOver(); return; } if(M.n<2){ hostQuit(); return; }
+  if(!M.q){ M.q = now; netSend('hq', {}); return; } if(M.lv){ hostQuit(); return; } if(now-M.q>1300) takeOver(); }
+async function takeOver(){ const rm = NET.room, M = NET.mv, old = G; if(NET.tk || !rm) return; NET.tk = 1; let H, g; try{ H = JSON.parse(await gzIn(NET.hd)); if(H.v!==GVER) throw new Error('버전이 다릅니다'); g = unpackG(H.g); if(g.seed!==old.seed) throw new Error('다른 판입니다'); }catch(e){ console.error('take', e); NET.tk = 0; NET.hd = null; return; }
+  if(NET.room!==rm || NET.mode!=='client' || NET.nh || G!==old){ NET.tk = 0; return; } const my = NET.myEnt;
+  try{ const S = H.sl||[], mine = S.find(q => q.id===my); NET.mode = 'host'; NET.htok = mine ? mine.tok : NET.tok; NET.slots = S.filter(q => q.id!==my); NET.ep = Math.max(H.ep|0, NET.ep|0)+1; NET.hostName = P.name; NET.at = Date.now(); NET.ts = H.ts; NET.link = {}; NET.peers = {}; NET.roster = []; NET.sq = 0; NET.acc = 0; NET.hostPeer = null; NET.hst = ''; NET.hd = null; NET.hdN = 0; NET.hdT = 0; NET.vc = null; for(const e of g.ents) e.name = String(e.name).slice(0, 10);
+    if(g.ents[my]) g.ents[my].bot = null; useGK(g, my); hostHooks(rm); for(const q of NET.slots){ const e = G.ents[q.id]; if(e && !e.bot) e.bot = botOf(e); }
+    /* 판이 몇 초 앞의 것이라, 그사이 쓰러진 사람과 옮겨 간 자리는 내가 본 대로 맞춘다 */
+    G.ents.forEach((e, i) => { const o = old.ents[i]; if(!o || o===e) return; if(!o.alive && brOnly()){ deadMark(e); return; } if(e.alive && o.alive && !e.zk && !e.veh && !o.veh && !e.air && !o.air && !e.du && !o.du && !blocked(o.x, o.y, ER)){ e.x = o.x; e.y = o.y; e.hp = Math.max(1, Math.min(e.hp, o.hp)); e.kills = Math.max(e.kills|0, o.kills|0); } });
+    dropRun(); NET.mv = null; NET.tk = 0; NET.nhU = performance.now()+20000; nhSend(); NET.sendRoster(); announce('play'); voiceTeams(); if(state==='play' && !result){ holdT = 3; bigT = 0; } feed(P.name+'님이 방장을 이어받음', me); hudKey = ''; }
+  catch(e){ console.error('take', e); NET.tk = 0; NET.mv = null; leaveRoom(); runNote = '판을 이어받지 못했습니다.'; veil(); } }
+function nhSend(p, re){ netSend('nh', {ep:NET.ep, c:NET.roster.length, sd:G.seed, n:P.name, r:re ? 1 : 0}, p); }
+/* 손님: 새 방장에게 내 자리를 달라고 한다 */
+function mvTo(){ const h = NET.nh; if(!h || !NET.mv) return; NET.hostPeer = h.p; NET.ep = h.ep; NET.hostName = h.n; NET.nh = null; NET.mv.at = performance.now(); if(!NET.tok || state==='room'){ NET.mv = null; NET.in = 0; NET.inT = Date.now(); NET.hi(); return; } NET.bk = NET.tok; NET.bq = []; mvHi(); }
+function mvHi(){ if(NET.mv && NET.bk && NET.mode==='client') netSend('hi', {name:P.name, bk:NET.bk, mv:1, dd:result && brOnly() ? 1 : 0, pf:pcKind(), ms:myMs(), tr:tierOf(P.rp).st}, NET.hostPeer); }
+/* 잠깐 멈췄던 옛 방장이 돌아왔을 때 방장이 둘이 되지 않게: 사람이 많은 쪽이 남고, 같으면 멈췄던 쪽이 손님이 된다 */
+function nhHost(d, p){ if(!d || !G || G.done || d.sd!==G.seed || state!=='play' && state!=='over') return; const now = performance.now(), n = NET.roster.length, c = d.c|0, lose = now-mvL>4000 || now-(NET.gpT||-1e9)<6e4 || NET.peers[p]!==undefined || c>n || c===n && d.r;
+  if(!lose){ if(!d.r){ NET.ep = Math.max(NET.ep|0, d.ep|0)+1; nhSend(p, 1); } return; }
+  const rm = NET.room; NET.mode = 'client'; NET.tok = NET.htok; NET.hst = 'play'; NET.peers = {}; NET.slots = []; NET.link = {}; NET.hd = null; NET.ep = d.ep|0; NET.sq = 1e12; NET.iq = 0; NET.off = null; NET.hist = []; guestHooks(rm, 1); NET.mv = {at:performance.now(), old:null, fin:0, n:1}; NET.nh = {p, ep:d.ep|0, n:String(d.n).slice(0, 10)}; mvTo(); }
+/* 1초에 몇 번: 방장이 멈췄는지 보고, 옮기는 중이면 한 걸음 나아간다. 내 화면이 멈췄다 깨어난 때는 따로 적어 둔다 */
+let mvL = performance.now(), mvN = 0;
+function mvBeat(){ const now = performance.now(); if(now-mvL>4000){ NET.gpT = now; NET.snT = now; } mvL = now; mvN++;
+  if(NET.mode==='client' && NET.room){ if(NET.mv){ mvStep(); if(mvN%4===0) mvHi(); } else if(!NET.bk && NET.tok && G && !G.done && NET.hst==='play' && (state==='play' || state==='over') && now-(NET.snT||now)>7000) hostLost(); }
+  else if(NET.mode==='host' && NET.room && NET.nhU>now && mvN%5===0 && G && !G.done) for(const p of NET.room.ps) if(NET.peers[p]===undefined) nhSend(p); }
+setInterval(() => { try{ mvBeat(); }catch(e){ if(!errN++) console.error('mv', e); } }, 300);
+function leaveRoom(){ if(NET.mode==='host') announce('gone'); if(hdCan()) hdLeave(); roomReset(); state = 'home'; result = null; NET.myEnt = 0; newGame(); lobbyJoin(); veil(); }
 /* ---------- 방은 스스로 나갈 때까지 이어진다 ---------- */
 /* 판이 끝난 뒤 대기실로. 방장은 판을 돌리고 있으므로 모두 끝난 뒤에 돌아간다 */
 function toRoom(){ if(NET.mode==='solo' || !NET.room) return leaveRoom(); const host = NET.mode==='host';
@@ -2436,13 +2514,13 @@ function micBack(){ if(!P.mic || VC.on || VC.ask || !vcCan() || document.hidden)
 function hostStart(){
   if(NET.mode!=='host' || state!=='room') return; NET.goRm = 0; NET.dn = 0; NET.gn = (NET.gn|0)+1; specOn = false; for(const r of NET.roster) r.out = 1;
   const humans = [{name:P.name, sp:P.skin|0, ch:P.chute|0, gx:grMine(), tm:NET.tm|0, tr:tierOf(P.rp).st, ms:myMs()}].concat(NET.roster.map(r=>({name:r.name, sp:r.sp, ch:r.ch, gx:r.gx, ms:r.ms, tm:r.tm|0, tr:r.tr|0}))), seed = (Math.random()*2**31)|0;
-  NET.link = {}; NET.sq = 0; NET.peers = {}; NET.slots = []; NET.roster.forEach((r,i) => { NET.peers[r.peer] = i+1; NET.slots.push({id:i+1, tok:Math.random().toString(36).slice(2,12)}); }); dropRun();
+  NET.ep = 0; NET.hdN = 0; NET.hdT = 0; NET.nhU = 0; NET.htok = Math.random().toString(36).slice(2,12); NET.link = {}; NET.sq = 0; NET.peers = {}; NET.slots = []; NET.roster.forEach((r,i) => { NET.peers[r.peer] = i+1; NET.slots.push({id:i+1, tok:Math.random().toString(36).slice(2,12)}); }); dropRun();
   NET.myEnt = 0; audioOn(); const era = pickEra(NET.ts||1); const bi = pickMap(NET.ts||1); newGame(seed, humans, NET.ts, era, bi); state = 'play'; last = 0; endAt = 0; inp.fire = false; inp.hold = null; inp.arm = 0; inp.png = 0; hudKey = ''; bagOpen = false;
   NET.roster.forEach((r,i) => netSend('go', {seed, hs:humans, you:i+1, ts:NET.ts, era, bi, tok:NET.slots[i].tok}, r.peer));
   NET.sendRoster(); announce('play'); veil(); voiceTeams();
 }
 /* 방장 → 참가자: 1초에 15번 전체 상태, 각자에게 자기 소지품 */
-function netTick(dt){
+function netTick(dt){ NET.adT = performance.now(); hdTick(dt);
   NET.annT += dt; if(NET.annT>2){ NET.annT = 0; announce(); }
   if(!G || state==='room' || state==='home') return;
   NET.acc += dt; if(NET.acc < 1/15) return; NET.acc = Math.min(1/30, NET.acc-1/15);
@@ -2767,16 +2845,17 @@ function step(dt){
     const sx = b.vx*dt, sy = b.vy*dt, n = Math.max(1, Math.ceil(Math.hypot(sx,sy)/5)), by = G.ents[b.o];
     if(!(b.x*0===0 && b.y*0===0)){ b.life = 0; continue; }
     if(b.rn){ b.life -= dt; if(b.life<=0) blast(b, by); continue; }
+    if(b.sv===undefined){ b.sv = inFly(by) ? 1 : 0; b.hop = b.sv && !b.ex ? inLive(b.x, b.y)+1 : 0; }
     if(b.up===undefined && (b.up = skyAim(b, by))) b.over = true;
     if(b.ex && b.h0===undefined) b.h0 = inLive(b.x, b.y);
     const ax = Math.min(b.x, b.x+sx)-130, bx = Math.max(b.x, b.x+sx)+130, ay = Math.min(b.y, b.y+sy)-130, by2 = Math.max(b.y, b.y+sy)+130, inB = q => q.x>ax && q.x<bx && q.y>ay && q.y<by2, nV = G.veh.filter(v => inB(v) && (!sunk(v) || b.tp)), nE = G.ents.filter(inB);   /* 총알 곁에 있는 것만 */
     for(let k=0;k<n && b.life>0;k++){
-      b.x += sx/n; b.y += sy/n; if(G.shl && G.shl.length && shBlock(b, by, sx/n, sy/n)) break; if(k%4===0 || k===n-1){ G.df = b.d0 ? distMul(b.wk, Math.hypot(b.x-b.x0, b.y-b.y0)) : 1; if(b.d0) b.dmg = G.df>1 ? Math.max(b.d0, Math.min(98, b.d0*G.df)) : b.d0*G.df; }
+      b.x += sx/n; b.y += sy/n; if(b.hop){ const h = G.houses[b.hop-1]; if(!h || h.dead || b.x<h.x-8 || b.x>h.x+h.w+8 || b.y<h.y-8 || b.y>h.y+h.h+8) b.hop = 0; } if(G.shl && G.shl.length && shBlock(b, by, sx/n, sy/n)) break; if(k%4===0 || k===n-1){ G.df = b.d0 ? distMul(b.wk, Math.hypot(b.x-b.x0, b.y-b.y0)) : 1; if(b.d0) b.dmg = G.df>1 ? Math.max(b.d0, Math.min(98, b.d0*G.df)) : b.d0*G.df; }
       if(b.ex && !b.over){ const hi = inLive(b.x, b.y), h = G.houses[hi]; if(h && hi!==b.h0 && (h.x+h.w/2-b.x)*b.vx+(h.y+h.h/2-b.y)*b.vy<=0){ b.life = 0; blast(b, by); break; } }   /* 뚫린 구멍이나 문으로 들어간 포탄은 건물 안에서 터진다 */
-      if((!b.over && shotBlocked(b.x,b.y)) || !inDu(b.y) && (b.x<0 || b.y<0 || b.x>WORLD || b.y>WORLD)){ b.life = 0; if(b.ex) blast(b, by); else { sfx(isL(b.fx) ? 'lh'+b.fx : b.fx>97 ? 'sp4:'+b.fx : b.fx>39 ? 'sp4' : 'sp0', b.x, b.y); sfx('thud', b.x, b.y); legWall(b, by); if(isL(b.fx)){ const v = Math.hypot(b.vx, b.vy)||1; legSplash(b, by, b.x-b.vx/v*8, b.y-b.vy/v*8); } } break; }
+      if((!b.over && !b.hop && shotBlocked(b.x,b.y)) || !inDu(b.y) && (b.x<0 || b.y<0 || b.x>WORLD || b.y>WORLD)){ b.life = 0; if(b.ex) blast(b, by); else { sfx(isL(b.fx) ? 'lh'+b.fx : b.fx>97 ? 'sp4:'+b.fx : b.fx>39 ? 'sp4' : 'sp0', b.x, b.y); sfx('thud', b.x, b.y); legWall(b, by); if(isL(b.fx)){ const v = Math.hypot(b.vx, b.vy)||1; legSplash(b, by, b.x-b.vx/v*8, b.y-b.vy/v*8); } } break; }
       const BH = G.boss && by && !by.zk ? bossIn(b.x, b.y, b.wr ? b.wr*.4 : 0, b.wr ? b.hs : null) : null; if(BH){ sfx(isL(b.fx) ? 'lh'+b.fx : 'sp1', b.x, b.y); if(b.wr){ b.hs.push(BH.id); bossHurt(b.dmg, by, b.fx, BH); } else { b.life = 0; if(b.ex) blast(b, by); else { bossHurt(b.dmg, by, b.fx, BH); legSplash(b, by, b.x, b.y, BH); } break; } }
-      for(const v of nV){ if(v.dead){ if(vGho(v) || b.over || (v.x-b.x)**2+(v.y-b.y)**2 > (VEH[v.k].r*.72)**2) continue; b.life = 0; if(b.ex) blast(b, by); else { sfx('sp0', b.x, b.y); sfx('thud', b.x, b.y); } break; } if(v.id===b.vo || (v.x-b.x)**2+(v.y-b.y)**2 > (VEH[v.k].r+((b.up || b.sk) && b.ex && VEH[v.k].fly && crew(v) && !crewAl(by, v) ? 30 : -4))**2) continue; b.life = 0; b.av = vUp(v) ? 1 : 0; if(b.ex) blast(b, by); else { sfx(isL(b.fx) ? 'lh'+b.fx : b.fx>97 ? 'sp4:'+b.fx : b.fx>39 ? 'sp4' : 'sp0', b.x, b.y); sfx('thud', b.x, b.y); G.lf = isL(b.fx) ? b.fx : 0; vdmg(v, b.dmg*(b.fx>0 && b.fx<30 && b.fx!==19 && b.fx!==20 || lel(b.fx)>7 ? Math.max(LEGARM, VEH[v.k].arm) : VEH[v.k].arm)*(b.aa && VEH[v.k].fly ? 4 : 1), by); G.lf = 0; if(isL(b.fx)){ inflictV(v, b.fx, by); legSplash(b, by, b.x, b.y, v); } } break; }
-      if(b.life>0) for(const e of nE){ G.lk = isL(b.fx) ? b.fx : 0; if(e.alive && !e.air && !e.veh && e.id!==b.o && !(b.up && inLive(e.x, e.y)>=0) && (e.x-b.x)**2+(e.y-b.y)**2 < (b.ex ? 900 : b.wr ? (ER+b.wr*.5)**2 : ER*ER)*(e.zk ? ZK[e.zk].s**2 : 1)){ if(b.wr){ if(b.hs.includes(e.id)) continue; b.hs.push(e.id); sfx(G.lk ? 'lh'+G.lk : 'sp1', e.x, e.y); damage(e, b.dmg, by); G.lk = 0; if(isL(b.fx)){ inflict(e, b.fx, by, b); legSplash(b, by, e.x, e.y, e); } continue; } b.life = 0; if(b.ex) blast(b, by, e); else { sfx(G.lk ? 'lh'+G.lk : 'sp1', b.x, b.y); damage(e, b.dmg, by); } G.lk = 0; if(isL(b.fx)){ inflict(e, b.fx, by, b); legSplash(b, by, e.x, e.y, e); } break; } G.lk = 0; }
+      for(const v of nV){ if(v.dead){ if(vGho(v) || b.over || (v.x-b.x)**2+(v.y-b.y)**2 > (VEH[v.k].r*.72)**2) continue; b.life = 0; if(b.ex) blast(b, by); else { sfx('sp0', b.x, b.y); sfx('thud', b.x, b.y); } break; } if(v.id===b.vo || (b.hop ? !vUp(v) : !b.over && !b.sv && vUp(v) && inLive(b.x, b.y)>=0) || (v.x-b.x)**2+(v.y-b.y)**2 > (VEH[v.k].r+((b.up || b.sk) && b.ex && VEH[v.k].fly && crew(v) && !crewAl(by, v) ? 30 : -4))**2) continue; b.life = 0; b.av = vUp(v) ? 1 : 0; if(b.ex) blast(b, by); else { sfx(isL(b.fx) ? 'lh'+b.fx : b.fx>97 ? 'sp4:'+b.fx : b.fx>39 ? 'sp4' : 'sp0', b.x, b.y); sfx('thud', b.x, b.y); G.lf = isL(b.fx) ? b.fx : 0; vdmg(v, b.dmg*(b.fx>0 && b.fx<30 && b.fx!==19 && b.fx!==20 || lel(b.fx)>7 ? Math.max(LEGARM, VEH[v.k].arm) : VEH[v.k].arm)*(b.aa && VEH[v.k].fly ? 4 : 1), by); G.lf = 0; if(isL(b.fx)){ inflictV(v, b.fx, by); legSplash(b, by, b.x, b.y, v); } } break; }
+      if(b.life>0 && !b.hop) for(const e of nE){ if(b.sv && !e.veh && inLive(e.x, e.y)>=0) continue; G.lk = isL(b.fx) ? b.fx : 0; if(e.alive && !e.air && !e.veh && e.id!==b.o && !(b.up && inLive(e.x, e.y)>=0) && (e.x-b.x)**2+(e.y-b.y)**2 < (b.ex ? 900 : b.wr ? (ER+b.wr*.5)**2 : ER*ER)*(e.zk ? ZK[e.zk].s**2 : 1)){ if(b.wr){ if(b.hs.includes(e.id)) continue; b.hs.push(e.id); sfx(G.lk ? 'lh'+G.lk : 'sp1', e.x, e.y); damage(e, b.dmg, by); G.lk = 0; if(isL(b.fx)){ inflict(e, b.fx, by, b); legSplash(b, by, e.x, e.y, e); } continue; } b.life = 0; if(b.ex) blast(b, by, e); else { sfx(G.lk ? 'lh'+G.lk : 'sp1', b.x, b.y); damage(e, b.dmg, by); } G.lk = 0; if(isL(b.fx)){ inflict(e, b.fx, by, b); legSplash(b, by, e.x, e.y, e); } break; } G.lk = 0; }
     }
     if(b.life>0){ b.life -= dt; if(b.life<=0 && b.ex) blast(b, by); }
   }
@@ -3496,7 +3575,7 @@ const WXM = [WXN, {night:'오로라가 뜬 밤입니다', fog:'눈보라가 붑�
 /* 번개: 시각만 보고 정하므로 모두가 비슷한 때에 본다 */
 function boltAt(){ const m = G.bi>4 ? 0 : G.bi|0; if(!(G.wx==='rain' && (m===0 || m===3 || m===4) || G.wx==='fog' && m===4)) return null; const c = Math.floor(G.t/12), a = hsh(c, 71); if(a>.7) return null; return {id:c+1, age:G.t-c*12-hsh(c, 72)*8, far:.4+hsh(c, 73)*1.6}; }
 const PUFF = {}; function puffC(c){ if(PUFF[c]) return PUFF[c]; const q = document.createElement('canvas'); q.width = q.height = 128; const g = q.getContext('2d'); for(let i=0;i<9;i++){ const a = i*TAU/8, r = i ? 26 : 0, x = 64+Math.cos(a)*r, y = 64+Math.sin(a)*r*.8, w = 22+hsh(i,4)*15, z = g.createRadialGradient(x,y,0,x,y,w); z.addColorStop(0, `rgba(${c},.5)`); z.addColorStop(1, `rgba(${c},0)`); g.fillStyle = z; g.fillRect(0,0,128,128); } return PUFF[c] = q; }
-function wxFx(camX, camY, hw, hh){ const m = G.bi>4 ? 0 : G.bi|0, wx = G.wx, T = G.t, md = (a,b) => ((a%b)+b)%b, W = hw*2, H = hh*2, x0 = camX-hw, y0 = camY-hh, q = SCQ<.8 ? .6 : 1; G.ind = (G.ind||0)+((houseAt(me.x, me.y, 0) && !me.air ? 1 : 0)-(G.ind||0))*.08; const out = 1-.8*G.ind;
+function wxFx(camX, camY, hw, hh){ const m = G.bi>4 ? 0 : G.bi|0, wx = G.wx, T = G.t, md = (a,b) => ((a%b)+b)%b, W = hw*2, H = hh*2, x0 = camX-hw, y0 = camY-hh, q = SCQ<.8 ? .6 : 1; G.ind = (G.ind||0)+((houseAt(me.x, me.y, 0) && !me.air && !inFly(me) ? 1 : 0)-(G.ind||0))*.08; const out = 1-.8*G.ind;
   const at = (i, vx, vy, pad=0) => [x0-pad+md(hsh(i,11)*(W+pad*2)*3+T*vx-x0, W+pad*2), y0-pad+md(hsh(i,12)*(H+pad*2)*3+T*vy-y0, H+pad*2)];
   const puffs = (n, c, r, vx, vy, al) => { const p = puffC(c); for(let i=0;i<n;i++){ const s = r*(.7+hsh(i,13)*.8), [x,y] = at(i, vx*(.7+hsh(i,14)*.6), vy, s); cx.globalAlpha = al*.35*(.55+.45*hsh(i,15))*out; cx.drawImage(p, x-s, y-s*.75, s*2, s*1.5); } cx.globalAlpha = 1; };
   const streak = (n, vx, vy, len, c, w, al) => { cx.strokeStyle = c; cx.lineWidth = w; cx.globalAlpha = al*.55*(.4+.6*out); const v = Math.hypot(vx, vy), a = vx/v*len, b = vy/v*len; cx.beginPath(); for(let i=0;i<n*.4*q*out;i++){ const k = .8+hsh(i,16)*.5, [x,y] = at(i+40, vx*k, vy*k); cx.moveTo(x, y); cx.lineTo(x-a*k, y-b*k); } cx.stroke(); cx.globalAlpha = 1; };
@@ -5001,7 +5080,7 @@ function draw0(){ mobWarm();
   if(G.bi) for(const t of G.trees){ if(!vis(t.x,t.y,t.r+14)) continue; const under = (me.x-t.x)**2+(me.y-t.y)**2 < t.r*t.r; cx.globalAlpha = under ? .34 : .96; { const q = G.bi===4 ? .6 : 1.08; shade0(cx, t.x+t.r*.26, t.y+t.r*.36, t.r*q, t.r*q, G.bi===1 ? .3 : .42); } bioTree(t); }
   else for(const t of G.trees) if(vis(t.x,t.y,t.r)) for(const [en, al] of eraMix(E0, t.x, t.y)){ G.era = en; const under = (me.x-t.x)**2+(me.y-t.y)**2 < t.r*t.r; cx.globalAlpha = (under ? .34 : .96)*al; if(1){ shade0(cx, t.x+t.r*.26, t.y+t.r*.36, t.r*1.12, t.r*1.08, .42); eraTree(t); if(G.nc){ cx.globalAlpha = under ? .15 : .5; cx.drawImage(ncDisc(), t.x-t.r*1.3, t.y-t.r*1.3, t.r*2.6, t.r*2.6); } continue; } if(artReady){ const q = t.r*2.5; cx.fillStyle = 'rgba(0,0,0,.18)'; cx.beginPath(); cx.arc(t.x+6,t.y+9,t.r,0,TAU); cx.fill(); tile(Math.floor(t.x)%5===0?'bush2':'bush', t.x-q/2, t.y-q/2, q, q); continue; } cx.fillStyle = '#2f6e3f'; cx.beginPath(); cx.arc(t.x,t.y,t.r,0,TAU); cx.fill(); cx.fillStyle = '#3d8550'; cx.beginPath(); cx.arc(t.x-t.r*.2,t.y-t.r*.2,t.r*.6,0,TAU); cx.fill(); } cx.globalAlpha = 1; G.era = E0;
   for(const h of G.houses) if(vis(h.x+h.w/2, h.y+h.h/2, 720)){
-    const inside = h.dead || (me.x>h.x-4 && me.x<h.x+h.w+4 && me.y>h.y-4 && me.y<h.y+h.h+4);
+    const inside = h.dead || !inFly(me) && (me.x>h.x-4 && me.x<h.x+h.w+4 && me.y>h.y-4 && me.y<h.y+h.h+4);
     h.ra = (h.ra===undefined ? 1 : h.ra) + ((inside?0:1)-(h.ra===undefined?1:h.ra))*.18;
     if(h.ra<.03) continue;
     cx.globalAlpha = h.ra;
@@ -5021,28 +5100,28 @@ function draw0(){ mobWarm();
   /* 밖에서 문과 창문 너머로 보이는 만큼만 실내가 드러난다: 내 위치에서 개구부 양 끝을 지나는 부채꼴 */
   if(me.alive && !me.air) for(const h of G.houses){
     if((h.ra||0)<.5 || !vis(h.x+h.w/2, h.y+h.h/2, 720) || Math.hypot(h.x+h.w/2-me.x, h.y+h.h/2-me.y)>(BIGB[h.type] ? 1250 : 950)) continue;
-    const ops = [];
-    for(const r of h.wins.concat(h.doors, h.gap||[])){
+    const ops = [], sky = inFly(me);
+    for(const r of sky ? h.wins : h.wins.concat(h.doors, h.gap||[])){
       const horiz = r.w>r.h;
       if(horiz){ const top = r.y+r.h/2 < h.y+h.h/2, y = top ? h.y+6 : h.y+h.h-6; if(top ? me.y<h.y-2 : me.y>h.y+h.h+2) ops.push([r.x+3, y, r.x+r.w-3, y]); }
       else { const left = r.x+r.w/2 < h.x+h.w/2, x = left ? h.x+6 : h.x+h.w-6; if(left ? me.x<h.x-2 : me.x>h.x+h.w+2) ops.push([x, r.y+3, x, r.y+r.h-3]); }
     }
     if(!ops.length) continue;
-    const d0 = Math.min(...ops.map(o => segD(me.x, me.y, o[0], o[1], o[2], o[3]))), dep = d0<90 ? 210 : 130;   /* 창가에 붙어야 깊이 보이고, 멀면 창 가까이만 어둑하게 보인다 */
+    const d0 = Math.min(...ops.map(o => segD(me.x, me.y, o[0], o[1], o[2], o[3]))), dep = sky ? 80 : d0<90 ? 210 : 130;   /* 창가에 붙어야 깊이 보이고, 멀면 창 가까이만 어둑하게 보인다 */
     cx.save(); cx.beginPath(); cx.rect(h.x, h.y, h.w, h.h); cx.clip();
     cx.beginPath();
     for(const [ax,ay,bx,by] of ops){ const da = Math.hypot(ax-me.x, ay-me.y)||1, db = Math.hypot(bx-me.x, by-me.y)||1;
       cx.moveTo(ax,ay); cx.lineTo(bx,by); cx.lineTo(bx+(bx-me.x)/db*1400, by+(by-me.y)/db*1400); cx.lineTo(ax+(ax-me.x)/da*1400, ay+(ay-me.y)/da*1400); cx.closePath(); }
     cx.clip(); cx.save(); cx.beginPath(); cx.arc(me.x, me.y, d0+dep, 0, TAU); cx.clip();
     for(let j=Math.floor(h.y/CS);j<=Math.floor((h.y+h.h)/CS);j++) for(let i=Math.floor(h.x/CS);i<=Math.floor((h.x+h.w)/CS);i++){ const c = (G.wv && G.cn && eraAt(h.x+h.w/2, h.y+h.h/2)===G.era ? G.cn : G.ch).get(i*1000+j); if(c) cx.drawImage(c, i*CS-1, j*CS-1, CS+2, CS+2); }
-    if(d0<90) for(const L of G.loot) if(L.x>h.x && L.x<h.x+h.w && L.y>h.y && L.y<h.y+h.h) lootIcon(L, L.x, L.y);
+    if(d0<90 && !sky) for(const L of G.loot) if(L.x>h.x && L.x<h.x+h.w && L.y>h.y && L.y<h.y+h.h) lootIcon(L, L.x, L.y);
     { const g = cx.createRadialGradient(me.x, me.y, d0, me.x, me.y, d0+dep); g.addColorStop(0, d0<90 ? 'rgba(14,16,20,.3)' : 'rgba(14,16,20,.55)'); g.addColorStop(1, 'rgba(14,16,20,.8)'); cx.fillStyle = g; cx.fillRect(h.x,h.y,h.w,h.h); } roomShade(h);
     { const rf = eraRoof(h); if(rf) for(let q=0;q<11;q++){ cx.save(); cx.beginPath(); cx.rect(h.x, h.y, h.w, h.h); cx.arc(me.x, me.y, d0+dep*(.4+q*.055), 0, TAU, true); cx.clip('evenodd'); cx.globalAlpha = [.1,.12,.14,.16,.19,.23,.29,.36,.46,.62,.85][q]; cx.drawImage(rf, h.x-14, h.y-14, h.w+28, h.h+28); cx.restore(); } } cx.restore();
-    for(const e of G.ents) if(e.alive && e!==me && !e.air && e.x>h.x-ER && e.x<h.x+h.w+ER && e.y>h.y-ER && e.y<h.y+h.h+ER && los(me.x,me.y,e.x,e.y)) drawEnt(e);
+    for(const e of G.ents) if(e.alive && e!==me && !e.air && e.x>h.x-ER && e.x<h.x+h.w+ER && e.y>h.y-ER && e.y<h.y+h.h+ER && (!sky || Math.hypot(e.x-me.x, e.y-me.y)<d0+dep) && los(me.x,me.y,e.x,e.y)) drawEnt(e);
     drawBul(); drawParts();
     cx.restore();
   }
-  if(me.alive && !me.air && !DU) for(const h of G.houses) if(!h.dead && me.x>h.x-4 && me.x<h.x+h.w+4 && me.y>h.y-4 && me.y<h.y+h.h+4) roomShade(h);
+  if(me.alive && !me.air && !DU && !inFly(me)) for(const h of G.houses) if(!h.dead && me.x>h.x-4 && me.x<h.x+h.w+4 && me.y>h.y-4 && me.y<h.y+h.h+4) roomShade(h);
   xOver(vis); tutDraw(); blindMarks(vis); nadeDraw();
   /* 지뢰, 날아가는 수류탄, 연막, 보급 상자, 포격 구역 */
   for(const m of G.mines) if(vis(m.x,m.y,30) && inWater(m.x, m.y)) seaMine(m); else if(vis(m.x,m.y,20)){ const mm = m.o===me.id || G.ents[m.o] && ally(me, G.ents[m.o]); cx.globalAlpha = mm ? .95 : .62; if(mm){ cx.strokeStyle = '#8be08f'; cx.lineWidth = 2; cx.beginPath(); cx.arc(m.x, m.y, 14, 0, TAU); cx.stroke(); } cx.fillStyle = '#4c513b'; cx.beginPath(); cx.arc(m.x, m.y, 10, 0, TAU); cx.fill(); cx.fillStyle = '#e0523f'; cx.beginPath(); cx.arc(m.x, m.y, 3, 0, TAU); cx.fill(); cx.globalAlpha = 1; }
@@ -6663,30 +6742,30 @@ const canRun = () => !!(G && me && state==='play' && !result && !G.done && !G.tu
 function runPut(m, d){ RUNM = null; try{ localStorage.removeItem(RUND); if(d) localStorage.setItem(RUND, d); localStorage.setItem(RUNK, m); }catch(e){ try{ localStorage.removeItem(RUND); localStorage.removeItem(RUNK); }catch(_){} RUNM = {[RUNK]:m, [RUND]:d}; } }
 function saveRun(){ if(!canRun()) return false; const m = {v:GVER, at:Date.now(), n:modeName(), t:Math.floor(G.t), hp:Math.ceil(me.hp), k:me.kills|0};
   if(NET.mode==='client'){ if(!NET.tok) return false; Object.assign(m, {kd:'net', room:NET.roomId, tok:NET.tok, host:NET.hostName}); runPut(JSON.stringify(m), ''); return true; }
-  try{ m.kd = NET.mode==='host' ? 'host' : 'solo'; if(m.kd==='host') Object.assign(m, {room:NET.roomId, ts:NET.ts, slots:NET.slots||[]}); m.my = G.ents.indexOf(me); runPut(JSON.stringify(m), JSON.stringify(packG(G))); return true; }catch(e){ console.error('save', e); return false; } }
+  try{ m.kd = NET.mode==='host' ? 'host' : 'solo'; if(m.kd==='host') Object.assign(m, {room:NET.roomId, ts:NET.ts, slots:NET.slots||[], tok:NET.htok, gs:NET.roster.filter(q => q.out).length}); m.my = G.ents.indexOf(me); runPut(JSON.stringify(m), JSON.stringify(packG(G))); return true; }catch(e){ console.error('save', e); return false; } }
 let runNote = '';
 function runInfo(){ const s = runGet(RUNK); if(!s) return null; let m = null; try{ m = JSON.parse(s); }catch(e){} if(!m || typeof m!=='object' || !['solo','host','net'].includes(m.kd) || !(Date.now()-m.at<(m.kd==='solo' ? 7*864e5 : 36e5)) || (m.kd!=='net' && !runGet(RUND))){ dropRun(); return null; } if(m.v!==GVER){ dropRun(); runNote = '게임이 업데이트되어 하던 판은 이어할 수 없습니다. 새로 시작해 주세요.'; return null; } return m; }
 function runCard(){ const m = runInfo(), note = runNote ? `<p class="note warn">${esc(runNote)}</p>` : ''; if(!m) return note; const s = Math.max(0, Math.floor((Date.now()-m.at)/60000)), t = m.t|0;
   return note+`<div class="resume"><div><b>하던 판이 있습니다</b><small>${esc(m.n)} · ${Math.floor(t/60)}:${String(t%60).padStart(2, '0')} · ${m.kd==='net' ? esc(m.host)+'의 방' : '체력 '+(m.hp|0)+' · 처치 '+(m.k|0)}${m.kd==='host' ? ' · 내가 연 방' : ''} · ${s<1 ? '방금' : s<60 ? s+'분 전' : s<1440 ? Math.floor(s/60)+'시간 전' : Math.floor(s/1440)+'일 전'}</small></div><button type="button" id="runGo">이어하기</button><button type="button" class="sub" id="runDel">버리기</button></div>`; }
-function resumeRun(){ const m = runInfo(); if(!m){ veil(); return; } runNote = '';
+async function resumeRun(own){ const m = runInfo(); if(!m){ veil(); return; } if(NET.lvP){ runNote = '연결을 정리하는 중입니다. 잠시만 기다려 주세요.'; veil(); await NET.lvP; } runNote = '';
   if(m.kd!=='solo' && !NET.ok && !(m.kd==='host' && NET.note)){ runNote = '연결을 준비하는 중입니다. 잠시 뒤 다시 눌러 주세요.'; veil(); return; }
-  if(m.kd==='net'){ backJoin(m); return; }
+  if(m.kd==='net'){ backJoin(m); return; } if(m.kd==='host' && NET.ok && m.tok && m.gs>0 && own!==1){ backJoin(m, 1); return; }
   try{ const g = unpackG(JSON.parse(runGet(RUND))), my = m.my|0, S = m.kd==='host' && Array.isArray(m.slots) ? m.slots : []; audioOn(); if(m.kd==='host' && NET.ok) hostRoom(m); else { roomReset(); } useG(g, my); for(const q of S){ const e = G.ents[q.id]; if(e && !e.bot) e.bot = botOf(e); } if(NET.mode==='host') announce('play'); holdT = 3; }
   catch(e){ console.error('resume', e); dropRun(); runNote = '저장된 판을 읽지 못했습니다. 새로 시작해 주세요.'; leaveRoom(); } }
 /* 손님: 끊긴 자리로 돌아간다. 방장이 지금 판 전체를 보내 준다 */
-function backJoin(m){ joinRoomId(m.room, 1); NET.bk = m.tok; NET.bq = []; NET.hostName = String(m.host||'?').slice(0, 10); veil(); const room = NET.room, hi = () => { if(NET.room===room && NET.bk) netSend('hi', {name:P.name, bk:m.tok, ms:myMs(), tr:tierOf(P.rp).st}); }; hi(); room.onJoin(hi); setTimeout(hi, 2500); setTimeout(hi, 7000); setTimeout(() => { if(NET.room===room && NET.bk){ runNote = '방장을 찾지 못했습니다. 방장이 돌아온 뒤 다시 눌러 주세요.'; leaveRoom(); } }, 18000); }
-async function backLoad(d, peer, room){ if(!NET.bk || NET.room!==room) return; try{ if(typeof d!=='string'){ const b = d instanceof ArrayBuffer ? d : d.buffer ? d.slice() : new Uint8Array(Object.values(d)); d = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); } if(NET.room!==room) return; const q = JSON.parse(d), g = unpackG(q.g); for(const e of g.ents) e.name = String(e.name).slice(0, 10);
-    const Q = NET.bq||[]; NET.tok = NET.bk; NET.bk = ''; NET.bq = null; NET.hostPeer = peer; NET.sq = 0; NET.iq = 0; NET.off = null; NET.hist = []; if(g.ents[q.id|0]) g.ents[q.id|0].bot = null; useG(g, q.id|0); audioOn(); for(const [t, v] of Q) t==='ev' ? applyEv(v) : applyInv(v); netSend('bkok', {tok:NET.tok}, peer); saveRun(); big('다시 돌아왔습니다!'); }
+function backJoin(m, own){ joinRoomId(m.room, 1); NET.bk = m.tok; NET.bq = []; NET.hostName = String(m.host||'?').slice(0, 10); veil(); const room = NET.room, hi = () => { if(NET.room===room && NET.bk && !NET.mv) netSend('hi', {name:P.name, bk:m.tok, pf:pcKind(), ms:myMs(), tr:tierOf(P.rp).st}); }; hi(); room.onJoin(hi); setTimeout(hi, 2500); setTimeout(hi, 7000); setTimeout(() => { if(NET.room===room && NET.bk){ if(own){ const q = runGet(RUNK), z = runGet(RUND); leaveRoom(); runPut(q, z); setTimeout(() => resumeRun(1), 700); return; } runNote = '방장을 찾지 못했습니다. 방장이 돌아온 뒤 다시 눌러 주세요.'; leaveRoom(); } }, own ? 9000 : 18000); }
+async function backLoad(d, peer, room){ if(!NET.bk || NET.room!==room) return; try{ d = await gzIn(d); if(NET.mv && peer!==NET.hostPeer) return; if(NET.room!==room) return; const q = JSON.parse(d), g = unpackG(q.g); for(const e of g.ents) e.name = String(e.name).slice(0, 10);
+    const Q = NET.bq||[]; NET.tok = NET.bk; NET.bk = ''; NET.bq = null; NET.hostPeer = peer; NET.sq = 0; NET.iq = NET.iq|0; NET.off = null; NET.hist = []; if(g.ents[q.id|0]) g.ents[q.id|0].bot = null; const mv = NET.mv; useGK(g, q.id|0); NET.mv = null; NET.nh = null; NET.hd = null; NET.snT = performance.now(); NET.hst = 'play'; audioOn(); for(const [t, v] of Q) t==='ev' ? applyEv(v) : applyInv(v); netSend('bkok', {tok:NET.tok}, peer); saveRun(); big(mv ? NET.hostName+'님이 방장을 이어받았습니다' : '다시 돌아왔습니다!'); }
   catch(e){ console.error('back', e); if(NET.room===room){ runNote = '판을 이어받지 못했습니다. 다시 눌러 주세요.'; leaveRoom(); } } }
 /* 방장: 나갔던 손님에게 자리를 돌려준다. 준비될 때까지는 봇이 계속 움직인다 */
-async function backHost(d, peer){ const q = (NET.slots||[]).find(o => o.tok===d.bk), e = q && G ? G.ents[q.id] : null, no = why => netSend('no', {why, x:1}, peer); if(NET.peers[peer]!==undefined) return; if(!e || G.done || state==='room' || state==='home'){ no('이미 끝난 판입니다'); return; } if(!e.alive && (brOnly() || e.gone)){ no('캐릭터가 쓰러져서 이어할 수 없습니다'); return; }
+async function backHost(d, peer){ const q = (NET.slots||[]).find(o => o.tok===d.bk), e = q && G ? G.ents[q.id] : null, no = why => netSend('no', {why, x:1}, peer); if(NET.peers[peer]!==undefined) return; if(!e || G.done || state==='room' || state==='home'){ no('이미 끝난 판입니다'); return; } if(d.mv && d.dd && brOnly()) deadMark(e); if(!e.alive && !d.mv && (brOnly() || e.gone)){ no('캐릭터가 쓰러져서 이어할 수 없습니다'); return; }
   for(const p in NET.peers) if(NET.peers[p]===q.id){ delete NET.peers[p]; NET.roster = NET.roster.filter(r => r.peer!==p); if(!e.bot) e.bot = botOf(e); }
-  NET.roster.push({peer, name:e.name, sp:e.sp|0, ch:e.ch|0, ms:cleanMs(d.ms), tr:stTier(d.tr).st, tm:0}); NET.peers[peer] = q.id; NET.link[peer] = {ack:0, v:{}, n:0, sk:G.ev.slice(), bk:1}; const room = NET.room, s = JSON.stringify({id:q.id, g:packG(G)}); let out = s; try{ if(window.CompressionStream) out = new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); }catch(x){ out = s; } if(NET.room===room && NET.peers[peer]===q.id) netSend('bk', out, peer); NET.sendRoster(); }
-function backOk(peer){ const id = NET.peers[peer], L = NET.link[peer]; if(id===undefined || !G || !L || !L.bk) return; L.bk = 0; const e = G.ents[id]; e.bot = null; Object.assign(e.I, {mx:0, my:0, fire:false, jump:false}); e.heal = 0; feed(e.name+' 돌아옴', e); voiceTeams(); announce(); }
+  NET.roster.push({peer, name:e.name, sp:e.sp|0, ch:e.ch|0, ms:cleanMs(d.ms), tr:stTier(d.tr).st, tm:0, out:1, pf:d.pf ? 1 : 0}); NET.peers[peer] = q.id; NET.link[peer] = {ack:0, v:{}, n:0, sk:G.ev.slice(), bk:1}; const room = NET.room, s = JSON.stringify({id:q.id, g:packG(G)}); let out = s; try{ if(window.CompressionStream) out = new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); }catch(x){ out = s; } if(NET.room===room && NET.peers[peer]===q.id) netSend('bk', out, peer); NET.sendRoster(); }
+function backOk(peer){ const id = NET.peers[peer], L = NET.link[peer]; if(id===undefined || !G || !L || !L.bk) return; L.bk = 0; const e = G.ents[id]; e.bot = null; Object.assign(e.I, {mx:0, my:0, fire:false, jump:false}); e.heal = 0; if(!(NET.nhU>performance.now())) feed(e.name+' 돌아옴', e); voiceTeams(); announce(); }
 /* 잠시 멈춤 */
 let paused = false, holdT = 0;
 function pauseSet(on){ on = !!(on && state==='play' && G && !result); paused = on; const el = $('pause'); el.hidden = !on; if(!on) return; stickOff(); inp.fire = false; const n = NET.mode, L = canRun();
-  el.innerHTML = `<h2>${n==='solo' ? '잠시 멈춤' : '나가시겠습니까?'}</h2><p>${!L ? '나가면 처음 화면으로 돌아갑니다.' : n==='solo' ? '나가도 지금 상태가 저장됩니다. 처음 화면의 <b>이어하기</b>로 돌아올 수 있습니다.' : n==='host' ? '내가 연 방이라 나가면 손님도 함께 나가집니다. <b>이어하기</b>로 방을 다시 열면 손님도 이어하기로 돌아올 수 있습니다.' : '나간 동안 봇이 대신 움직입니다. 판이 끝나거나 쓰러지기 전에 <b>이어하기</b>로 돌아오면 됩니다.'}</p><div class="row2"><button type="button" id="pzGo">계속하기</button><button type="button" class="sub" id="pzOut">나가기</button></div>${afRow()}${n==='solo' ? '' : '<p class="note">이 창이 떠 있어도 게임은 계속됩니다.</p>'}`; }
+  el.innerHTML = `<h2>${n==='solo' ? '잠시 멈춤' : '나가시겠습니까?'}</h2><p>${!L ? '나가면 처음 화면으로 돌아갑니다.' : n==='solo' ? '나가도 지금 상태가 저장됩니다. 처음 화면의 <b>이어하기</b>로 돌아올 수 있습니다.' : n==='host' ? (hdCan() ? '나가면 다른 사람이 방장을 이어받아 게임이 계속됩니다. 나간 동안 봇이 대신 움직이고, 쓰러지기 전에 <b>이어하기</b>로 돌아올 수 있습니다.' : '나가도 지금 상태가 저장됩니다. 처음 화면의 <b>이어하기</b>로 돌아올 수 있습니다.') : '나간 동안 봇이 대신 움직입니다. 판이 끝나거나 쓰러지기 전에 <b>이어하기</b>로 돌아오면 됩니다.'}</p><div class="row2"><button type="button" id="pzGo">계속하기</button><button type="button" class="sub" id="pzOut">나가기</button></div>${afRow()}${n==='solo' ? '' : '<p class="note">이 창이 떠 있어도 게임은 계속됩니다.</p>'}`; }
 function exitRun(){ saveRun(); pauseSet(false); homeTab = 'play'; leaveRoom(); $('veil').scrollTop = 0; }
 document.addEventListener('visibilitychange', () => { if(document.hidden && canRun()){ saveRun(); if(NET.mode==='solo') pauseSet(true); } });
 /* ---------- 첫 판 안내: 움직이기, 줍기, 쏘기, 치료, 자기장을 직접 해 본다 ---------- */
@@ -6909,7 +6988,7 @@ function veil(){ tipHide();  lobShow();
       ${k==='tr' || k==='bc' || k==='tw' || k==='av' ? '' : btns('봇 난이도', [['쉬움',0],['보통',1],['어려움',2]], 'diff', P.diff==null ? 1 : P.diff)+(T.i>3 && (k==='br' || k==='fs') ? '<p class="note">'+(T.i>4 ? T.base+' 티어에서는 어떤 난이도를 골라도 봇이 더 빠르고 정확합니다.' : '플래티넘 티어에서는 쉬움을 골라도 보통 봇이 나옵니다.')+'</p>' : '')}
       <div class="row2 go"><button type="button" data-go="start">${k==='tr' ? '훈련 시작' : k==='tw' ? twSel()+'층 도전' : k==='av' ? avName(avSel())+' 출발' : '혼자 하기'}</button>${k==='tr' || k==='tw' || k==='av' ? '' : `<button type="button" class="sub" id="mkRoom" ${NET.ok?'':'disabled'}>방 만들기</button>`}</div>
       ${afRow()}${bgBtn()}
-      <div class="rooms"><b>열린 방</b><div id="roomList" class="rooms"></div></div>` : tab==='fr' ? socView()+frView() : tab==='mis' ? `
+      <div class="rooms"><b>열린 방</b><div id="chRow" class="row2 chr" hidden></div><div id="roomList" class="rooms"></div><div class="row2 cdr"><input id="rmCode" inputmode="numeric" maxlength="8" placeholder="방 번호로 참가" aria-label="방 번호" autocomplete="off" spellcheck="false"><button type="button" class="sub" id="codeGo" ${NET.ok?'':'disabled'}>참가</button></div></div>` : tab==='fr' ? socView()+frView() : tab==='mis' ? `
       ${attView()}
       ${tier()}
       <div class="stats"><span><b>${P.games}</b>판</span><span><b>${P.wins}</b>승</span><span><b>${P.best}</b>최다 처치</span></div>
@@ -6951,7 +7030,7 @@ function veil(){ tipHide();  lobShow();
   } else if(state==='room'){
     const host = NET.mode==='host';
     if(NET.bk){ v.innerHTML = `<h2>돌아가는 중</h2><p>${esc(NET.hostName)}의 방에서 하던 판을 불러오고 있습니다…</p><div class="row2"><button type="button" class="sub" id="leaveRoom">그만두기</button></div>`; return; }
-    v.innerHTML = `<h2><em>${esc(NET.hostName)}</em>의 방</h2><p id="roomCount"></p>${host ? cards(NET.ts||1, 1)+(NET.ts>20 ? '' : size(NET.ts||1)+eraBtns())+(NET.ts===95 ? bcView() : NET.ts===97 ? '' : mapBtns()) : ''}
+    v.innerHTML = `<h2><em>${esc(NET.hostName)}</em>의 방</h2><p class="rno">방 번호 <b>${rmNo(NET.roomId)}</b></p><p id="roomCount"></p>${host ? cards(NET.ts||1, 1)+(NET.ts>20 ? '' : size(NET.ts||1)+eraBtns())+(NET.ts===95 ? bcView() : NET.ts===97 ? '' : mapBtns()) : ''}
       ${NET.ts===99 ? btns('내 팀', [['1팀',0],['2팀',1]], 'tm', NET.tm|0) : ''}${vcRow()}
       ${afRow()}${bgBtn()}
       <div id="roster" class="rooms"></div>
@@ -6959,7 +7038,7 @@ function veil(){ tipHide();  lobShow();
       <div id="chat" class="mis"></div>
       <div class="row2"><input id="chatIn" maxlength="60" placeholder="채팅 입력 후 Enter" autocomplete="off" style="width:16em"><button type="button" class="sub" id="chatSend">보내기</button></div>
       <div class="row2 go">${host ? '<button type="button" id="startRoom">시작</button>' : '<p class="note" id="rmWait"></p>'}<button type="button" class="sub" id="leaveRoom">나가기</button></div>
-      <p class="note">${host ? '다른 사람 화면의 "열린 방"에 이 방이 뜹니다. 혼자여도 시작할 수 있고, 빈자리는 봇이 채웁니다. 게임 중에는 이 탭을 계속 열어 두어야 합니다.' : '방장의 기기가 판을 진행합니다. 연결 상태에 따라 움직임이 조금 늦게 보일 수 있습니다.'}</p>`;
+      <p class="note">${host ? '다른 사람 화면의 "열린 방"에 이 방이 뜹니다. 방이 안 보이는 친구에게는 방 번호를 알려 주세요. 혼자여도 시작할 수 있고, 빈자리는 봇이 채웁니다. 게임 중에 나가면 다른 사람이 방장을 이어받습니다.' : '방장의 기기가 판을 진행합니다. 연결 상태에 따라 움직임이 조금 늦게 보일 수 있습니다.'}</p>`;
     roomView(); chatView(); vcRoomUi();
   } else {
     const r = result, W = tierOf(r.from), up = T.st>W.st, dn = T.st<W.st, multi = NET.mode!=='solo';
@@ -7073,7 +7152,7 @@ document.addEventListener('click', ev=>{
   else if(b.id==='mapBtn') mapOpen = !mapOpen;
   else if(b.id==='chatSend') chatSend();
   else if(b.id==='trEnd') leaveRoom(); else if(b.dataset.tre){ const n = +b.dataset.tre; if(state==='play' && G.tr){ if(n!==G.era) trEra(n); } else { P.trE = n; saveP(); veilKeep(); } }
-  else if(b.id==='exitBtn') G.tr ? leaveRoom() : pauseSet(true); else if(b.id==='pzGo') pauseSet(false); else if(b.id==='pzOut') exitRun(); else if(b.id==='runGo') resumeRun(); else if(b.id==='runDel'){ dropRun(); veil(); }
+  else if(b.id==='exitBtn') G.tr ? leaveRoom() : pauseSet(true); else if(b.id==='pzGo') pauseSet(false); else if(b.id==='pzOut') exitRun(); else if(b.id==='runGo') resumeRun(0); else if(b.id==='runDel'){ dropRun(); veil(); }
   else if(b.id==='cardBtn') cardShow(); else if(b.id==='cardSend') cardSend(); else if(b.id==='cardLink') cardLink(b);
   else if(b.id==='tipBtn'){ P.hint = {}; saveP(); b.textContent = '다음 판부터 다시 나옵니다'; }
   else if(b.dataset.bct){ bcTab = +b.dataset.bct; veilKeep(); }
