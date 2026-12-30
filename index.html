@@ -1226,7 +1226,10 @@ function layMine(e, x, y){ sfx('mine+', x, y, e); G.mines[G.mines.length-1].id =
 function ambRev(e, dt){ e.rb = -1; e.hp = Math.max(e.hp, 20); const v = G.veh[e.veh-1]; e.x = v.x; e.y = v.y; e.rev += dt; if(e.rev<6) return; e.down = 0; e.rev = 0; e.hp = 30; tell(e, 'heal'); tell(e, 'big:구급차에서 일어났습니다!'); feed(e.name+' 부활', e); }
 /* 막에 들어오는 적의 총알을 막는다 */
 function shBlock(b, by, dx, dy){ for(const v of G.shl){ if(!(v.ab>0) || (b.x-v.x)**2+(b.y-v.y)**2>SHR*SHR || (b.x-dx-v.x)**2+(b.y-dy-v.y)**2<=SHR*SHR || crewAl(by, v)) continue; v.ab = Math.max(0, v.ab-Math.max(1, b.dmg||0)); b.life = 0; sfx('shit', b.x, b.y); if(v.ab<=0) sfx('shoff', v.x, v.y); return true; } return false; }
-function vehX(dt){ const L = []; for(const v of G.veh){ const V = VEH[v.k]; if(V.rail){ railPut(v, G.t, dt); if(!v.tj) railLook(v); for(const o of riders(v)){ o.x = v.x; o.y = v.y; o.wet = false; } continue; } if(v.dead){ if(v.ab) v.ab = 0; continue; }
+/* 어쩌다 뭍에 놓인 배는 가까운 물로 미끄러져 돌아간다 */
+function beachStep(dt){ if(NET.mode==='client' || G.bi>5) return; for(const v of G.veh){ if(!VEH[v.k].water) continue; if(!(v.bcT<=G.t+1 && v.bcT>G.t)){ if((v.id+(G.t*4|0))%4) continue; if(floatD(v.x, v.y)<=fltF(v)+3) continue; v.bcT = G.t+.9; }
+    const d0 = floatD(v.x, v.y); if(d0<=fltF(v)){ v.bcT = 0; continue; } let b = null, m = d0-.05; for(const q of [10, 60, 160, 340, 700]){ for(let i=0;i<16;i++){ const a = i*TAU/16, d = floatD(v.x+Math.cos(a)*q, v.y+Math.sin(a)*q); if(d<m){ m = d; b = a; } } if(b!==null) break; } if(b===null) continue; v.x += Math.cos(b)*Math.min(240*dt, d0); v.y += Math.sin(b)*Math.min(240*dt, d0); for(const o of riders(v)){ o.x = v.x; o.y = v.y; } } }
+function vehX(dt){ beachStep(dt); const L = []; for(const v of G.veh){ const V = VEH[v.k]; if(V.rail){ railPut(v, G.t, dt); if(!v.tj) railLook(v); for(const o of riders(v)){ o.x = v.x; o.y = v.y; o.wet = false; } continue; } if(v.dead){ if(v.ab) v.ab = 0; continue; }
     if(V.burn && v.drv<0 && v.fuel<100){ v.fuel = Math.min(100, v.fuel+2.5*dt); v.dry = 0; }
     if(V.ab==='amb'){ if(!(G.t-v.hitT2<3)) for(const o of riders(v)) if((o.sl|0)>=2 && !o.down && o.hp<100) o.hp = Math.min(100, o.hp+2.5*dt); }
     else if(V.ab==='shld' && v.ab>0){ if(G.t>v.abE || !crew(v)){ v.ab = 0; sfx('shoff', v.x, v.y); } else L.push(v); }
@@ -1780,7 +1783,8 @@ function seaD(x, y){ if(G.isl) return islD(x, y); if(!G.sea) return 1e9; const m
 /* 강이 얼거나 마르거나 용암인 맵에서도 호수에서 가까운 바다까지는 물길이 열려 있다 */
 const rOpen = x => !!G.isl || !(G.bi && G.bi!==3) || !!G.op && x>=G.op[0] && x<=G.op[1];
 const floatD = (x, y) => Math.min(RW+Math.min(lakeD(x, y), seaD(x, y)), rOpen(x) ? riverP(x, y) : 1e9, cvD(x, y)), FLT = RW-22;
-function floatFix(v, ox, oy){ const F = FLT-(VEH[v.k].cap>5 ? 18 : 0), x = v.x, y = v.y, d = floatD(x, y); if(d<=F || d<floatD(ox, oy)-.01) return 0; if(floatD(x, oy)<=F && Math.abs(x-ox)>.3){ v.y = oy; return 0; } if(floatD(ox, y)<=F && Math.abs(y-oy)>.3){ v.x = ox; return 0; } v.x = ox; v.y = oy; return 1; }
+const fltF = v => RW-Math.max(30, Math.min(84, VEH[v.k].r*1.4));
+function floatFix(v, ox, oy){ const F = fltF(v), x = v.x, y = v.y, d = floatD(x, y); if(d<=F || d<floatD(ox, oy)-.01) return 0; if(floatD(x, oy)<=F && Math.abs(x-ox)>.3){ v.y = oy; return 0; } if(floatD(ox, y)<=F && Math.abs(y-oy)>.3){ v.x = ox; return 0; } v.x = ox; v.y = oy; return 1; }
 function riverD(x, y){ return Math.min(riverP(x, y), cvD(x, y), G.lake ? RW+lakeD(x, y) : 1e9, G.sea ? RW+seaD(x, y) : 1e9); }
 function riverP(x,y){ let d = 1e9; const p = G.river; for(let i=0;i<p.length-1;i++) d = Math.min(d, dseg(x,y,p[i],p[i+1])); return d; }
 function inWater(x,y){ if(y<-900) return false;
@@ -1916,7 +1920,7 @@ function moveEnt(e, dx, dy, rad){
     if(q===0){ const l = e.x-r.x, rt = r.x+r.w-e.x, t = e.y-r.y, b = r.y+r.h-e.y, m = Math.min(l,rt,t,b); if(m===l) e.x = r.x-rad; else if(m===rt) e.x = r.x+r.w+rad; else if(m===t) e.y = r.y-rad; else e.y = r.y+r.h+rad; }
     else if(q<rad*rad){ const d = Math.sqrt(q); e.x = qx+ax/d*rad; e.y = qy+ay/d*rad; }
   }
-  if(e.k && VEH[e.k] && !indoorOk(e.k)) keepOut(e, rad);
+  if(e.k && VEH[e.k] && !indoorOk(e.k)) keepOut(e, rad); if(e.k && VEH[e.k] && VEH[e.k].water) floatFix(e, ox, oy);
 }
 /* 두 바퀴와 말만 집에 들어간다. 다른 차에게는 서 있는 집 전체가 막힌 벽이다. 무너진 집은 지나갈 수 있다 */
 const indoorOk = k => !!(VEH[k].two || VEH[k].fly);
