@@ -6,6 +6,7 @@ def r(a, b, n=1):
     global s
     assert s.count(a)==n, (s.count(a), a[:80]); s = s.replace(a, b)
 r('content="width=device-width, initial-scale=1, user-scalable=no"', 'content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"')
+s = re.sub(r'<link rel="manifest".*?<meta name="theme-color"[^>]*>\n', '', s)
 s = re.sub(r'<meta name="claude:[^>]*>\n?', '', s); s = re.sub(r'<link [^>]*fonts\.googleapis[^>]*>\n?', '', s)   # 글꼴은 파일에 함께 담는다
 # 화면 가장자리: --st 위, --sr 오른쪽, --sb 아래, --sl 왼쪽, --cap 토스 닫기 버튼 높이
 r('</style>\n</head>', '''
@@ -44,7 +45,7 @@ r("  else if(b.id==='trEnd') leaveRoom();", "  else if(b.id==='tossRank') TOSS.r
 # 화면을 벗어나면 모든 소리를 바로 멈추고, 돌아오면 다시 켠다
 r("document.addEventListener('visibilitychange', () => { audSee = null;", "document.addEventListener('visibilitychange', () => { if(document.hidden && AC) AC.suspend(); audSee = null;")
 # 사용한 자료: 쓰지 않는 연결 자료와 바깥 링크를 뺀다
-i = s.index('<br><a href="https://github.com/gwlee93/last-circle/blob/main/LICENSES.txt"'); j = s.index('</a>', i)+4; s = s[:i]+'<br>글꼴: Black Han Sans, Noto Sans KR (SIL OFL 1.1)'+s[j:]
+i = s.index('<br><a href="https://github.com/gwlee93/last-circle/blob/main/LICENSES.txt"'); j = s.index('</a>', s.index('개인정보처리방침', i))+4; s = s[:i]+'<br>글꼴: Black Han Sans, Noto Sans KR (SIL OFL 1.1)'+s[j:]
 # 뒤로 가기: 판 중이면 멈춤, 첫 화면이면 종료 확인
 r('</script>\n</body>', '''TOSS.back = () => { if(!$('tossAsk').hidden) return TOSS.ask(0); if(mapOpen){ mapOpen = false; return; } if(bagOpen){ bagOpen = false; return; } if(state==='play' && !result && !(G && G.tr)){ if(paused) return TOSS.ask(1); pauseSet(true); return; } if(state==='room'){ leaveRoom(); return; } if(state==='home' && homeTab!=='play'){ homeTab = 'play'; veil(); return; } TOSS.ask(1); };
 TOSS.quit = () => { try{ if(NET.roomId) exitRun(); else if(canRun()) saveRun(); saveP(); }catch(e){} };
