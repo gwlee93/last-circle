@@ -219,6 +219,7 @@ button.slot:focus-visible,.bag button:focus-visible{outline:3px solid var(--text
 .nogun .br .eq .slot[data-slot]{display:none!important} .nogun .br{left:10px;right:10px;flex-direction:column-reverse} .nogun .br #actRow{max-width:none!important;width:100%;flex-wrap:nowrap;gap:6px} .nogun .br #actRow>button:not([hidden]){flex:1 1 0;min-width:0;min-height:56px;font-size:15px;line-height:1.2;padding:4px 3px;white-space:normal;word-break:keep-all;overflow:hidden} @media (max-width:340px) and (orientation:portrait){ #trBar:not([hidden])~.util{margin-top:20px} .nogun .br #actRow>button:not([hidden]){font-size:14px} } .nogun .br #actRow>#pickBtn:not([hidden]){flex:1.7 1 0}
 @media (orientation:landscape) and (max-height:480px){ .mm{width:min(96px,26vw);height:min(96px,26vw)} .util{top:calc(min(96px,26vw) + 16px)} .nogun .br{flex-direction:row;align-items:stretch} .nogun .br .eq{width:auto;flex:0 0 auto} .nogun .br .eq .slot{flex:0 0 58px} .nogun .br #actRow{width:auto;flex:1 1 0} .tch:not(.nogun) .br #actRow{margin-right:205px;max-width:225px!important} } @media (orientation:landscape) and (max-height:480px) and (min-width:700px){ .tch:not(.nogun) .br #actRow{margin-right:285px} } #seats.tch{position:fixed;left:8px;right:8px;top:132px;justify-content:center;flex-wrap:nowrap;gap:5px} #seats.tch button{flex:0 1 74px;min-width:0;padding:5px 3px;white-space:nowrap;overflow:hidden} #seats.tch button small{max-width:none} @media (orientation:landscape){ #seats.tch{top:46px;left:190px;right:190px} } #abBtn.wait{opacity:.55}
 #tut b{word-break:keep-all} #tut em{font-style:normal;color:#ffcf5a}
+.tbag .bag{top:200px;max-height:calc(100% - 290px)} @media (orientation:portrait){ .tbtn .tut{top:172px} } @media (orientation:landscape){ .tbag .tut{left:14px;transform:none;width:min(420px,calc(100% - 392px))} .tbag .bag{top:56px;max-height:calc(100% - 70px)} }
 </style>
 </head>
 <body>
@@ -2200,6 +2201,10 @@ function doAct(e, k, i){
 /* ---------- 같이 하기: 방장 브라우저가 판을 돌리고, 참가자는 입력을 보내고 화면을 받는다 ---------- */
 const APP = 'last-circle.gwlee93.v1', MAXH = 10, TESTNET = location.search.includes('nettest');
 const WK = Object.keys(WPN);
+const RELAYS = ['relay.nostrhub.fr','nostrelay.circum.space','relay.ditto.pub','nostr.azzamo.net','relay.primal.net','nostr-01.yakihonne.com','yabu.me','relay.nostr.net'].map(h => 'wss://'+h);
+const WSL = new Set(), PFL = new Set(), WS0 = performance.now(), wsUp = () => { let n = 0; for(const w of WSL){ if(w.readyState===1) n++; else if(w.readyState>1) WSL.delete(w); } return n; };
+/* 목록이 비었을 때 까닭을 알려 준다: 중계 서버에 닿았는지, 찾았지만 직접 이어지지 않은 사람이 있는지 */
+const netWhy = () => { if(TESTNET || !NET.ok) return ''; const n = wsUp(); return n ? '연결 서버 '+n+'곳에 접속했습니다.'+(PFL.size ? ' <b>찾았지만 연결하지 못한 사람이 '+PFL.size+'명 있습니다.</b> 인터넷 환경 때문일 수 있으니, 두 사람이 같은 와이파이를 쓰거나 와이파이와 데이터를 바꿔 보세요.' : ' 서로 보일 때까지 10초쯤 걸릴 수 있습니다.') : performance.now()-WS0<9000 ? '연결 서버를 찾는 중입니다…' : '<b>연결 서버에 접속하지 못했습니다.</b> 인터넷 연결을 확인하거나 와이파이와 데이터를 바꿔 보세요.'; };
 Object.assign(NET, {lobby:null, room:null, rooms:{}, roomId:'', hostName:'', roster:[], peers:{}, hostPeer:null, acc:0, inAcc:0, annT:0, ok:false, note:''});
 function openRoom(name){
   if(TESTNET){   /* 같은 브라우저의 탭끼리 잇는 시험용 통로 */
@@ -2211,14 +2216,15 @@ function openRoom(name){
     bc.postMessage({f:id, t:'_hi'});
     return {send:(t,d,to)=>bc.postMessage({f:id, to, t, d}), on:(t,fn)=>{ h[t] = fn; }, onJoin:fn=>{ onJ = fn; }, onLeave:fn=>{ onL = fn; }, leave:()=>{ bc.postMessage({f:id, t:'_bye'}); bc.close(); }};
   }
-  const room = window.Trystero.joinRoom({appId:APP}, name), acts = {};
+  const room = window.Trystero.joinRoom({appId:APP, relayConfig:{urls:RELAYS}}, name), acts = {};
+  if(name==='lobby'){ PFL.clear(); try{ room.onError(e => { if(e && e.code==='peer-connect-failed'){ if(PFL.size<99) PFL.add(e.peerId); roomList(); } }); }catch(e){} }
   const A = t => acts[t] || (acts[t] = room.makeAction(t));
   /* 위치 정보는 순서를 기다리지 않는 별도 통로로 보낸다. 하나가 늦어도 다음 것이 바로 도착한다 */
   const fast = {}, FH = {}, pcOf = id => { try{ const q = room.getPeers()[id]; return q && (q.connection || (q.createDataChannel ? q : null)); }catch(e){ return null; } };
   const open = id => { if(name==='lobby') return; const pc = pcOf(id); if(pc && pc.fastDc && pc.fastDc.readyState!=='closed' && pc.fastDc.readyState!=='closing'){ if(!fast[id] || fast[id].dc!==pc.fastDc || pc.fastBy!==fast){ pc.fastBy = fast; fast[id] = {pc, dc:pc.fastDc}; pc.fastDc.onmessage = m => { try{ const q = JSON.parse(m.data); if(FH[q[0]]) FH[q[0]](q[1], id); }catch(e){} }; } return; } if(!pc || (fast[id] && fast[id].pc===pc && fast[id].dc.readyState!=='closed')) return; try{ const dc = pc.createDataChannel('fast', {negotiated:true, id:900, ordered:false, maxRetransmits:0}); pc.fastDc = dc; pc.fastBy = fast; fast[id] = {pc, dc}; dc.onmessage = m => { try{ const q = JSON.parse(m.data); if(FH[q[0]]) FH[q[0]](q[1], id); }catch(e){} }; }catch(e){ fast[id] = null; } };
   return {fast:(t,d,to)=>{ open(to); const q = fast[to]; if(q && q.dc.readyState==='open'){ if(q.dc.bufferedAmount<24000) q.dc.send(JSON.stringify([t,d])); return true; } return false; }, onFast:(t,fn)=>{ FH[t] = fn; }, prep:open, live:() => Object.keys(room.getPeers()).length>0,
     send:(t,d,to)=>{ try{ const p = A(t).send(d, to ? {target:to} : undefined); if(p && p.catch) p.catch(()=>{}); }catch(e){} },
-    on:(t,fn)=>A(t).onMessage((d,c)=>fn(d, c.peerId)), onJoin:fn=>room.onPeerJoin(c=>{ open(c.peerId); fn(c.peerId); }), onLeave:fn=>room.onPeerLeave(c=>fn(c.peerId)), leave:()=>{ try{ return room.leave(); }catch(e){} },
+    on:(t,fn)=>A(t).onMessage((d,c)=>fn(d, c.peerId)), onJoin:fn=>room.onPeerJoin(c=>{ PFL.delete(c.peerId); open(c.peerId); fn(c.peerId); }), onLeave:fn=>room.onPeerLeave(c=>fn(c.peerId)), leave:()=>{ try{ return room.leave(); }catch(e){} },
     voice:{add:(st,to)=>room.addStream(st, {target:to}), del:(st,to)=>room.removeStream(st, {target:to}), on:fn=>room.onPeerStream((st,c)=>fn(st, c.peerId))}};
 }
 function netSend(t, d, to){ if(NET.room) NET.room.send(t, d, to); }
@@ -2300,7 +2306,7 @@ function socHtml(mode){ const M = socOn(), F = fdL(), q = SOC.q.trim().toLowerCa
   const row = o => { const live = !!o.st, here = live && o.r && o.r===NET.roomId, fr = isFd(o.u), R1 = live && !here && o.r && NET.rooms[o.r], jn = R1 && R1.st==='open' && R1.n<MAXH && now-R1.ts<7000, sent = SOC.inv[o.u]>now;
     const s = !live ? '접속 안 함'+(o.t ? ' · '+agoT(o.t) : '') : here ? '이 방에 있음' : o.st==='play' ? '게임 중' : o.st==='room' ? '다른 방에 있음' : '접속 중', T = live ? stTier(o.tr) : null;
     return `<div class="rm sc ${live ? o.st : 'off'}">${T ? `<img alt="${T.name}" src="${tierIcon(T.i, T.d)}">` : '<i class="em"></i>'}<b>${fr ? '<em title="친구">★</em> ' : ''}${esc(o.n)}<small>${s}</small></b>${jn && state==='home' ? `<button type="button" class="sub" data-soc="join:${o.u}">방 참가</button>` : live && o.st==='home' ? `<button type="button" data-soc="inv:${o.u}" ${sent ? 'disabled' : ''}>${sent ? '초대 보냄' : '초대'}</button>` : ''}${fr ? (mode==='fr' ? `<button type="button" class="sub" data-soc="del:${o.u}">${SOC.del===o.u ? '정말 삭제' : '삭제'}</button>` : '') : `<button type="button" class="sub" data-soc="add:${o.u}" ${SOC.out[o.u] ? 'disabled' : ''}>${SOC.out[o.u] ? '신청함' : '친구 추가'}</button>`}</div>`; };
-  const non = !NET.ok ? '이 화면에서는 같이 하기를 쓸 수 없습니다.' : q ? '그 이름으로 접속한 사람이 없습니다.' : '지금 접속한 다른 사람이 없습니다. 누가 들어오면 여기에 바로 뜹니다.';
+  const non = !NET.ok ? '이 화면에서는 같이 하기를 쓸 수 없습니다.' : q ? '그 이름으로 접속한 사람이 없습니다.' : '지금 접속한 다른 사람이 없습니다. 누가 들어오면 여기에 바로 뜹니다.<br>'+netWhy();
   if(mode==='inv'){ on.sort((a, b) => isFd(b.u)-isFd(a.u)); return `<h3>접속한 사람 ${on.length}명</h3>`+(on.length ? on.map(row).join('') : `<p class="note">${non}</p>`); }
   const fl = F.filter(hit).map(f => M[f.u] || {u:f.u, n:f.n, t:f.t}).sort((a, b) => !a.st-!b.st || a.n.localeCompare(b.n)), et = on.filter(o => !isFd(o.u)), rq = SOC.req.filter(r => r.k==='fq');
   return (rq.length ? `<h3>받은 친구 신청 ${rq.length}</h3>`+rq.map(r => `<div class="rm sc"><i class="em"></i><b>${esc(r.n)}</b><button type="button" data-soc="ok:fq:${r.u}">수락</button><button type="button" class="sub" data-soc="no:fq:${r.u}">거절</button></div>`).join('') : '')+`<h3>내 친구 ${F.length}명</h3>`+(fl.length ? fl.map(row).join('') : `<p class="note">${q && F.length ? '그 이름의 친구가 없습니다.' : '아직 친구가 없습니다. 아래 접속한 사람에게 친구를 신청해 보세요.'}</p>`)+`<h3>접속한 사람 ${et.length}명</h3>`+(et.length ? et.map(row).join('') : `<p class="note">${non}</p>`); }
@@ -2332,7 +2338,7 @@ function announce(st){ if(NET.mode==='host' && NET.lobby) NET.lobby.send('rm', {
 const TSN = {1:'개인전', 2:'2인 팀전', 4:'4인 팀전', 11:'빠른 판', 12:'빠른 판 2인', 14:'빠른 판 4인', 96:'무기 랜덤전', 95:'보스 협동전', 99:'거점 점령전', 97:'좀비 생존'};
 function roomList(){
   const el = $('roomList'); if(!el) return; const now = Date.now(), L = Object.values(NET.rooms).filter(r => now-r.ts<7000);
-  el.innerHTML = !NET.ok ? `<p class="note">${esc(NET.note || '이 화면에서는 같이 하기를 쓸 수 없습니다.')}</p>` : L.length ? L.map(r => `<div class="rm"><b>${esc(r.name)}의 방</b><span>${TSN[r.m] ? TSN[r.m]+' · ' : isWk(r.m) ? '주간 특별전 · ' : ''}${r.n} / ${MAXH}명</span>${r.st==='open' && r.n<MAXH ? `<button type="button" data-join="${esc(r.id)}">참가</button>` : `<span>${r.st==='open'?'가득 참':'게임 중'}</span>`}</div>`).join('') : '<p class="note">열린 방이 없습니다. 누가 방을 만들면 새로 고치지 않아도 여기에 바로 뜹니다.</p>';
+  el.innerHTML = !NET.ok ? `<p class="note">${esc(NET.note || '이 화면에서는 같이 하기를 쓸 수 없습니다.')}</p>` : L.length ? L.map(r => `<div class="rm"><b>${esc(r.name)}의 방</b><span>${TSN[r.m] ? TSN[r.m]+' · ' : isWk(r.m) ? '주간 특별전 · ' : ''}${r.n} / ${MAXH}명</span>${r.st==='open' && r.n<MAXH ? `<button type="button" data-join="${esc(r.id)}">참가</button>` : `<span>${r.st==='open'?'가득 참':'게임 중'}</span>`}</div>`).join('') : '<p class="note">열린 방이 없습니다. 누가 방을 만들면 새로 고치지 않아도 여기에 바로 뜹니다.<br>'+netWhy()+'</p>';
 }
 function roomView(){
   const el = $('roster'); if(!el) return; const host = NET.mode==='host';
@@ -6656,8 +6662,8 @@ function pauseSet(on){ on = !!(on && state==='play' && G && !result); paused = o
 function exitRun(){ saveRun(); pauseSet(false); homeTab = 'play'; leaveRoom(); $('veil').scrollTop = 0; }
 document.addEventListener('visibilitychange', () => { if(document.hidden && canRun()){ saveRun(); if(NET.mode==='solo') pauseSet(true); } });
 /* ---------- 첫 판 안내: 움직이기, 줍기, 쏘기, 치료, 자기장을 직접 해 본다 ---------- */
-const TUTC = ['이동','총','회복과 폭탄','전설 무기','탈것','자기장'];
-const TUTS = [['mv',0,'움직이기'],['turn',0,'방향 바꾸기'],['gun',1,'총 줍기'],['aim',1,'조준해서 쏘기'],['rl',1,'장전하기'],['mvs',1,'움직이면서 쏘기'],['sw',1,'총 바꾸기'],['heal',2,'치료하기'],['nade',2,'폭탄 던지기'],['leg',3,'전설 무기 쓰기'],['ride',4,'타기'],['drv',4,'운전하기'],['vsh',4,'탈것에서 쏘기'],['rep',4,'수리하기'],['exit',4,'내리기'],['zone',5,'자기장 피하기']], TUTE = TUTS.length;
+const TUTC = ['이동','총','회복과 폭탄','가방','전설 무기','탈것','자기장'];
+const TUTS = [['mv',0,'움직이기'],['turn',0,'방향 바꾸기'],['gun',1,'총 줍기'],['aim',1,'조준해서 쏘기'],['rl',1,'장전하기'],['mvs',1,'움직이면서 쏘기'],['sw',1,'총 바꾸기'],['heal',2,'치료하기'],['nade',2,'폭탄 던지기'],['bagp',3,'배낭 줍기'],['bago',3,'가방 열기'],['bagd',3,'버리기'],['bagu',3,'가방에서 쓰기'],['bagc',3,'가방 닫기'],['leg',4,'전설 무기 쓰기'],['ride',5,'타기'],['drv',5,'운전하기'],['vsh',5,'탈것에서 쏘기'],['rep',5,'수리하기'],['exit',5,'내리기'],['zone',6,'자기장 피하기']], TUTE = TUTS.length;
 const tid = () => G && G.tut ? (TUTS[G.tut.s]||['end'])[0] : '', tutOff = (...L) => { for(const i of L){ G.ents[i].gone = 1; G.ents[i].alive = false; } };
 const tutFoe = (i, x, y, hp, ar) => { const e = G.ents[i]; Object.assign(e, {gone:0, alive:true, down:0, hp, ar:ar||0, arLv:ar ? 2 : 0, helm:0, x, y, hx:x, hy:y, name:'표적', resp:9e9}); e.bot.dm = 1; };
 function startTut(ch){ stickOff(); roomReset(); audioOn(); newGame(7, null, 98, 0, 0); const c = G.tc; me.x = c.x; me.y = c.y; me.w = [null, null, null, {k:'fist', ammo:1}]; me.cur = 3; me.med = 0; me.bag = 0; G.veh = []; G.trL = []; G.loot = []; for(const e of G.ents) if(e.bot){ e.gone = 1; e.alive = false; } G.tut = {s:0, x:0, y:0, t:0}; state = 'play'; last = 0; endAt = 0; inp.fire = false; inp.hold = null; inp.arm = 0; inp.png = 0; hudKey = ''; bagOpen = false; mapOpen = false; veil(); $('big').classList.remove('show'); G.say = []; tutGo(Math.max(0, TUTS.findIndex(q => q[1]===(ch|0)))); }
@@ -6680,6 +6686,11 @@ const TUTL = {   /* [폰, 컴퓨터] */
   sw:[['총은 세 자루까지 듭니다. 앞에 있는 산탄총도 주우세요','총은 세 자루까지 듭니다. 앞에 있는 산탄총도 주우세요'],['아래에서 반짝이는 <em>총 칸</em>을 눌러 바꿔 드세요. 산탄총은 가까운 적에게 강합니다','숫자 키 <em>1 2 3</em> 또는 <em>Q</em>로 총을 바꾸세요. 산탄총은 가까운 적에게 강합니다']],
   heal:[['체력이 줄었습니다. 반짝이는 <em>구급상자 칸</em>을 누르세요. 다 쓸 때까지 몇 초 걸리니 숨어서 쓰는 것이 좋습니다','체력이 줄었습니다. <em>4번</em> 키로 구급상자를 쓰세요. 다 쓸 때까지 몇 초 걸리니 숨어서 쓰는 것이 좋습니다'],['치료하는 중입니다. 초록 막대가 찰 때까지 기다리세요','치료하는 중입니다. 초록 막대가 찰 때까지 기다리세요']],
   nade:[['반짝이는 <em>수류탄 칸</em>을 누르세요','<em>5번</em> 키를 눌러 수류탄을 드세요'],['이제 표적이 모인 <em>노란 원 안을 누르세요</em>. 그 자리로 날아가 터집니다','이제 표적이 모인 <em>노란 원 안을 클릭</em>하세요. 그 자리로 날아가 터집니다'],['터질 때까지 잠깐 기다리세요. 빗나가면 한 번 더 던지면 됩니다','터질 때까지 잠깐 기다리세요. 빗나가면 한 번 더 던지면 됩니다']],
+  bagp:[['배낭을 메면 <em>더 많이</em> 담습니다. 바닥의 배낭 위로 <em>지나가세요</em>','배낭을 메면 <em>더 많이</em> 담습니다. 바닥의 배낭 위로 <em>지나가세요</em>']],
+  bago:[['가진 물건은 가방에 다 들어 있습니다. 반짝이는 <em>가방 버튼</em>을 누르세요','가진 물건은 가방에 다 들어 있습니다. <em>Tab</em> 또는 <em>I</em> 키로 가방을 여세요']],
+  bagd:[['맨 위 막대가 <em>무게</em>입니다. 가득 차면 더 못 줍습니다. 무거운 저격총 옆의 <em>버리기</em>를 누르세요','맨 위 막대가 <em>무게</em>입니다. 가득 차면 더 못 줍습니다. 저격총 옆의 <em>버리기</em>를 누르세요'],['가방이 닫혔습니다. <em>가방 버튼</em>을 눌러 다시 여세요','가방이 닫혔습니다. <em>Tab</em> 키로 다시 여세요']],
+  bagu:[['가벼워졌습니다! 치료 아이템은 가방에서도 씁니다. 구급상자 옆의 <em>쓰기</em>를 누르세요','가벼워졌습니다! 치료 아이템은 가방에서도 씁니다. 구급상자 옆의 <em>쓰기</em>를 누르세요'],['가방이 닫혔습니다. <em>가방 버튼</em>을 눌러 다시 여세요','가방이 닫혔습니다. <em>Tab</em> 키로 다시 여세요']],
+  bagc:[['가방을 보는 동안에도 <em>게임은 멈추지 않습니다</em>. 다 봤으면 <em>닫기</em>를 누르세요','가방을 보는 동안에도 <em>게임은 멈추지 않습니다</em>. <em>Tab</em> 키나 닫기로 닫으세요']],
   leg:[['<em>빛나는 무기가 전설 무기</em>입니다. 가까이 가서 주우세요','<em>빛나는 무기가 전설 무기</em>입니다. 가까이 가서 주우세요'],['반짝이는 <em>전설 무기 칸</em>을 눌러 드세요','숫자 키로 <em>전설 무기</em>를 드세요'],['쏘는 법은 같습니다. <em>누른 채 끌어서</em> 방탄 표적을 맞히세요','쏘는 법은 같습니다. 방탄 표적을 맞히세요'],['실제 판에서는 <em>쏠 수 있는 횟수가 정해져</em> 있습니다. 아껴 쓰게 <em>보통 총</em>으로 다시 바꾸세요','실제 판에서는 <em>쏠 수 있는 횟수가 정해져</em> 있습니다. 아껴 쓰게 <em>보통 총</em>으로 다시 바꾸세요']],
   ride:[['장갑차 <em>옆으로 가면 타기 버튼</em>이 나옵니다. 누르세요','장갑차 옆으로 가서 <em>E</em> 키로 타세요']],
   drv:[['운전은 걷기와 같습니다. <em>왼쪽 동그라미</em>를 끌어 노란 원까지 가세요','운전은 걷기와 같습니다. <em>W A S D</em>로 노란 원까지 가세요']],
@@ -6689,17 +6700,17 @@ const TUTL = {   /* [폰, 컴퓨터] */
   zone:[['자기장이 좁혀 옵니다. 붉은 곳에서는 체력이 줄어드니 <em>화살표를 따라 원 안으로</em> 가세요','자기장이 좁혀 옵니다. 붉은 곳에서는 체력이 줄어드니 <em>화살표를 따라 원 안으로</em> 가세요']],
   end:[['준비가 끝났습니다! 50명 중 마지막까지 살아남으세요','준비가 끝났습니다! 50명 중 마지막까지 살아남으세요']] };
 const TUTH = {mv:['왼쪽 아래 동그라미 위에 손가락을 올린 다음, 떼지 말고 화살표 쪽으로 미세요','영어 글자 W는 위, S는 아래, A는 왼쪽, D는 오른쪽입니다'], mvs:['두 엄지를 함께 쓰세요. 왼쪽 동그라미를 끈 채로 오른쪽 버튼도 끕니다','키로 걷는 동안 마우스 왼쪽 버튼을 누르고 있으세요'], leg:['화염 방사총은 가까이에서 셉니다. 표적 쪽으로 조금 더 다가가세요','화염 방사총은 가까이에서 셉니다. 표적 쪽으로 조금 더 다가가세요'], vsh:['끈 방향으로 나갑니다. 주황 화살표가 표적을 향하게 끄세요','마우스를 표적 위에 올리고 왼쪽 버튼을 누르고 있으세요']};
-function tutShow(){ const el = $('tut'), q = G && G.tut; el.hidden = !(q && state==='play'); if(el.hidden) return; const T = TOUCH || TCHON, k = T ? 0 : 1, n = q.s, id = tid(), end = n>=TUTE, ch = end ? 6 : TUTS[n][1], S = TUTS.filter(o => o[1]===ch), at = end ? 0 : TUTS[n], L = TUTL[id];
+function tutShow(){ const el = $('tut'), q = G && G.tut; el.hidden = !(q && state==='play'); if(el.hidden) return; const T = TOUCH || TCHON, k = T ? 0 : 1, n = q.s, id = tid(), end = n>=TUTE, ch = end ? TUTC.length : TUTS[n][1], S = TUTS.filter(o => o[1]===ch), at = end ? 0 : TUTS[n], L = TUTL[id];
   const t = q.off ? (T ? '탈것에서 내렸습니다. 옆으로 가서 <em>타기 버튼</em>을 다시 누르세요' : '탈것에서 내렸습니다. 옆으로 가서 <em>E</em> 키로 다시 타세요') : id==='aim' ? tutAimT(q, T) : L[Math.min(L.length-1, q.m|0)][k], h = q.hs && !q.off && TUTH[id] ? TUTH[id][k] : '';
   const B = (d, x, c) => `<button type="button"${c ? ' class="sub"' : ''} data-tut="${d}">${x}</button>`;
   el.innerHTML = `<div class="dots">${TUTC.map((x, i) => `<i class="${i<ch ? 'ok' : i===ch ? 'on' : ''}" title="${x}"></i>`).join('')}${end ? '' : `<small>${TUTC[ch]} ${S.indexOf(at)+1}/${S.length} · ${at[2]}</small>`}</div><b>${t}${h ? `<span class="th">${h}</span>` : ''}</b><div class="row2">${end ? B('go', '바로 시작')+B('skip', '처음 화면', 1) : B('next', '넘기기', 1)+B('skip', '끝내기', 1)}</div>`; }
 /* 지금 눌러야 할 단추를 반짝이게 한다 */
-function tutHi(){ const q = G && G.tut, id = tid(), T = TOUCH || TCHON; let x = ''; if(q && state==='play' && T){ const m = q.m|0; x = q.off || id==='ride' ? '#pickBtn' : id==='rl' ? '#slot'+me.cur : id==='sw' && m || id==='leg' && (m===1 || m===3) ? '#slot'+q.want : id==='heal' && !m ? '[data-heal="med"]' : id==='nade' && !m ? '#thrBtn' : id==='rep' ? '#rkBtn' : id==='exit' ? '#pickBtn' : ''; } for(const o of document.querySelectorAll('[data-tg]')) if(!x || !o.matches(x)) delete o.dataset.tg; const b = x && document.querySelector(x); if(b && !b.dataset.tg) b.dataset.tg = 1; }
+function tutHi(){ const q = G && G.tut, id = tid(), T = TOUCH || TCHON; let x = ''; if(q && state==='play' && (T || /^bag[duc]$/.test(id) && !(q.m|0))){ const m = q.m|0; x = q.off || id==='ride' ? '#pickBtn' : id==='rl' ? '#slot'+me.cur : id==='sw' && m || id==='leg' && (m===1 || m===3) ? '#slot'+q.want : id==='heal' && !m ? '[data-heal="med"]' : id==='nade' && !m ? '#thrBtn' : id==='bago' || (id==='bagd' || id==='bagu') && m ? '#bagBtn' : id==='bagd' ? '#bag [data-act="dw:1"]' : id==='bagu' ? '#bag [data-act="hu:'+HK.indexOf('med')+'"]' : id==='bagc' ? '#bag [data-act="close:0"]' : id==='rep' ? '#rkBtn' : id==='exit' ? '#pickBtn' : ''; } for(const o of document.querySelectorAll('[data-tg]')) if(!x || !o.matches(x)) delete o.dataset.tg; const b = x && document.querySelector(x); if(b && !b.dataset.tg){ b.dataset.tg = 1; const g = $('bag'); if(g.contains(b)) { const y = b.getBoundingClientRect().bottom-g.getBoundingClientRect().top+14; if(y>g.clientHeight) g.scrollTop += y-g.clientHeight; else if(y<60) g.scrollTop = 0; } } { const c = $('game').classList, bt = !!q && id.startsWith('bag'); c.toggle('tbag', bt && bagOpen); c.toggle('tbtn', bt && x==='#bagBtn'); } }
 function tutNext(){ const q = G.tut, o = TUTS[q.s], n = TUTS[q.s+1]; snd('pick', 1); if(o && n && o[1]!==n[1]) big(TUTC[o[1]]+' 연습 완료!'); else if(n) big('잘했습니다!'); tutGo(q.s+1); }
 /* 단계 하나를 차린다. 넘기거나 골라서 와도 되도록 필요한 것을 먼저 갖춘다 */
 function tutGo(n){ const q = G.tut, c = G.tc; q.s = n; const id = tid(), V = ['drv','vsh','rep','exit'].includes(id); Object.assign(q, {t:0, m:0, h:0, hs:0, off:0, x:0, y:0, mf:0, tch:0});
   const at = (dx, dy) => { let x = me.x+dx, y = me.y+dy; if(Math.hypot(x-c.x, y-c.y)>560){ x = c.x-dx*.3; y = c.y-dy*.3; } return {x, y}; }, put = (p, L) => { q.x = p.x; q.y = p.y; if(L) lootAdd(Object.assign({x:p.x, y:p.y}, L)); };
-  tutOff(1, 2, 3, 4, 5); if(inp.hold) dropHold(); G.loot = []; me.pick = null; me.down = 0; me.bag = 2; if(id!=='zone') me.hp = 100; if(n>2 && !me.w[0]){ me.w[0] = {k:'ak', ammo:WPN.ak.mag}; me.cur = 0; } if(n>3 && id!=='leg' && id!=='sw' && me.w[0]) me.cur = 0; if(V || id==='ride'){ if(!G.veh.length){ const p = at(160, 80); G.veh = [{id:0, k:'apc', x:p.x, y:p.y, hx:p.x, hy:p.y, a:0, ta:0, hp:VEH.apc.hp, drv:-1, gn:-1, cd:0, dead:0, sp:0, fuel:100}]; } if(V && !me.veh){ const v = G.veh[0]; v.x = me.x; v.y = me.y; boardVeh(me, v); } } else if(me.veh && id!=='zone' && id!=='end') exitVeh(me);
+  tutOff(1, 2, 3, 4, 5); if(inp.hold) dropHold(); G.loot = []; me.pick = null; me.down = 0; me.bag = id==='bagp' ? 0 : 2; bagOpen = ['bagd','bagu','bagc'].includes(id); if(id!=='zone') me.hp = 100; if(n>2 && !me.w[0]){ me.w[0] = {k:'ak', ammo:WPN.ak.mag}; me.cur = 0; } if(n>3 && id!=='leg' && id!=='sw' && me.w[0]) me.cur = 0; if(V || id==='ride'){ if(!G.veh.length){ const p = at(160, 80); G.veh = [{id:0, k:'apc', x:p.x, y:p.y, hx:p.x, hy:p.y, a:0, ta:0, hp:VEH.apc.hp, drv:-1, gn:-1, cd:0, dead:0, sp:0, fuel:100}]; } if(V && !me.veh){ const v = G.veh[0]; v.x = me.x; v.y = me.y; boardVeh(me, v); } } else if(me.veh && id!=='zone' && id!=='end') exitVeh(me);
   if(id==='mv'){ me.x = c.x; me.y = c.y; put({x:me.x+(cw>ch ? 190 : 125), y:me.y-40}); } if(id==='turn') put(cw>ch ? at(-140, 60) : at(-120, -110));
   if(id==='gun') put(at(130, 60), {t:'w', k:'ak', ammo:WPN.ak.mag});
   if(id==='aim') tutAim(0);
@@ -6708,7 +6719,10 @@ function tutGo(n){ const q = G.tut, c = G.tc; q.s = n; const id = tid(), V = ['d
   if(id==='sw'){ me.w[1] = null; put(at(-120, 60), {t:'w', k:'auto', ammo:WPN.auto.mag}); }
   if(id==='heal'){ me.hp = 38; me.med = 1; }
   if(id==='nade'){ const p = at(cw>ch ? -200 : 40, cw>ch ? 15 : -150); [[0,0],[52,34],[46,-40]].forEach(([x, y], i) => tutFoe(2+i, p.x+x, p.y+y, 60)); q.x = p.x+30; q.y = p.y; q.g = me.gr = 3; }
-  if(id==='leg'){ me.w[2] = null; me.gr = 0; put(at(-130, 70), {t:'w', k:'phoenix', ammo:WPN.phoenix.mag}); }
+  if(id==='bagp'){ me.w[1] = null; me.gr = 0; put(at(cw>ch ? 150 : 110, -70), {t:'bag', lv:2}); }
+  if(id==='bagd') me.w[1] = {k:'sniper', ammo:WPN.sniper.mag};
+  if(id==='bagu'){ me.w[1] = null; me.hp = 45; me.med = 2; }
+  if(id==='leg'){ me.w[1] = null; me.w[2] = null; me.gr = 0; put(at(-130, 70), {t:'w', k:'phoenix', ammo:WPN.phoenix.mag}); }
   if(id==='ride'){ q.x = G.veh[0].x; q.y = G.veh[0].y; }
   if(id==='drv'){ const a = Math.atan2(c.y-me.y, c.x-me.x)||0, d = Math.max(430, Math.hypot(c.x-me.x, c.y-me.y)); put({x:me.x+Math.cos(a)*d, y:me.y+Math.sin(a)*d}); }
   if(id==='vsh'){ const p = at(cw>ch ? -210 : -125, cw>ch ? -10 : -80); tutFoe(5, p.x, p.y, 100, 40); put(p); }
@@ -6726,6 +6740,11 @@ function tutStep(dt){ const q = G.tut; if(!q) return; q.t += dt; me.hp = Math.ma
   else if(id==='sw'){ if(!m){ const i = me.w.findIndex((w, i) => w && i<3 && w.k==='auto'); if(i>=0){ q.want = i===me.cur ? me.w.findIndex((w, j) => w && j<3 && j!==i) : i; q.x = 0; sub(1); } } else if(me.cur===q.want) tutNext(); }
   else if(id==='heal'){ if(me.hp>60) tutNext(); else { if(!me.med && !(me.heal>0)) me.med = 1; sub(me.heal>0 ? 1 : 0); } }
   else if(id==='nade'){ if(me.gr<q.g) q.g = -1; if(q.g<0 && ![2,3,4].some(i => G.ents[i].alive && !G.ents[i].gone)) tutNext(); else { if(me.gr<1) me.gr = 2; if(q.g>=0) for(let i=2;i<5;i++) if(!G.ents[i].alive){ G.ents[i].alive = true; G.ents[i].hp = 60; } sub(inp.hold ? 1 : q.g<0 && G.nades.length ? 2 : 0); } }
+  else if(id==='bagp'){ if(me.bag>0) tutNext(); }
+  else if(id==='bago'){ if(bagOpen) tutNext(); }
+  else if(id==='bagd'){ if(!me.w[1]) tutNext(); else sub(bagOpen ? 0 : 1); }
+  else if(id==='bagu'){ if(me.heal>0 || me.hp>60) tutNext(); else { if(!me.med) me.med = 1; sub(bagOpen ? 0 : 1); } }
+  else if(id==='bagc'){ if(!bagOpen) tutNext(); }
   else if(id==='leg'){ if(m<2){ if(legI>=0){ if(me.cur===legI){ const c = G.tc, a = Math.atan2(c.y-me.y, c.x-me.x)||0, d = Math.min(210, Math.max(115, cw/2/zoom-55)); q.x = me.x+Math.cos(a)*d; q.y = me.y+Math.sin(a)*d; if(cw>ch){ q.x = me.x+(Math.cos(a)<0 ? -d : d); q.y = me.y-10; } tutFoe(5, q.x, q.y, 100, 60); sub(2); } else { q.want = legI; q.x = 0; sub(1); } } } else if(m===2){ const w = me.w[legI]; if(w && !(w.ammo>0) && !(me.rl>0)) w.ammo = WPN[w.k].mag; if(!G.ents[5].alive){ q.want = me.w.findIndex((w, i) => w && i<3 && !WPN[w.k].leg); q.x = 0; sub(3); } } else if(me.cur!==legI) tutNext(); }
   else if(id==='ride'){ if(v){ q.x = v.x; q.y = v.y; } if(me.veh) tutNext(); }
   else if(id==='drv'){ if(near(90)) tutNext(); }
@@ -7098,7 +7117,7 @@ function start(saved){
   newGame(); veil(); muteLabel(); requestAnimationFrame(frame);
   setInterval(roomList, 2500); setInterval(socStep, 2500);
   if(TESTNET){ NET.ok = true; lobbyJoin(); veil(); }
-  else { const sc = document.createElement('script'); sc.src = 'net.js'; sc.onload = () => { NET.ok = !!(window.Trystero && window.RTCPeerConnection); if(NET.ok){ lobbyJoin(); if(state==='home') veil(); } }; sc.onerror = () => { NET.note = '이 화면에서는 같이 하기를 쓸 수 없습니다.'; roomList(); }; document.head.appendChild(sc); }
+  else { try{ const W = window.WebSocket; window.WebSocket = class extends W { constructor(...a){ super(...a); WSL.add(this); } }; }catch(e){} const sc = document.createElement('script'); sc.src = 'net.js'; sc.onload = () => { NET.ok = !!(window.Trystero && window.RTCPeerConnection); if(NET.ok){ lobbyJoin(); if(state==='home') veil(); } }; sc.onerror = () => { NET.note = '이 화면에서는 같이 하기를 쓸 수 없습니다.'; roomList(); }; document.head.appendChild(sc); }
 }
 /* 새 버전이 올라오면 전적만 이어받는다. 진행 중이던 판은 새로 시작한다 */
 const hot = window.claude && window.claude.hot;
