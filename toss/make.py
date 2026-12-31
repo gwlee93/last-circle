@@ -30,7 +30,7 @@ r('y:Math.min(ch*.2, 128)*.56, r:', 'y:SAF.t+Math.min(ch*.2, 128)*.56, r:')
 r("const saveP = () => { try{ localStorage.setItem('lastcircle', JSON.stringify(P)); }catch(e){} };", "const saveP = () => { const q = JSON.stringify(P); try{ localStorage.setItem('lastcircle', q); }catch(e){} TOSS.save(q); };")
 # 같이 하기: 음성만 뺀다. 토스판은 검토를 거쳐 올라가 웹과 버전이 달라질 수 있으므로 방 목록을 따로 쓴다
 r("const APP = 'last-circle.gwlee93.v1'", "const APP = 'last-circle.gwlee93.toss1'")
-r("'net.js?2'", "'net.js'")
+r("'net.js?3'", "'net.js'")
 i = s.index(",\n    voice:{add:(st,to)=>room.addStream("); j = s.index('}};', i); s = s[:i]+'};'+s[j+3:]
 r("vcCan = () => vcRoom() || vcMates().length>0;", "vcCan = () => false;")
 r(' · T 내 마이크', '')
